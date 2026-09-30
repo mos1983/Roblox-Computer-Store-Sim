@@ -4,14 +4,19 @@
 	ชี้แล้วขยายเล็กน้อย กดแล้วหด ผ่าน UIScale (ไม่แตะ Size/Position ที่ออกแบบไว้ใน Studio)
 	ปุ่มจะขยายโดยยึด AnchorPoint ถ้าอยากให้ขยายจากกึ่งกลาง ให้ตั้ง AnchorPoint ของปุ่มเป็น 0.5, 0.5
 
+	คลิกสำเร็จ (Activated) เล่นเสียง Click1 ผ่าน UISound
+	กดแล้วลากออกนอกปุ่มก่อนปล่อยจะไม่มีเสียง เพราะไม่นับเป็นการคลิก
+
 	UIController ใส่ให้ทุกปุ่มใน Title และ GUI อัตโนมัติ
-	ปุ่มไหนไม่อยากได้เอฟเฟกต์ ให้ใส่ Attribute "NoButtonEffect" = true ที่ปุ่มใน Studio
+	ปุ่มไหนไม่อยากได้เอฟเฟกต์ขยาย/หด ให้ใส่ Attribute "NoButtonEffect" = true ที่ปุ่มใน Studio
+	(ปิดแค่ภาพ เสียงคลิกยังมีทุกปุ่ม)
 
 	ใช้ InputBegan/InputEnded ของปุ่มแทน MouseEnter/MouseLeave
 	เพราะ MouseLeave มักไม่ยิงตอนเลื่อนเมาส์เร็วๆ และแบบนี้รองรับการแตะบนจอสัมผัสไปในตัว
 ]]
 
 local UIAnimator = require(script.Parent.UIAnimator)
+local UISound = require(script.Parent.UISound)
 
 local HOVER_SCALE: number = 1.06
 local PRESS_SCALE: number = 0.94
@@ -25,6 +30,8 @@ type ButtonState = {
 
 -- weak key: ปุ่มที่ถูกลบไปแล้ว (เช่นรายการที่สร้างใหม่ทุกรอบ) จะหลุดออกจากตารางเอง
 local states: { [GuiButton]: ButtonState } = setmetatable({}, { __mode = "k" }) :: any
+-- แยกจาก states เพราะปุ่ม NoButtonEffect ไม่มี state แต่ยังต้องมีเสียง (กันผูกซ้ำตอน apply ซ้ำ)
+local clickSoundBound: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local ButtonEffect = {}
 
@@ -37,8 +44,13 @@ local function isPress(inputType: Enum.UserInputType): boolean
 	return inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.Touch
 end
 
--- ใส่เอฟเฟกต์ให้ปุ่ม เรียกซ้ำกับปุ่มเดิมได้ ไม่ซ้อนกัน
+-- ใส่เสียงคลิกและเอฟเฟกต์ให้ปุ่ม เรียกซ้ำกับปุ่มเดิมได้ ไม่ซ้อนกัน
 function ButtonEffect.apply(button: GuiButton): ()
+	if not clickSoundBound[button] then
+		clickSoundBound[button] = true
+		button.Activated:Connect(UISound.click)
+	end
+
 	if states[button] ~= nil or button:GetAttribute(OPT_OUT_ATTRIBUTE) == true then
 		return
 	end

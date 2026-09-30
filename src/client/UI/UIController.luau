@@ -5,7 +5,8 @@
 
 	หน้าจอแต่ละหน้ากำหนดไว้ในตาราง SCREENS ที่เดียว: UI ไหนแสดง กล้องอยู่โหมดไหน
 	เอียงกล้องตามเคอร์เซอร์ได้ไหม คลิกวัตถุ 3D ได้ไหม — จะเพิ่มหน้าใหม่ก็แค่เพิ่มแถว
-	ถ้าหน้าใหม่กล้องอยู่คนละโหมดกับหน้าเดิม goTo จะใช้ LoadingScreen.transition() บังจอให้เอง
+	ถ้าหน้าใหม่กล้องอยู่คนละห้องกับหน้าเดิม goTo จะใช้ LoadingScreen.transition() บังจอให้เอง
+	(ห้องเดียวกันแต่คนละจุด เช่น Workshop ↔ Assemble กล้องเลื่อนไปเองโดยไม่มีจอโหลด)
 
 	GUI อยู่บน Roblox cloud: หา instance ผ่าน SafeFind ถ้าไม่เจอจะ warn แล้วข้ามเฉพาะส่วนนั้น
 	ปุ่มทุกตัวผูกจากไฟล์นี้ ห้ามฝัง LocalScript ไว้ในปุ่ม
@@ -13,51 +14,75 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local SafeFind = require(script.Parent.Parent.Util.SafeFind)
 local UIAnimator = require(script.Parent.UIAnimator)
+local UISound = require(script.Parent.UISound)
 local ButtonEffect = require(script.Parent.ButtonEffect)
 local LoadingScreen = require(script.Parent.LoadingScreen)
 local DialogueController = require(script.Parent.DialogueController)
 local CameraController = require(script.Parent.Parent.Camera.CameraController)
 local InteractionService = require(script.Parent.Parent.Interaction.InteractionService)
 
-export type ScreenName = "Title" | "Store" | "Upgrade" | "Workshop"
+export type ScreenName = "Title" | "Store" | "Upgrade" | "Workshop" | "Assemble"
 
 type ScreenState = {
 	title: boolean, -- PlayerGui.Title.Enabled
 	main: boolean, -- GUI.Main.Visible
 	upgrade: boolean, -- GUI.Upgrade.Visible
+	workshop: boolean, -- GUI.Workshop.Visible
 	blur: boolean, -- เบลอฉากหลัง (BlurEffect "UIBlur" ใน Lighting)
 	camera: CameraController.CameraMode,
 	look: boolean, -- เอียงกล้องตามเคอร์เซอร์
 	interact: boolean, -- คลิกวัตถุ 3D ได้
-	loadingText: string?, -- ข้อความบนจอโหลด ตอนเข้าหน้านี้จากหน้าที่กล้องอยู่คนละโหมด
+	loadingText: string?, -- ข้อความบนจอโหลด ตอนเข้าหน้านี้จากหน้าที่กล้องอยู่คนละห้อง
 }
 
 --[[
 	สถานะของทุกหน้าจอ (GUI.Enabled เปิดค้างตลอด จึงไม่อยู่ในตาราง)
 	- Upgrade : Main เลื่อนลงไปหลบ ฉากหลังเบลอ ปิด Upgrade แล้ว Main เลื่อนกลับขึ้นมาและภาพชัดเหมือนเดิม
-	- Workshop: เข้าผ่านจอโหลด ยังไม่มีปุ่มกลับ (ทำใน GUI Part2) ตอนนี้จึงปิดการเอียงกล้องและการคลิกไว้ก่อน
-	  loadingText ของ Store เตรียมไว้ให้ปุ่มกลับจาก Workshop
+	- Workshop: เข้า-ออกจาก Store ผ่านจอโหลดเสมอ (กล้องคนละห้อง) Main ซ่อน Workshop แสดง เอียงกล้องได้
+	  ปุ่ม Workshop.BackToShopButton กลับ Store ผ่านจอโหลดด้วย loadingText ของ Store
+	  คลิก Assemble Table ได้ (ไปหน้า Assemble)
+	- Assemble: คลิกโต๊ะประกอบแล้วกล้องเลื่อนจาก CamPart2 ไป CamPart3 (ห้องเดียวกัน ไม่มีจอโหลด)
+	  GUI.Workshop ยังแสดงอยู่ กด BackToShopButton กลับ Store ได้เลย ปิดการคลิก 3D (ไฮไลต์โต๊ะจางหาย)
+	  กด Q กลับหน้า Workshop — ทางชั่วคราว อนาคตจะมีปุ่มบน UI แทน
 	- Main.SettingButton ยังไม่มีหน้า Setting ปล่อยไว้ไม่ผูกอะไร
 ]]
 local SCREENS: { [ScreenName]: ScreenState } = {
-	Title = { title = true, main = false, upgrade = false, blur = false, camera = "Store", look = false, interact = false },
+	Title = {
+		title = true, main = false, upgrade = false, workshop = false, blur = false,
+		camera = "Store", look = false, interact = false,
+	},
 	Store = {
-		title = false, main = true, upgrade = false, blur = false, camera = "Store", look = true, interact = true,
+		title = false, main = true, upgrade = false, workshop = false, blur = false,
+		camera = "Store", look = true, interact = true,
 		loadingText = "กำลังกลับสู่หน้าร้าน",
 	},
-	Upgrade = { title = false, main = false, upgrade = true, blur = true, camera = "Store", look = false, interact = false },
+	Upgrade = {
+		title = false, main = false, upgrade = true, workshop = false, blur = true,
+		camera = "Store", look = false, interact = false,
+	},
 	Workshop = {
-		title = false, main = false, upgrade = false, blur = false, camera = "Workshop", look = false, interact = false,
+		title = false, main = false, upgrade = false, workshop = true, blur = false,
+		camera = "Workshop", look = true, interact = true,
 		loadingText = "กำลังเข้าสู่ห้องประกอบ",
+	},
+	Assemble = {
+		title = false, main = false, upgrade = false, workshop = true, blur = false,
+		camera = "Assemble", look = true, interact = false,
 	},
 }
 
+-- ปุ่มออกจากหน้า Assemble กลับ Workshop (ชั่วคราวจนกว่าจะมีปุ่มบน UI)
+local LEAVE_ASSEMBLE_KEY: Enum.KeyCode = Enum.KeyCode.Q
+
 -- ขอบจอที่ frame เลื่อนเข้า-ออก: Main หลบลงขอบล่าง ส่วน Upgrade ลงมาจากขอบบน
+-- Workshop เปลี่ยนหลังจอโหลดเสมอ (ไม่มี animation) ใส่ขอบไว้เพราะ slideIn/slideOut ต้องใช้
 local MAIN_EDGE: UIAnimator.Edge = "Bottom"
 local UPGRADE_EDGE: UIAnimator.Edge = "Top"
+local WORKSHOP_EDGE: UIAnimator.Edge = "Bottom"
 
 -- ScreenGui ถูก clone มาทั้งก้อน ถ้าตัวแม่มาแล้วแต่หาลูกไม่เจอ แปลว่าชื่อผิด ไม่ต้องรอนาน
 local CHILD_TIMEOUT: number = 2
@@ -72,6 +97,7 @@ local pendingScreen: ScreenName? = nil -- คำสั่ง goTo ที่เ�
 local titleGui: ScreenGui? = nil
 local mainFrame: GuiObject? = nil
 local upgradeFrame: GuiObject? = nil
+local workshopFrame: GuiObject? = nil
 
 local function setFrameShown(frame: GuiObject?, shown: boolean, edge: UIAnimator.Edge, instant: boolean?): ()
 	if frame == nil then
@@ -97,6 +123,7 @@ local function applyScreen(state: ScreenState, instant: boolean?): ()
 	end
 	setFrameShown(mainFrame, state.main, MAIN_EDGE, instant)
 	setFrameShown(upgradeFrame, state.upgrade, UPGRADE_EDGE, instant)
+	setFrameShown(workshopFrame, state.workshop, WORKSHOP_EDGE, instant)
 	if state.blur then
 		UIAnimator.blurIn(instant)
 	else
@@ -109,8 +136,9 @@ end
 
 --[[
 	เปลี่ยนไปหน้าจอ screen (instant = ข้าม animation ทั้งหมด ใช้ตอนเริ่มเกม)
-	ถ้ากล้องต้องย้ายจุด (เช่น Store → Workshop) จะเอา LoadingScreen บังจอ แล้วเปลี่ยนทุกอย่างทันทีหลังจอ
-	ห้ามเลื่อนกล้องข้ามจุดเพราะจะทะลุกำแพง (กฎใน CLAUDE.md) ระหว่างนั้นปิดการคลิกวัตถุ 3D ไว้
+	ถ้ากล้องต้องย้ายห้อง (เช่น Store → Workshop) จะเอา LoadingScreen บังจอ แล้วเปลี่ยนทุกอย่างทันทีหลังจอ
+	ห้ามเลื่อนกล้องข้ามห้องเพราะจะทะลุกำแพง (กฎใน CLAUDE.md) ระหว่างนั้นปิดการคลิกวัตถุ 3D ไว้
+	ห้องเดียวกัน (เช่น Workshop → Assemble) ไม่มีจอโหลด CameraController เลื่อนกล้องไปจุดใหม่เอง
 	ไม่ yield: จอโหลดทำงานใน task แยก ผู้เรียกไม่ต้องรอ
 	เรียกซ้อนได้ ผลสุดท้ายเป็นของคำสั่งล่าสุดเสมอ (ระหว่างจอโหลด คำสั่งใหม่จะรอทำต่อหลังจอโหลดหายไป)
 ]]
@@ -130,8 +158,8 @@ function UIController.goTo(screen: ScreenName, instant: boolean?): ()
 	local previous = current
 	current = screen
 
-	local cameraMoves = previous ~= nil and SCREENS[previous].camera ~= state.camera
-	if instant or not cameraMoves then
+	local roomChanges = previous ~= nil and not CameraController.isSameRoom(SCREENS[previous].camera, state.camera)
+	if instant or not roomChanges then
 		applyScreen(state, instant)
 		InteractionService.setEnabled(state.interact)
 		return
@@ -201,23 +229,36 @@ local function notifyGameStarted(): ()
 	end
 end
 
--- Computer อยู่ใน Workspace อาจต้องรอโหลด จึงเรียกผ่าน task.spawn ไม่ให้หน่วงส่วน UI
-local function registerComputer(): ()
-	local computer = SafeFind.path(workspace, "Store.Furnitures.Computer")
-	if computer == nil then
+--[[
+	ลงทะเบียนวัตถุ 3D ใต้ Workspace ที่คลิกแล้วไปหน้า screen (ต้องมี Highlight เป็นลูกตรงถึงจะไฮไลต์ตอนชี้)
+	อยู่ใน Workspace อาจต้องรอโหลด จึงเรียกผ่าน task.spawn ไม่ให้หน่วงส่วน UI
+]]
+local function registerClickable(path: string, screen: ScreenName): ()
+	local target = SafeFind.path(workspace, path)
+	if target == nil then
 		return
 	end
 	-- ไม่มี Highlight ก็ยังคลิกได้ แค่ไม่มีไฮไลต์ตอนชี้
-	local highlight = SafeFind.path(computer, "Highlight", "Highlight", CHILD_TIMEOUT) :: Highlight?
-	InteractionService.register(computer, function(): ()
-		UIController.goTo("Upgrade")
+	local highlight = SafeFind.path(target, "Highlight", "Highlight", CHILD_TIMEOUT) :: Highlight?
+	InteractionService.register(target, function(): ()
+		UIController.goTo(screen)
 	end, highlight)
+end
+
+-- กดปุ่มออกตอนอยู่หน้า Assemble กลับ Workshop (ไม่นับตอนพิมพ์ในช่องข้อความ = gameProcessedEvent)
+local function onInputBegan(input: InputObject, gameProcessedEvent: boolean): ()
+	if gameProcessedEvent then
+		return
+	end
+	if input.KeyCode == LEAVE_ASSEMBLE_KEY and current == "Assemble" then
+		UIController.goTo("Workshop")
+	end
 end
 
 --[[
 	เริ่มระบบ UI เรียกครั้งเดียวจาก init.client.luau หลัง CameraController และ InteractionService
-	ลำดับ: หา ScreenGui/frame หลัก → เตรียมจอโหลด → เข้าหน้า Title ทันที → ผูกปุ่ม → ใส่เอฟเฟกต์ปุ่ม
-	→ ลงทะเบียน Computer → เริ่ม DialogueController
+	ลำดับ: เริ่มหาเสียง UI → หา ScreenGui/frame หลัก → เตรียมจอโหลด → เข้าหน้า Title ทันที → ผูกปุ่ม
+	→ ใส่เอฟเฟกต์ปุ่ม → ลงทะเบียน Computer / Assemble Table → ปุ่ม Q → เริ่ม DialogueController
 	ปุ่ม Play ส่ง Remotes.GameStarted ให้ server เริ่มส่งลูกค้า
 ]]
 function UIController.init(): ()
@@ -225,6 +266,8 @@ function UIController.init(): ()
 		return
 	end
 	initialized = true
+
+	UISound.init() -- ไม่ yield หาเสียงใน background (ยังหาไม่เจอ = เงียบไปก่อน)
 
 	local playerGui = SafeFind.path(Players.LocalPlayer, "PlayerGui", "PlayerGui")
 	if playerGui == nil then
@@ -237,6 +280,7 @@ function UIController.init(): ()
 		gui.Enabled = true -- เปิดค้างไว้ตลอด สลับหน้าด้วย Visible ของ frame ข้างในแทน
 		mainFrame = SafeFind.path(gui, "Main", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
 		upgradeFrame = SafeFind.path(gui, "Upgrade", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
+		workshopFrame = SafeFind.path(gui, "Workshop", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
 	end
 
 	-- ต้องมาหลังหา Title/GUI เจอ: ของใน StarterGui มาพร้อมกัน PlayerGui.Loading ตัวจริง (ถ้ามี) จะมาถึงแล้ว
@@ -255,6 +299,9 @@ function UIController.init(): ()
 	bindButton(upgradeFrame, "Body.Header.Close", function(): ()
 		UIController.goTo("Store")
 	end)
+	bindButton(workshopFrame, "BackToShopButton", function(): ()
+		UIController.goTo("Store")
+	end)
 
 	local title = titleGui
 	if title ~= nil then
@@ -266,7 +313,9 @@ function UIController.init(): ()
 		warnEmbeddedScripts(gui)
 	end
 
-	task.spawn(registerComputer)
+	task.spawn(registerClickable, "Store.Furnitures.Computer", "Upgrade")
+	task.spawn(registerClickable, "Workshop.Furnitures.Assemble Table", "Assemble")
+	UserInputService.InputBegan:Connect(onInputBegan)
 	task.spawn(DialogueController.init, mainFrame)
 end
 

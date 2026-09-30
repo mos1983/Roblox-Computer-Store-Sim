@@ -1,0 +1,206 @@
+บันทึกการทำงาน วันที่ 24 กันยายน 2026
+================================================================
+
+ขอบเขต : เก็บงาน UI ต่อจากเมื่อวาน (blur, Highlight, จอโหลด) แล้วทำระบบ NPC Spawn / Dialogue
+         ตามเอกสาร Introduction.pdf (ส่วน GUI Part 1 ทำไปแล้วเมื่อวาน)
+สถานะ  : ทดสอบใน Studio แล้ว ผู้ใช้ยืนยันว่าทำงานได้ดี / ยังไม่ได้ commit
+
+
+สรุปสั้น
+----------------------------------------------------------------
+- หน้า Upgrade มี blur ฉากหลังแล้ว (เดิมไม่มีโค้ด blur อยู่เลย ไม่ใช่บั๊ก)
+- Highlight ของ Computer ค่อยๆ จางเข้า-ออก แทนการเปิดปิดทันที
+- เปลี่ยนไป Workshop ผ่านจอโหลด (LoadingScreen) กล้องย้ายทันทีหลังจอ ไม่ลอยทะลุกำแพงแล้ว
+- ระบบ NPC ครบวงจรแบบ demo: กด Play -> ลูกค้าเดินเข้าเคาน์เตอร์ -> dialogue ทีละท่อน
+  -> กด Continue จนจบ -> ลูกค้าเดินกลับแล้วหายไป -> คนใหม่มา
+- ฝั่ง server มีระบบแรกที่ทำงานจริง (NPCService) และเริ่มใช้ RemoteEvent 3 ตัว
+
+
+1. Blur หน้า Upgrade
+----------------------------------------------------------------
+ตรวจตามลำดับที่ผู้ใช้ให้มา
+- UIAnimator.blurIn() ไม่มีอยู่จริง ไม่เคยมีใน git history ด้วย
+- ไม่มีโค้ดส่วนไหนสร้าง BlurEffect หรือแตะ Lighting เลย
+- กลไก cancel tween ใน UIAnimator ไม่มีบั๊ก: ยกเลิกตัวเก่าก่อนสร้างตัวใหม่ และ Completed ของตัวเก่า
+  เช็คก่อนว่าตัวเองยังเป็นตัวล่าสุดไหม จึงไม่ลบตัวใหม่ทิ้ง -> slideIn / slideOut ไม่ได้รับผลกระทบ
+- fadeIn / fadeOut ที่ผู้ใช้ถามถึงก็ยังไม่มี ณ ตอนนั้น
+
+สิ่งที่ทำ
+- UIAnimator.blurIn / blurOut : BlurEffect ชื่อ "UIBlur" ใน Lighting (สร้างฝั่ง client ถ้ายังไม่มี)
+  tween Size 0 <-> 18 ใช้ 0.35 วินาที Enabled เปิดค้างตลอด คุมด้วย Size อย่างเดียว (ปิด Enabled กลางทางจะกระพริบ)
+- ตาราง SCREENS ใน UIController เพิ่มช่อง blur (เปิดเฉพาะหน้า Upgrade)
+- BlurEffect เบลอแค่โลก 3D GUI ไม่เบลอตาม
+
+
+2. Highlight ของ Computer ค่อยๆ จาง
+----------------------------------------------------------------
+- ชี้เข้า : FillTransparency 1 -> 0.75, OutlineTransparency 1 -> 0 ใน 0.2 วินาที (Quad Out)
+- ชี้ออก  : กลับเป็น 1 ทั้งคู่ เวลาเท่ากัน
+- Highlight.Enabled เปิดค้างตลอด คุมด้วย transparency อย่างเดียว
+- InteractionService.setEnabled(false) (เช่นตอนเปิด Upgrade) จะค่อยๆ จาง ไม่ดับวับ
+- ผู้ใช้สั่งให้ใช้ TweenService ใน InteractionService แต่กฎใน CLAUDE.md ห้าม
+  จึงเพิ่ม UIAnimator.highlightIn / highlightOut แทน ได้ผลเหมือนกันและใช้ตาราง cancel ตัวเดิม
+- สองค่าอยู่ใน tween ตัวเดียวกัน ชี้เข้าออกรัวๆ จึงหยุดพร้อมกันเสมอ ไม่กระตุกสู้กัน
+
+
+3. จอโหลดตอนเปลี่ยนฉาก (LoadingScreen)
+----------------------------------------------------------------
+ปัญหา: กล้องเลื่อนจาก CamPart ไป CamPart2 แบบค่อยๆ ไป (lerp 1 วินาที) ระหว่างทางทะลุกำแพง
+  (ในโค้ดไม่มีฟังก์ชันชื่อ transitionTo และไม่ได้ใช้ TweenService ตามที่ผู้ใช้เข้าใจ แต่เป็น lerp ใน RenderStep)
+
+สิ่งที่ทำ
+- src/client/UI/LoadingScreen.luau (ใหม่)
+    show(text?)                        fade in 0.3 วินาที รอจนจบ
+    hide()                             fade out 0.3 วินาที รอจนจบ
+    transition(text, callback, hold?)  show -> รอ hold (0.5) -> callback -> hide
+  - ถ้ามี PlayerGui.Loading อยู่แล้วใช้ตัวนั้น ไม่มีค่อยสร้าง placeholder ด้วยโค้ด
+    (ScreenGui DisplayOrder 500, พื้นสี 15,20,30, ข้อความกลางจอ, จุด 3 จุดกะพริบไล่กัน)
+  - GUI จริงในอนาคต: วาง ScreenGui "Loading" ใน StarterGui, ตั้งชื่อ TextLabel ข้อความว่า "Message"
+    โมดูลจะย้ายลูกทั้งหมดเข้า CanvasGroup "Fade" ให้เองเพื่อ fade ทั้งก้อน
+  - Fade ตั้ง Active = true บล็อกคลิกทั้งจอระหว่างโหลด
+  - callback error จะ warn แล้วยัง hide ต่อ จอไม่ค้างดำ
+- UIAnimator.fadeIn / fadeOut สำหรับ CanvasGroup (GroupTransparency)
+- CameraController: ลบ lerp ทั้งหมด setMode ย้ายทันทีและรีเซ็ตการเอียง
+- CLAUDE.md เพิ่มกฎ: เปลี่ยนฉาก/จุดกล้องทุกครั้งต้องผ่าน LoadingScreen.transition() ห้ามเลื่อนกล้องข้ามจุด
+
+จุดที่ทำต่างจากที่ผู้ใช้สั่ง (แจ้งแล้ว)
+- ใส่จอโหลดไว้ใน UIController.goTo() ไม่ใช่ในปุ่ม Workshop: ถ้าโหมดกล้องของหน้าใหม่ต่างจากหน้าเดิม
+  goTo จะใช้จอโหลดเอง ปุ่มกลับจาก Workshop ในอนาคตจึงได้จอโหลดไปด้วย (ตั้งข้อความ Store ไว้แล้ว)
+- หลังจอโหลดจบ การคลิก 3D ใช้ค่าในตาราง SCREENS (Workshop = ปิด) แทน setEnabled(true)
+- รีเซ็ตการเอียงเฉพาะตอนเปลี่ยนโหมดจริง ไม่งั้นเปิด Upgrade แล้วกล้องจะกระตุกกลับมามองตรง
+- hide() รอจน fade จบด้วย "หลัง transition จบ" จะได้หมายถึงจอหายไปแล้วจริงๆ
+- goTo ระหว่างจอโหลดจะถูกเก็บไว้ทำต่อหลังจอหายไป (คำสั่งล่าสุดชนะเสมอ) และ goTo ไม่ yield
+
+
+4. ระบบ NPC Spawn / Dialogue
+----------------------------------------------------------------
+อ่าน Introduction.pdf (14 หน้า) — ติดตั้ง Poppler ผ่าน winget เพื่อเปิดดูรูปในสไลด์
+(PATH ของ pdftoppm ใช้ได้หลังเปิด terminal ใหม่)
+
+สิ่งที่ตกลงกันก่อนลงมือ
+1. DialoguePayload ทำตาม spec แล้วแก้กฎใน CLAUDE.md ให้ส่งไป client ได้
+   (มีแค่ท่อนข้อความ ไม่มี targetSpec)
+2. เส้นทาง: เกิดที่ Checkpoint1 -> Checkpoint2_1 -> Checkpoint2_2 (คุย) -> กลับ Checkpoint1 -> ลบ
+   (หน้า "How does it work" ในเอกสารเป็นแค่ตัวอย่าง)
+3. dialogue แสดงทีละท่อน Greetings -> Intents -> Details -> (IntegratedGpuNote) -> BudgetPhrases
+   กด Continue ไปท่อนถัดไป กดท่อนสุดท้ายแล้ว NPC จึงเดินออก (ไม่ต้องแยกสีตามสไลด์)
+4. StoreState: Idle = ไม่มีลูกค้า (spawn ได้), Queued = มีลูกค้าอยู่ (ห้าม spawn)
+5. npcType เป็น string ไปก่อน ตอนนี้มีแค่ "CUSTOMER"
+6. type ของ NPC แยกไฟล์เป็น NPCTypes.luau ให้ Types.luau เก็บเฉพาะชิ้นส่วน 7 หมวด
+7. หน่วงก่อน dialogue เป็นค่าคงที่ ไม่สุ่ม
+8. แก้ชื่อระดับโจทย์ใน CLAUDE.md เป็น Easy / Normal / Hard แล้ว
+9. RemoteEvent ผู้ใช้สร้างเองใน Studio
+10. model เป็น R6 ท่าเดินไว้ทำทีหลัง
+11. จุดหมุนของ NPC = CFrame ของ checkpoint พอดี
+12. singleplayer server จำกัด 1 คน
+13. spawn หลังกด Play 5 วินาที และหลังร้านกลับเป็น Idle 5 วินาที
+14. หันตัวไปทางจุดหมายก่อนเริ่มเดิน, ระดับความยากสุ่ม, seed ใช้ os.time()
+15. ถ้าลูกค้ามาตอนผู้เล่นอยู่หน้า Upgrade/Workshop กล่องจะรออยู่ใน Main แล้วโผล่ตอนกลับมาหน้าร้าน
+
+ลำดับการทำงาน (ค่าเวลาใน NPCConfig)
+  กด Play -> GameStarted -> รอ SPAWN_INTERVAL (5) -> clone model สุ่มมาวางที่ Checkpoint1 (Queued)
+  -> หัน -> เดินไป Checkpoint2_1 -> แวะ PAUSE_AT_CP2_1 (0.2) -> หัน -> เดินไป Checkpoint2_2
+  -> หันตามหน้าของ part -> รอ DIALOGUE_DELAY (1.5) -> สุ่มโจทย์ -> DialogueShow
+  -> ผู้เล่นกด Continue จนครบทุกท่อน -> DialogueFinished -> รอ LEAVE_DELAY (0.3)
+  -> หัน -> เดินกลับ Checkpoint1 -> Destroy -> Idle -> วนใหม่
+  WALK_SPEED = 10 studs/วินาที, TURN_SPEED = 540 องศา/วินาที
+
+RemoteEvent (ReplicatedStorage.Remotes สร้างใน Studio)
+  GameStarted        client -> server   ตอนกด Play
+  DialogueShow       server -> client   DialoguePayload { npcId, npcType, info = { ท่อนข้อความ } }
+  DialogueFinished   client -> server   npcId ตอนกด Continue ท่อนสุดท้าย
+
+ฝั่ง GUI (GUI.Main.Dialogue)
+- Dialogue เลื่อนขึ้นจากขอบล่าง ปุ่ม SettingButton / WorkshopButton เลื่อนลงไปหลบ คุยจบแล้วกลับมา
+- Info แสดงข้อความทีละท่อน, NpcType แสดง "CUSTOMER"
+- Nametag.Name และ NPCPfp ข้ามไว้ก่อน (ยังไม่มีชื่อ และยังไม่ตัดสินใจเรื่อง ViewportFrame)
+
+
+5. การตัดสินใจเชิงเทคนิคที่ควรจำ
+----------------------------------------------------------------
+- NPC เดินด้วย PivotTo เป็นเส้นตรงความเร็วคงที่ (anchor แค่ HumanoidRootPart)
+  ไม่ใช้ Humanoid:MoveTo เพราะชนกำแพงแล้วติด หมดเวลาเองใน 8 วินาที และความเร็วไม่คงที่
+  anchor แค่ root เพราะ animation ขยับได้เฉพาะ part ที่ไม่ anchor (เผื่อใส่ท่าเดิน)
+- ปิด Humanoid.DisplayDistanceType ไม่งั้นชื่อ model ("npc_0001") ลอยบนหัว
+- server รอผู้เล่นกด Continue ด้วยการ yield thread ของลูกค้าคนนั้น แล้วให้ DialogueFinished ปลุก
+  server เช็คว่า npcId ตรงกับลูกค้าที่รออยู่และเป็นผู้เล่นคนเดียวกัน กดซ้ำหรือค่าผิดรูปไม่มีผล
+- ลูกค้าคนไหน error จะ warn ลบ model แล้วข้ามไปคนถัดไป ร้านไม่ค้าง
+- โจทย์เต็ม (มี targetSpec) เก็บไว้ที่ server เท่านั้น เผื่อใช้ตรวจเครื่องที่ผู้เล่นประกอบ
+- rng ของข้อความแยกจาก rng ของโจทย์ (seed + 1) แบบเดียวกับ DevTest
+- RequestDialogue.buildSections คืนข้อความเป็นท่อน build() เอาท่อนเดิมมาต่อกัน
+  ลำดับการสุ่มไม่เปลี่ยน ข้อความของ seed เดิมจึงเหมือนเดิม (DevTest ไม่กระทบ)
+- ฝั่ง server หา instance ด้วยฟังก์ชันของตัวเองใน NPCService (SafeFind อยู่ใน StarterPlayerScripts server ใช้ไม่ได้)
+- DialogueController ตรวจรูปแบบ payload ก่อนใช้ ไม่ตรงจะ warn แล้วข้าม
+- ตาราง cancel ของ UIAnimator ยกเลิกตาม instance ไม่ใช่ตาม property
+  ห้ามให้สองฟังก์ชัน tween คนละ property บน instance เดียวกัน (ตัวหลังจะยกเลิกตัวแรก)
+
+
+6. ไฟล์ที่เปลี่ยน
+----------------------------------------------------------------
+ไฟล์ใหม่
+  src/client/UI/LoadingScreen.luau          258 บรรทัด
+  src/client/UI/DialogueController.luau     179 บรรทัด
+  src/server/Systems/NPCService.luau        324 บรรทัด
+  src/shared/NPCTypes.luau                   27 บรรทัด
+  src/shared/Config/NPCConfig.luau           35 บรรทัด
+  docs/2026-09-24.txt                        ไฟล์นี้
+
+ไฟล์ที่แก้
+  src/client/UI/UIAnimator.luau             + blurIn/Out, highlightIn/Out, fadeIn/Out
+  src/client/UI/UIController.luau           + blur ใน SCREENS, จอโหลดใน goTo, GameStarted, เริ่ม DialogueController
+  src/client/Camera/CameraController.luau   ลบ lerp, setMode ย้ายทันที
+  src/client/Interaction/InteractionService.luau  Highlight ค่อยๆ จาง
+  src/server/Systems/RequestDialogue.luau   + buildSections
+  src/server/init.server.luau               เริ่ม NPCService แทน print
+  CLAUDE.md                                 กฎจอโหลด, กฎ DialoguePayload, Easy/Normal/Hard,
+                                            path ของ Dialogue / NPC / Remotes, หัวข้อ NPC System, ไฟล์ฝั่ง server
+  รวมไฟล์ที่แก้: 312 บรรทัดเพิ่ม 85 บรรทัดลบ
+
+
+7. สถานะการทดสอบ
+----------------------------------------------------------------
+- rojo build     : ผ่านทุกรอบ
+- typecheck      : ยังไม่ได้ทำ (เครื่องยังไม่มี luau-lsp)
+- DevTest        : ยังไม่ได้รันซ้ำหลังแก้ RequestDialogue (เครื่องไม่มี lune รันนอก Studio ไม่ได้)
+- ทดสอบใน Studio : ผู้ใช้ยืนยันว่าทำงานได้ดี
+
+สิ่งที่ควรเห็นตอนทดสอบ (ใช้เช็คซ้ำเวลาแก้ระบบเหล่านี้)
+  1. ชี้ Computer -> Highlight ค่อยๆ ขึ้น ชี้ออก -> ค่อยๆ จาง
+  2. คลิก Computer -> ฉากหลังเบลอ Upgrade ลงมา / กด Close -> ภาพชัด Main กลับมา
+  3. กด WorkshopButton -> จอโหลด "กำลังเข้าสู่ห้องประกอบ" -> กล้องอยู่ที่ CamPart2 -> จอหาย
+  4. กด Play แล้วรอ 5 วินาที -> NPC เกิดที่ Checkpoint1 เดินผ่าน 2_1 ไปหยุดที่ 2_2
+  5. อีก 1.5 วินาที -> กล่อง dialogue ขึ้น ปุ่ม Setting / Workshop ลงไปหลบ
+  6. กด Continue ทีละท่อนจนจบ -> กล่องลง ปุ่มกลับมา NPC เดินกลับแล้วหายไป -> อีก 5 วินาทีคนใหม่มา
+  ถ้ามีอะไรผิด ดู Output ที่ขึ้นต้นด้วย [NPCService] [DialogueController] [LoadingScreen] [SafeFind] [Server]
+
+
+8. งานที่ยังค้าง
+----------------------------------------------------------------
+ต้องทำ
+- commit งานของวันนี้ (ยังไม่ได้ commit เลย)
+- ลบไฟล์เก่า 2 ไฟล์ (ค้างมาจากเมื่อวาน ยังอยู่)
+      git rm src/client/Systems/FirstPersonCamera.luau src/shared/Hello.luau
+- รัน DevTest ใน Studio อีกรอบ ยืนยันว่าข้อความ dialogue ยังเหมือนเดิม
+
+NPC / Dialogue (ส่วนที่ข้ามไว้)
+- ท่าเดินของ NPC (R6)
+- Nametag.Name และ NPCPfp (ตัดสินใจเรื่อง ViewportFrame)
+- flow เต็มตามเอกสาร: หลัง Continue -> ประกอบ PC -> ส่งเครื่องให้ลูกค้า -> ได้รางวัล -> ประโยคขอบคุณ -> เดินออก
+  (ตอนนี้ทำแบบ demo ข้ามการประกอบ PC ไป)
+- ระดับความยากผูกกับจำนวนวัน (TODO ใน CLAUDE.md)
+- NPC เลื่อนตำแหน่งจากฝั่ง server ถ้าเห็นกระตุกมาก ตอนทำท่าเดินค่อยย้ายส่วนแสดงผลไปฝั่ง client
+
+UI
+- GUI Part2 : GUI ของ Workshop และปุ่มกลับไป Store (goTo จะใช้จอโหลดให้เอง)
+- ออกแบบ Loading Screen จริง แล้ววางเป็น ScreenGui "Loading" ใน StarterGui
+- UI Detailing : Balance / Day / QuestBox
+- หน้า Setting (ข้ามไว้ก่อน)
+
+ข้อเสนอที่ยังไม่ได้ทำ
+- ย้าย SafeFind ไป src/shared ให้ server ใช้ร่วมได้ แทนฟังก์ชันหา instance ใน NPCService
+
+งานอื่นที่ยังค้างจากเมื่อวาน
+- ติดตั้ง luau-lsp เพื่อตรวจ type
+- RequestDialogue.luau: สาย editing มีประโยค "grinding out some heavy PC games" ของสาย gaming
+  และ Greetings / Intents มีประโยคซ้ำอย่างละ 1 ประโยค
+- งานค้างอื่นๆ (Compatibility, Scoring ฯลฯ) ดู docs/day4.md ข้อ 9

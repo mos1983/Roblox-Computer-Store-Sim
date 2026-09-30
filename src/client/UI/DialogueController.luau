@@ -4,12 +4,14 @@
 
 	server ส่ง DialoguePayload มาทาง Remotes.DialogueShow แล้ว:
 	- Dialogue เลื่อนขึ้นจากขอบล่าง ปุ่ม Setting กับ Workshop เลื่อนลงไปหลบ (คุยจบแล้วค่อยกลับมา)
-	- Info แสดงข้อความทีละท่อน กด ContinueButton ไปท่อนถัดไป
+	- Info แสดงข้อความทีละท่อน แต่ละท่อนพิมพ์ทีละตัวแบบ Undertale พร้อมเสียง TextSFX (UISound.text)
+	  (เริ่มพิมพ์หลังกล่องเลื่อนขึ้นเสร็จ หยุดนานขึ้นหลังเครื่องหมายวรรคตอน ช่องว่างไม่มีเสียง)
+	- กด ContinueButton ระหว่างพิมพ์: แสดงข้อความเต็มทันที / พิมพ์จบแล้ว: ไปท่อนถัดไป
 	- กดท่อนสุดท้าย: ปิดกล่อง แล้วส่ง npcId กลับทาง Remotes.DialogueFinished ให้ NPC เดินออก
 	- NpcType แสดง payload.npcType ส่วน Nametag.Name กับ NPCPfp ยังข้ามไว้ก่อน
 
 	Dialogue อยู่ใน Main: ถ้าลูกค้ามาตอนผู้เล่นอยู่หน้า Upgrade/Workshop กล่องจะรออยู่ใน Main ที่ซ่อนอยู่
-	แล้วโผล่เองตอนกลับมาหน้าร้าน
+	แล้วโผล่เองตอนกลับมาหน้าร้าน ระหว่างนั้นการพิมพ์และเสียงหยุดพักไว้ กลับมาแล้วค่อยพิมพ์ต่อ
 	RemoteEvent สร้างไว้ใน Studio (ReplicatedStorage.Remotes) หาไม่เจอจะ warn แล้วระบบนี้ไม่ทำงาน
 ]]
 
@@ -17,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SafeFind = require(script.Parent.Parent.Util.SafeFind)
 local UIAnimator = require(script.Parent.UIAnimator)
+local UISound = require(script.Parent.UISound)
 local ButtonEffect = require(script.Parent.ButtonEffect)
 local NPCTypes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("NPCTypes"))
 
@@ -30,6 +33,17 @@ local HIDDEN_BUTTON_NAMES: { string } = { "SettingButton", "WorkshopButton" }
 -- ลูกของ Main มาพร้อม Main ถ้าหาไม่เจอแปลว่าชื่อผิด ไม่ต้องรอนาน
 local CHILD_TIMEOUT: number = 2
 
+-- จังหวะพิมพ์ทีละตัว (วินาที)
+local CHAR_INTERVAL: number = 0.03 -- รอหลังแต่ละตัวขึ้น (~33 ตัวต่อวินาที)
+-- รอหลังเครื่องหมายนี้แทน CHAR_INTERVAL เฉพาะตอนตามด้วยช่องว่าง (ไม่หยุดกลางตัวเลขอย่าง "25,000")
+local PUNCTUATION_PAUSES: { [string]: number } = {
+	[","] = 0.12,
+	["."] = 0.25,
+	["!"] = 0.25,
+	["?"] = 0.25,
+}
+local HIDDEN_POLL_INTERVAL: number = 0.1 -- เช็คว่า Main กลับมาแสดงหรือยัง ระหว่างพักการพิมพ์
+
 local DialogueController = {}
 
 local initialized: boolean = false
@@ -42,6 +56,7 @@ local finishedRemote: RemoteEvent? = nil
 
 local active: DialoguePayload? = nil -- บทสนทนาที่กำลังแสดง (nil = ไม่มีลูกค้าคุยอยู่)
 local sectionIndex: number = 0
+local typingThread: thread? = nil -- thread ที่กำลังพิมพ์ท่อนปัจจุบัน (nil = พิมพ์จบแล้ว)
 
 -- ตรวจรูปแบบของที่ server ส่งมา ไม่ตรงจะ warn แล้วทิ้ง ไม่ให้ GUI พังกลางบทสนทนา
 local function parsePayload(value: any): DialoguePayload?
@@ -75,14 +90,91 @@ local function setButtonsShown(shown: boolean): ()
 	end
 end
 
-local function showSection(payload: DialoguePayload, index: number): ()
-	local label = infoLabel
-	if label ~= nil then
-		label.Text = payload.info[index]
+-- Main ถูกซ่อนตอนผู้เล่นอยู่หน้า Upgrade/Workshop: พักการพิมพ์ไว้ ไม่ให้มีเสียงทั้งที่มองไม่เห็นกล่อง
+local function waitWhileHidden(): ()
+	local main = mainFrame
+	while main ~= nil and not main.Visible do
+		task.wait(HIDDEN_POLL_INTERVAL)
 	end
 end
 
--- ลูกค้าเริ่มคุย: แสดงท่อนแรก เลื่อนกล่องขึ้น ปุ่มลงไปหลบ
+local function isWhitespace(grapheme: string): boolean
+	return string.match(grapheme, "^%s") ~= nil
+end
+
+--[[
+	พิมพ์ text ใน label ทีละตัว (รันใน typingThread)
+	ข้อความเต็มใส่ไว้ใน label ก่อนแล้ว แค่เพิ่ม MaxVisibleGraphemes ทีละตัว
+	การตัดบรรทัดจึงคงที่ตั้งแต่ต้น คำท้ายบรรทัดไม่เด้งลงบรรทัดใหม่กลางคำ
+	slideTween = กล่องที่กำลังเลื่อนขึ้น รอให้เสร็จก่อนค่อยเริ่มพิมพ์
+]]
+local function typeText(label: TextLabel, text: string, slideTween: Tween?): ()
+	if slideTween ~= nil then
+		while
+			slideTween.PlaybackState ~= Enum.PlaybackState.Completed
+			and slideTween.PlaybackState ~= Enum.PlaybackState.Cancelled
+		do
+			task.wait()
+		end
+	end
+
+	-- นับเป็น grapheme ให้ตรงกับที่ MaxVisibleGraphemes นับ
+	local graphemes: { string } = {}
+	for first, last in utf8.graphemes(text) do
+		table.insert(graphemes, string.sub(text, first, last))
+	end
+
+	for index, grapheme in graphemes do
+		waitWhileHidden()
+		label.MaxVisibleGraphemes = index
+		if not isWhitespace(grapheme) then
+			UISound.text()
+		end
+		local nextGrapheme = graphemes[index + 1]
+		if nextGrapheme ~= nil then
+			local pause = PUNCTUATION_PAUSES[grapheme]
+			task.wait(if pause ~= nil and isWhitespace(nextGrapheme) then pause else CHAR_INTERVAL)
+		end
+	end
+
+	label.MaxVisibleGraphemes = -1
+	if typingThread == coroutine.running() then
+		typingThread = nil
+	end
+end
+
+-- หยุดพิมพ์แล้วแสดงข้อความเต็มทันที (ไม่ได้พิมพ์อยู่ = ไม่ทำอะไร)
+local function finishTyping(): ()
+	local thread = typingThread
+	if thread == nil then
+		return
+	end
+	typingThread = nil
+	task.cancel(thread)
+	local label = infoLabel
+	if label ~= nil then
+		label.MaxVisibleGraphemes = -1
+	end
+end
+
+-- แสดงท่อนที่ index โดยเริ่มพิมพ์ใหม่ทีละตัว (slideTween = รอกล่องเลื่อนขึ้นเสร็จก่อน)
+local function showSection(payload: DialoguePayload, index: number, slideTween: Tween?): ()
+	finishTyping()
+	local label = infoLabel
+	if label == nil then
+		return
+	end
+	local text = payload.info[index]
+	label.Text = text
+	label.MaxVisibleGraphemes = 0
+
+	-- ตั้ง typingThread ก่อนเริ่มรัน เผื่อข้อความสั้นจนพิมพ์จบก่อน task.spawn คืนค่า
+	local thread = coroutine.create(typeText)
+	typingThread = thread
+	task.spawn(thread, label, text, slideTween)
+end
+
+-- ลูกค้าเริ่มคุย: เลื่อนกล่องขึ้น ปุ่มลงไปหลบ แล้วพิมพ์ท่อนแรกหลังกล่องขึ้นเสร็จ
 local function onDialogueShow(value: any): ()
 	local payload = parsePayload(value)
 	local frame = dialogueFrame
@@ -92,7 +184,6 @@ local function onDialogueShow(value: any): ()
 
 	active = payload
 	sectionIndex = 1
-	showSection(payload, sectionIndex)
 	local typeLabel = npcTypeLabel
 	if typeLabel ~= nil then
 		typeLabel.Text = payload.npcType
@@ -103,15 +194,21 @@ local function onDialogueShow(value: any): ()
 	if main ~= nil then
 		ButtonEffect.resetWithin(main)
 	end
-	UIAnimator.slideIn(frame, DIALOGUE_EDGE)
+	local slideTween = UIAnimator.slideIn(frame, DIALOGUE_EDGE)
 	setButtonsShown(false)
+	showSection(payload, sectionIndex, slideTween)
 end
 
--- กด Continue: ไปท่อนถัดไป ถ้าเป็นท่อนสุดท้ายปิดกล่องแล้วบอก server ให้ NPC เดินออก
+-- กด Continue: กำลังพิมพ์ = แสดงเต็มทันที / พิมพ์จบแล้ว = ไปท่อนถัดไป
+-- ถ้าเป็นท่อนสุดท้ายปิดกล่องแล้วบอก server ให้ NPC เดินออก
 local function onContinue(): ()
 	local payload = active
 	if payload == nil then
 		return -- ไม่มีบทสนทนา (เช่นกดรัวตอนกล่องกำลังเลื่อนลง)
+	end
+	if typingThread ~= nil then
+		finishTyping()
+		return
 	end
 	if sectionIndex < #payload.info then
 		sectionIndex += 1

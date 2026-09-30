@@ -13,7 +13,7 @@ local CamPart = workspace:WaitForChild("CamPart") :: BasePart
 
 -- ค่าปรับแต่ง
 local MAX_YAW_LEFT: number = math.rad(40) -- หันซ้ายได้สูงสุด (เมื่อเคอร์เซอร์อยู่ขอบจอ)
-local MAX_YAW_RIGHT: number = math.rad(1) -- หันขวาได้สูงสุด
+local MAX_YAW_RIGHT: number = math.rad(10) -- หันขวาได้สูงสุด
 local MAX_PITCH: number = math.rad(10) -- ก้ม/เงยได้สูงสุด
 local LOOK_SMOOTHING: number = 8 -- ยิ่งมากยิ่งตามเคอร์เซอร์ไว
 local RENDER_BIND_NAME: string = "FirstPersonCameraUpdate"

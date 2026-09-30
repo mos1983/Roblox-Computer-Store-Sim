@@ -6,6 +6,7 @@
 	- slideIn / slideOut : เลื่อน frame เข้า-ออกทางขอบบนหรือขอบล่างของจอ
 	  ขยับด้วย Position จึงไม่ขึ้นกับ AnchorPoint ที่ตั้งไว้ใน Studio
 	  ไม่ใช้วิธี fade เพราะ Frame ไม่มี GroupTransparency (มีแค่ CanvasGroup)
+	  มีเสียง SwipeSFX (UISound.swipe) เฉพาะตอนเลื่อนจริงและผู้เล่นมองเห็น (ไม่ instant และตัวแม่ไม่ถูกซ่อน)
 	- scaleTo : ขยาย/หดรอบขนาดเดิมผ่าน UIScale ใช้กับเอฟเฟกต์ปุ่ม
 	- blurIn / blurOut : เบลอฉากหลัง (โลก 3D) ผ่าน BlurEffect "UIBlur" ใน Lighting — GUI ไม่ถูกเบลอ
 	- highlightIn / highlightOut : ค่อยๆ แสดง/จาง Highlight ของวัตถุ 3D (InteractionService ใช้ตอนชี้)
@@ -19,6 +20,8 @@
 
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
+
+local UISound = require(script.Parent.UISound)
 
 export type Edge = "Top" | "Bottom"
 
@@ -88,11 +91,26 @@ local function homeOf(guiObject: GuiObject): UDim2
 	return guiObject.Position
 end
 
+-- ตัวแม่ทุกชั้นแสดงอยู่ไหม (เช่น Dialogue เลื่อนอยู่ใน Main ที่ซ่อนไว้ตอนผู้เล่นอยู่หน้า Upgrade = มองไม่เห็น ไม่ต้องมีเสียง)
+local function isAncestryShown(guiObject: GuiObject): boolean
+	local node = guiObject.Parent
+	while node ~= nil do
+		if node:IsA("GuiObject") and not node.Visible then
+			return false
+		elseif node:IsA("LayerCollector") and not node.Enabled then
+			return false
+		end
+		node = node.Parent
+	end
+	return true
+end
+
 --[[
 	เลื่อน guiObject เข้ามาจากขอบ from แล้วแสดง (instant = แสดงทันที ไม่มี animation)
 	ถ้ากำลังเลื่อนออกค้างอยู่กลางทาง จะเลื่อนกลับจากจุดนั้นเลย ไม่กระโดดไปขอบจอก่อน
+	คืน Tween ไว้ให้ผู้เรียกรอเลื่อนเสร็จได้ (instant = nil เพราะไม่มี animation)
 ]]
-function UIAnimator.slideIn(guiObject: GuiObject, from: Edge, instant: boolean?): ()
+function UIAnimator.slideIn(guiObject: GuiObject, from: Edge, instant: boolean?): Tween?
 	local home = homeOf(guiObject)
 	wantShown[guiObject] = true
 
@@ -100,14 +118,18 @@ function UIAnimator.slideIn(guiObject: GuiObject, from: Edge, instant: boolean?)
 		UIAnimator.cancel(guiObject)
 		guiObject.Position = home
 		guiObject.Visible = true
-		return
+		return nil
 	end
 
 	if not guiObject.Visible then
 		guiObject.Position = home + EDGE_OFFSETS[from]
 		guiObject.Visible = true
 	end
-	UIAnimator.tween(guiObject, SLIDE_IN_INFO, { Position = home })
+	-- อยู่ที่เดิมอยู่แล้ว = ไม่ได้เลื่อนจริง ไม่ต้องมีเสียง
+	if guiObject.Position ~= home and isAncestryShown(guiObject) then
+		UISound.swipe()
+	end
+	return UIAnimator.tween(guiObject, SLIDE_IN_INFO, { Position = home })
 end
 
 --[[
@@ -125,6 +147,9 @@ function UIAnimator.slideOut(guiObject: GuiObject, to: Edge, instant: boolean?):
 		return
 	end
 
+	if isAncestryShown(guiObject) then
+		UISound.swipe()
+	end
 	local tween = UIAnimator.tween(guiObject, SLIDE_OUT_INFO, { Position = home + EDGE_OFFSETS[to] })
 	tween.Completed:Connect(function(playbackState: Enum.PlaybackState): ()
 		-- เช็ค wantShown ด้วย เพราะ Completed อาจมาช้ากว่าคำสั่ง slideIn ที่ตามมา (deferred event)

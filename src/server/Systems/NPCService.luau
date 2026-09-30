@@ -14,7 +14,8 @@
 	การเดิน: anchor root part แล้วเลื่อนด้วย PivotTo เป็นเส้นตรงด้วยความเร็วคงที่
 	ไม่ใช้ Humanoid:MoveTo เพราะชนกำแพงแล้วติด หมดเวลาเองใน 8 วินาที และความเร็วไม่คงที่
 	แบบนี้เดินทะลุกำแพงช่วงที่ผู้เล่นมองไม่เห็นได้ตามเอกสาร และจุดหมุนของ model ตรงกับ checkpoint พอดี
-	ยังไม่มีท่าเดิน (R6 ทำทีหลัง) จึงเก็บ Humanoid ไว้ใช้เล่น animation ตอนนั้น
+	ท่าเดิน: Animation "Walk" ใต้ Humanoid ของแต่ละ model (AnimationId ตั้งใน Studio) เล่นผ่าน Animator ฝั่ง server
+	เล่นเฉพาะตอนเคลื่อนที่ ไม่เล่นตอนหันอยู่กับที่ หาไม่เจอหรือโหลดไม่ได้จะ warn แล้วเดินแบบไม่มีท่า
 
 	โจทย์เต็ม (มี targetSpec) เก็บไว้ฝั่ง server เท่านั้น client ได้แค่ DialoguePayload
 	instance ทั้งหมดอยู่ใน Studio (รวม RemoteEvent) หาไม่เจอจะ warn path แล้วไม่เริ่มระบบนี้ ระบบอื่นไม่พังตาม
@@ -47,12 +48,14 @@ type World = {
 type Customer = {
 	npcId: string,
 	model: Model,
+	walkTrack: AnimationTrack?, -- ท่าเดินจาก Humanoid.Walk (nil = เดินแบบไม่มีท่า)
 	request: Types.CustomerRequest?, -- เฉลยอยู่ server เท่านั้น เก็บไว้ตรวจเครื่องที่ผู้เล่นประกอบ (ขั้นถัดไป)
 	waitingThread: thread?, -- thread ที่รอผู้เล่นกด Continue ท่อนสุดท้าย
 }
 
 local FIND_TIMEOUT: number = 10 -- วินาที เผื่อ Workspace ยังโหลดไม่เสร็จ
 local NPC_TYPE_CUSTOMER: string = "CUSTOMER"
+local WALK_ANIMATION_NAME: string = "Walk" -- Animation ใต้ Humanoid ของ model ลูกค้า
 
 local NPCService = {}
 
@@ -136,7 +139,7 @@ end
 
 --[[
 	ยึด model ไว้กับที่: anchor แค่ root part ส่วนอื่นติดกันด้วย Motor6D จะนิ่งตามเอง
-	ไม่ anchor ทั้งตัว เพราะ animation ขยับได้เฉพาะ part ที่ไม่ anchor (เผื่อใส่ท่าเดินทีหลัง)
+	ไม่ anchor ทั้งตัว เพราะ animation (ท่าเดิน) ขยับได้เฉพาะ part ที่ไม่ anchor
 ]]
 local function anchorRoot(model: Model): ()
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
@@ -170,10 +173,13 @@ local function turnTo(model: Model, goal: CFrame): ()
 	end
 end
 
--- เดินเป็นเส้นตรงไป target ด้วย WALK_SPEED ทิศที่หันอยู่คงเดิม (yield จนถึง)
-local function walkTo(model: Model, target: Vector3): ()
+-- เดินเป็นเส้นตรงไป target ด้วย WALK_SPEED ทิศที่หันอยู่คงเดิม เล่นท่าเดินระหว่างเคลื่อนที่ (yield จนถึง)
+local function walkTo(model: Model, target: Vector3, walkTrack: AnimationTrack?): ()
 	local start = model:GetPivot()
 	local duration = (target - start.Position).Magnitude / NPCConfig.WALK_SPEED
+	if walkTrack ~= nil then
+		walkTrack:Play()
+	end
 
 	local elapsed = 0
 	while elapsed < duration and model.Parent ~= nil do
@@ -184,17 +190,51 @@ local function walkTo(model: Model, target: Vector3): ()
 	if model.Parent ~= nil then
 		model:PivotTo(start.Rotation + target)
 	end
+	if walkTrack ~= nil then
+		walkTrack:Stop()
+	end
 end
 
 -- เดินหนึ่งช่วง: หันไปทาง checkpoint ก่อน (มองแนวราบ ไม่ก้มเงย) แล้วค่อยเดิน
-local function walkLeg(model: Model, checkpoint: BasePart): ()
+local function walkLeg(customer: Customer, checkpoint: BasePart): ()
+	local model = customer.model
 	local from = model:GetPivot().Position
 	local target = checkpoint.Position
 	local flat = Vector3.new(target.X - from.X, 0, target.Z - from.Z)
 	if flat.Magnitude > 1e-3 then
 		turnTo(model, CFrame.lookAt(Vector3.zero, flat))
 	end
-	walkTo(model, target)
+	walkTo(model, target, customer.walkTrack)
+end
+
+--[[
+	โหลดท่าเดินจาก Animation "Walk" ใต้ Humanoid ของ model (AnimationId ตั้งไว้ใน Studio)
+	ต้องเรียกหลัง model อยู่ใน Workspace แล้ว เพราะ LoadAnimation ใช้กับ instance นอก DataModel ไม่ได้
+	Animator สร้างฝั่ง server ท่าที่เล่นจึงส่งไปถึง client เอง
+	หาไม่เจอหรือโหลดไม่สำเร็จ: warn path ของ template แล้วคืน nil ลูกค้าจะเดินแบบไม่มีท่า
+]]
+local function loadWalkTrack(template: Model, model: Model): AnimationTrack?
+	local path = `{template:GetFullName()}.Humanoid.{WALK_ANIMATION_NAME}`
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local animation = if humanoid ~= nil then humanoid:FindFirstChild(WALK_ANIMATION_NAME) else nil
+	if humanoid == nil or animation == nil or not animation:IsA("Animation") then
+		warn(`[NPCService] หา {path} (Animation) ไม่เจอ ลูกค้าจะเดินแบบไม่มีท่า`)
+		return nil
+	end
+
+	local animator: Animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
+	local ok, result = pcall(function(): AnimationTrack
+		return animator:LoadAnimation(animation :: Animation)
+	end)
+	if not ok then
+		warn(`[NPCService] โหลด {path} ไม่สำเร็จ ลูกค้าจะเดินแบบไม่มีท่า: {result}`)
+		return nil
+	end
+	-- บังคับซ้ำในโค้ด เผื่อตอน save ใน Animation Editor ไม่ได้เปิด Loop หรือตั้ง Priority
+	result.Looped = true
+	result.Priority = Enum.AnimationPriority.Movement
+	return result
 end
 
 -- clone model แบบสุ่มมาวางที่ Checkpoint1 ตำแหน่งและทิศเดียวกับ part
@@ -215,7 +255,8 @@ local function spawnCustomer(world: World): Customer
 
 	model:PivotTo(world.checkpoint1.CFrame)
 	model.Parent = world.spawnParent
-	return { npcId = npcId, model = model, request = nil, waitingThread = nil }
+	local walkTrack = loadWalkTrack(template, model) -- โหลดได้หลังอยู่ใน Workspace แล้วเท่านั้น
+	return { npcId = npcId, model = model, walkTrack = walkTrack, request = nil, waitingThread = nil }
 end
 
 -- ลูกค้า 1 คนตั้งแต่เกิดจนเดินกลับถึง Checkpoint1 (yield ตลอดทาง) การลบ model อยู่ที่ runStore
@@ -225,9 +266,9 @@ local function serveCustomer(world: World, player: Player): ()
 	storeState = "Queued"
 	local model = customer.model
 
-	walkLeg(model, world.checkpoint2_1)
+	walkLeg(customer, world.checkpoint2_1)
 	task.wait(NPCConfig.PAUSE_AT_CP2_1)
-	walkLeg(model, world.checkpoint2_2)
+	walkLeg(customer, world.checkpoint2_2)
 	turnTo(model, world.checkpoint2_2.CFrame)
 	task.wait(NPCConfig.DIALOGUE_DELAY)
 
@@ -246,7 +287,7 @@ local function serveCustomer(world: World, player: Player): ()
 	coroutine.yield()
 
 	task.wait(NPCConfig.LEAVE_DELAY)
-	walkLeg(model, world.checkpoint1)
+	walkLeg(customer, world.checkpoint1)
 end
 
 -- วนรับลูกค้าไปเรื่อยๆ ทีละคน จนผู้เล่นออกจากเกม ลูกค้าคนไหนพังจะ warn แล้วข้ามไปคนถัดไป
