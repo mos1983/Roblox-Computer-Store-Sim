@@ -6,6 +6,7 @@
 
 	คลิกสำเร็จ (Activated) เล่นเสียง Click1 ผ่าน UISound
 	กดแล้วลากออกนอกปุ่มก่อนปล่อยจะไม่มีเสียง เพราะไม่นับเป็นการคลิก
+	ปุ่มที่ตั้ง Interactable = false ไม่ขยาย/หด และไม่มีเสียง (Roblox ไม่ยิง Activated ให้)
 
 	UIController ใส่ให้ทุกปุ่มใน Title และ GUI อัตโนมัติ
 	ปุ่มไหนไม่อยากได้เอฟเฟกต์ขยาย/หด ให้ใส่ Attribute "NoButtonEffect" = true ที่ปุ่มใน Studio
@@ -36,7 +37,12 @@ local clickSoundBound: { [GuiButton]: boolean } = setmetatable({}, { __mode = "k
 local ButtonEffect = {}
 
 local function refresh(button: GuiButton, state: ButtonState): ()
-	local factor = if state.pressed then PRESS_SCALE elseif state.hovered then HOVER_SCALE else REST_SCALE
+	-- ปุ่มที่ปิดอยู่ (Interactable = false เช่น BUY ตอนเงินไม่พอ) คงขนาดปกติ
+	local factor = if not button.Interactable
+		then REST_SCALE
+		elseif state.pressed then PRESS_SCALE
+		elseif state.hovered then HOVER_SCALE
+		else REST_SCALE
 	UIAnimator.scaleTo(button, factor)
 end
 

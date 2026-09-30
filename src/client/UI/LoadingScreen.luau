@@ -15,9 +15,10 @@
 	- จุดกะพริบมีเฉพาะ placeholder ถ้า GUI จริงอยากมี animation ให้เพิ่มในโมดูลนี้ (ห้ามฝัง LocalScript ใน GUI)
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local SafeFind = require(script.Parent.Parent.Util.SafeFind)
+local SafeFind = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("SafeFind"))
 local UIAnimator = require(script.Parent.UIAnimator)
 
 local GUI_NAME: string = "Loading"

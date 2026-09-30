@@ -16,12 +16,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local SafeFind = require(script.Parent.Parent.Util.SafeFind)
+local SafeFind = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("SafeFind"))
 local UIAnimator = require(script.Parent.UIAnimator)
 local UISound = require(script.Parent.UISound)
 local ButtonEffect = require(script.Parent.ButtonEffect)
 local LoadingScreen = require(script.Parent.LoadingScreen)
 local DialogueController = require(script.Parent.DialogueController)
+local BalanceController = require(script.Parent.BalanceController)
+local QuestController = require(script.Parent.QuestController)
+local UpgradeController = require(script.Parent.UpgradeController)
 local CameraController = require(script.Parent.Parent.Camera.CameraController)
 local InteractionService = require(script.Parent.Parent.Interaction.InteractionService)
 
@@ -258,8 +261,9 @@ end
 --[[
 	เริ่มระบบ UI เรียกครั้งเดียวจาก init.client.luau หลัง CameraController และ InteractionService
 	ลำดับ: เริ่มหาเสียง UI → หา ScreenGui/frame หลัก → เตรียมจอโหลด → เข้าหน้า Title ทันที → ผูกปุ่ม
-	→ ใส่เอฟเฟกต์ปุ่ม → ลงทะเบียน Computer / Assemble Table → ปุ่ม Q → เริ่ม DialogueController
-	ปุ่ม Play ส่ง Remotes.GameStarted ให้ server เริ่มส่งลูกค้า
+	→ ใส่เอฟเฟกต์ปุ่ม → ลงทะเบียน Computer / Assemble Table → ปุ่ม Q
+	→ เริ่ม DialogueController / BalanceController / QuestController / UpgradeController
+	ปุ่ม Play ส่ง Remotes.GameStarted ให้ server เริ่มส่งลูกค้าและส่งข้อมูลร้าน (เงิน / อัปเกรด / เควส)
 ]]
 function UIController.init(): ()
 	if initialized then
@@ -317,6 +321,9 @@ function UIController.init(): ()
 	task.spawn(registerClickable, "Workshop.Furnitures.Assemble Table", "Assemble")
 	UserInputService.InputBegan:Connect(onInputBegan)
 	task.spawn(DialogueController.init, mainFrame)
+	task.spawn(BalanceController.init, mainFrame, upgradeFrame)
+	task.spawn(QuestController.init, mainFrame)
+	task.spawn(UpgradeController.init, upgradeFrame)
 end
 
 return table.freeze(UIController)

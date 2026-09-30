@@ -8,7 +8,8 @@
 		→ spawn ที่ Checkpoint1 (Queued) → หัน → เดินไป Checkpoint2_1 → หยุด PAUSE_AT_CP2_1
 		→ หัน → เดินไป Checkpoint2_2 → หันตามหน้าของ part → รอ DIALOGUE_DELAY
 		→ สุ่มโจทย์ แล้วส่ง DialoguePayload ทาง Remotes.DialogueShow
-		→ รอ client ส่ง Remotes.DialogueFinished (กด Continue ท่อนสุดท้าย) → รอ LEAVE_DELAY
+		→ รอ client ส่ง Remotes.DialogueFinished (กด Continue ท่อนสุดท้าย)
+		→ ได้เงิน EconomyConfig.CUSTOMER_REWARD + นับ task "Talk to N Customer(s)" ของเควส → รอ LEAVE_DELAY
 		→ หัน → เดินกลับ Checkpoint1 → ลบ model → Idle → วนรอบใหม่
 
 	การเดิน: anchor root part แล้วเลื่อนด้วย PivotTo เป็นเส้นตรงด้วยความเร็วคงที่
@@ -27,8 +28,12 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local NPCTypes = require(ReplicatedStorage.Shared.NPCTypes)
 local Enums = require(ReplicatedStorage.Shared.Data.Enums)
 local NPCConfig = require(ReplicatedStorage.Shared.Config.NPCConfig)
+local EconomyConfig = require(ReplicatedStorage.Shared.Config.EconomyConfig)
+local SafeFind = require(ReplicatedStorage.Shared.Util.SafeFind)
 local RequestGenerator = require(script.Parent.RequestGenerator)
 local RequestDialogue = require(script.Parent.RequestDialogue)
+local CurrencyService = require(script.Parent.CurrencyService)
+local QuestService = require(script.Parent.QuestService)
 
 type StoreState = NPCTypes.StoreState
 type DialoguePayload = NPCTypes.DialoguePayload
@@ -53,7 +58,6 @@ type Customer = {
 	waitingThread: thread?, -- thread ที่รอผู้เล่นกด Continue ท่อนสุดท้าย
 }
 
-local FIND_TIMEOUT: number = 10 -- วินาที เผื่อ Workspace ยังโหลดไม่เสร็จ
 local NPC_TYPE_CUSTOMER: string = "CUSTOMER"
 local WALK_ANIMATION_NAME: string = "Walk" -- Animation ใต้ Humanoid ของ model ลูกค้า
 
@@ -70,37 +74,16 @@ local seed: number = os.time()
 local rng: Random = Random.new(seed) -- สุ่ม model + ระดับความยาก + โจทย์
 local dialogueRng: Random = Random.new(seed + 1)
 
---[[
-	หา instance ตาม path คั่นด้วยจุด แบบเดียวกับ SafeFind ฝั่ง client (ตัวนั้นอยู่ใน StarterPlayerScripts server ใช้ไม่ได้)
-	หาไม่เจอหรือชนิดไม่ตรง: warn path เต็มแล้วคืน nil
-]]
-local function findPath(root: Instance, path: string, className: string): Instance?
-	local node = root
-	for _, name in string.split(path, ".") do
-		local child = node:WaitForChild(name, FIND_TIMEOUT)
-		if child == nil then
-			warn(`[NPCService] หา {root:GetFullName()}.{path} ไม่เจอ (ไม่มี "{name}" ใน {node:GetFullName()}) ระบบ NPC จะไม่ทำงาน`)
-			return nil
-		end
-		node = child
-	end
-	if not node:IsA(className) then
-		warn(`[NPCService] {node:GetFullName()} เป็น {node.ClassName} ไม่ใช่ {className} ระบบ NPC จะไม่ทำงาน`)
-		return nil
-	end
-	return node
-end
-
--- หา instance ทั้งหมดที่ต้องใช้ ขาดตัวไหนคืน nil (warn บอก path ไปแล้ว)
+-- หา instance ทั้งหมดที่ต้องใช้ ขาดตัวไหนคืน nil (SafeFind warn บอก path ไปแล้ว) ระบบ NPC จะไม่ทำงาน
 local function loadWorld(): World?
-	local templateFolder = findPath(ReplicatedStorage, "Model.NPCs", "Instance")
-	local spawnParent = findPath(workspace, "NPCs.MainNPCs", "Instance")
-	local checkpoint1 = findPath(workspace, "NPCs.MainNPCsPath.Checkpoint1", "BasePart")
-	local checkpoint2_1 = findPath(workspace, "NPCs.MainNPCsPath.Checkpoint2_1", "BasePart")
-	local checkpoint2_2 = findPath(workspace, "NPCs.MainNPCsPath.Checkpoint2_2", "BasePart")
-	local gameStarted = findPath(ReplicatedStorage, "Remotes.GameStarted", "RemoteEvent")
-	local dialogueShow = findPath(ReplicatedStorage, "Remotes.DialogueShow", "RemoteEvent")
-	local dialogueFinished = findPath(ReplicatedStorage, "Remotes.DialogueFinished", "RemoteEvent")
+	local templateFolder = SafeFind.path(ReplicatedStorage, "Model.NPCs")
+	local spawnParent = SafeFind.path(workspace, "NPCs.MainNPCs")
+	local checkpoint1 = SafeFind.path(workspace, "NPCs.MainNPCsPath.Checkpoint1", "BasePart")
+	local checkpoint2_1 = SafeFind.path(workspace, "NPCs.MainNPCsPath.Checkpoint2_1", "BasePart")
+	local checkpoint2_2 = SafeFind.path(workspace, "NPCs.MainNPCsPath.Checkpoint2_2", "BasePart")
+	local gameStarted = SafeFind.path(ReplicatedStorage, "Remotes.GameStarted", "RemoteEvent")
+	local dialogueShow = SafeFind.path(ReplicatedStorage, "Remotes.DialogueShow", "RemoteEvent")
+	local dialogueFinished = SafeFind.path(ReplicatedStorage, "Remotes.DialogueFinished", "RemoteEvent")
 	if
 		templateFolder == nil
 		or spawnParent == nil
@@ -285,6 +268,12 @@ local function serveCustomer(world: World, player: Player): ()
 	customer.waitingThread = coroutine.running()
 	world.dialogueShow:FireClient(player, payload)
 	coroutine.yield()
+
+	-- คุยจบ 1 คน: ได้เงิน (แทนรายได้จากการขายเครื่องไปก่อน) และนับ task "Talk to N Customer(s)"
+	if EconomyConfig.CUSTOMER_REWARD > 0 then
+		CurrencyService.add(EconomyConfig.CUSTOMER_REWARD)
+	end
+	QuestService.recordTalk()
 
 	task.wait(NPCConfig.LEAVE_DELAY)
 	walkLeg(customer, world.checkpoint1)

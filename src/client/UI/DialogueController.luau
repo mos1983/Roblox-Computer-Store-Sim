@@ -17,11 +17,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local SafeFind = require(script.Parent.Parent.Util.SafeFind)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local SafeFind = require(Shared:WaitForChild("Util"):WaitForChild("SafeFind"))
 local UIAnimator = require(script.Parent.UIAnimator)
 local UISound = require(script.Parent.UISound)
 local ButtonEffect = require(script.Parent.ButtonEffect)
-local NPCTypes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("NPCTypes"))
+local NPCTypes = require(Shared:WaitForChild("NPCTypes"))
 
 type DialoguePayload = NPCTypes.DialoguePayload
 

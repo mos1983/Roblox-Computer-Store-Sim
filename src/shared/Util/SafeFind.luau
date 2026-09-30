@@ -3,8 +3,11 @@
 	SafeFind.luau — หา instance ตาม path แบบไม่ทำให้ระบบอื่นพัง
 
 	GUI และ Workspace ของเกมอยู่บน Roblox cloud ไม่มีในไฟล์บนดิสก์ ชื่อจึงอาจถูกเปลี่ยนใน Studio ได้ทุกเมื่อ
-	ทุกระบบฝั่ง client หา instance ผ่านไฟล์นี้: ถ้าหาไม่เจอจะ warn path เต็มแล้วคืน nil
+	ทุกระบบหา instance ผ่านไฟล์นี้: ถ้าหาไม่เจอจะ warn path เต็มแล้วคืน nil
 	ผู้เรียกเช็ค nil แล้วข้ามเฉพาะส่วนนั้น ส่วนอื่นของเกมยังทำงานต่อได้
+
+	อยู่ใน ReplicatedStorage.Shared.Util ใช้ได้ทั้ง client และ server
+	(server หา Workspace / Remotes ส่วน client หา GUI ใน PlayerGui เพิ่มเติม)
 
 	ใช้งาน:
 		local play = SafeFind.path(playerGui, "Title.Buttons.Play", "GuiButton") :: GuiButton?

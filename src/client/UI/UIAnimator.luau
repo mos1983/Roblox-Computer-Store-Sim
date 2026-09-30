@@ -11,6 +11,7 @@
 	- blurIn / blurOut : เบลอฉากหลัง (โลก 3D) ผ่าน BlurEffect "UIBlur" ใน Lighting — GUI ไม่ถูกเบลอ
 	- highlightIn / highlightOut : ค่อยๆ แสดง/จาง Highlight ของวัตถุ 3D (InteractionService ใช้ตอนชี้)
 	- fadeIn / fadeOut : ค่อยๆ แสดง/ซ่อน CanvasGroup ทั้งก้อนด้วย GroupTransparency (LoadingScreen ใช้)
+	- popIn : หมุนพร้อมขยายจาก 0 ขึ้นมาเป็นขนาด/มุมเดิม (เครื่องหมายถูกใน QuestBox)
 
 	tween ใหม่บน instance เดิมจะยกเลิกตัวเก่าก่อนเสมอ กดรัวๆ ก็ไม่ตีกัน
 	และหน้าจอจะจบที่สถานะของคำสั่งล่าสุดเสมอ
@@ -37,6 +38,9 @@ local SCALE_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirecti
 local BLUR_INFO = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local HIGHLIGHT_INFO = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local FADE_INFO = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+-- Back = เลยขนาดเดิมไปนิดแล้วดีดกลับ ดูเหมือนเด้งขึ้นมา
+local POP_INFO = TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local POP_START_ROTATION: number = -180 -- องศา เทียบกับมุมเดิม หมุนจากตรงนี้กลับมาที่มุมเดิม
 
 local BLUR_NAME: string = "UIBlur"
 local BLUR_SIZE: number = 18
@@ -51,6 +55,7 @@ local WEAK_KEYS = { __mode = "k" }
 local activeTweens: { [Instance]: Tween } = setmetatable({}, WEAK_KEYS) :: any
 local homePositions: { [GuiObject]: UDim2 } = setmetatable({}, WEAK_KEYS) :: any
 local baseScales: { [UIScale]: number } = setmetatable({}, WEAK_KEYS) :: any
+local homeRotations: { [GuiObject]: number } = setmetatable({}, WEAK_KEYS) :: any
 local wantShown: { [GuiObject]: boolean } = setmetatable({}, WEAK_KEYS) :: any
 local blurEffect: BlurEffect? = nil
 
@@ -268,6 +273,41 @@ end
 -- ค่อยๆ ซ่อน CanvasGroup จนใสสนิท ใช้เวลาเท่ากับ fadeIn (ไม่ปิด Visible ให้ ผู้เรียกจัดการเอง)
 function UIAnimator.fadeOut(group: CanvasGroup): Tween
 	return UIAnimator.tween(group, FADE_INFO, { GroupTransparency = 1 })
+end
+
+-- มุมที่ออกแบบไว้ใน Studio จดไว้ตั้งแต่ครั้งแรกที่แตะ (แบบเดียวกับ homeOf ของตำแหน่ง)
+local function rotationOf(guiObject: GuiObject): number
+	local home = homeRotations[guiObject]
+	if home ~= nil then
+		return home
+	end
+	homeRotations[guiObject] = guiObject.Rotation
+	return guiObject.Rotation
+end
+
+--[[
+	แสดง guiObject แบบหมุนพร้อมขยายจากขนาด 0 กลับมาที่ขนาดและมุมเดิม ใน 0.45 วินาที (instant = แสดงทันที)
+	ขนาดคุมผ่าน UIScale (ตัวเดียวกับ scaleTo) มุมคุมผ่าน Rotation ของตัวมันเอง
+	สอง tween อยู่คนละ instance จึงไม่ยกเลิกกันเอง
+	จะซ่อนให้ตั้ง Visible = false เองได้เลย popIn ครั้งถัดไปเริ่มจากขนาด 0 ใหม่เสมอ
+]]
+function UIAnimator.popIn(guiObject: GuiObject, instant: boolean?): ()
+	local uiScale, base = scaleOf(guiObject)
+	local homeRotation = rotationOf(guiObject)
+	guiObject.Visible = true
+
+	if instant then
+		UIAnimator.cancel(uiScale)
+		UIAnimator.cancel(guiObject)
+		uiScale.Scale = base
+		guiObject.Rotation = homeRotation
+		return
+	end
+
+	uiScale.Scale = 0
+	guiObject.Rotation = homeRotation + POP_START_ROTATION
+	UIAnimator.tween(uiScale, POP_INFO, { Scale = base })
+	UIAnimator.tween(guiObject, POP_INFO, { Rotation = homeRotation })
 end
 
 return table.freeze(UIAnimator)

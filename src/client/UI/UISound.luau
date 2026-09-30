@@ -12,9 +12,10 @@
 	ก่อน init หาเสียงเจอ เรียกฟังก์ชันเล่นเสียงได้ตามปกติ แค่ยังไม่มีเสียงออก
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
-local SafeFind = require(script.Parent.Parent.Util.SafeFind)
+local SafeFind = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("SafeFind"))
 
 type SoundName = "Click1" | "SwipeSFX" | "TextSFX"
 

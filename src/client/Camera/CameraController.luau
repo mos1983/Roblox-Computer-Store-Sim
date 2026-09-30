@@ -17,10 +17,11 @@
 	หา part ของทุกโหมดใน background ถ้าหาไม่เจอจะ warn และใช้โหมดนั้นไม่ได้ แต่ไม่ทำให้ระบบอื่นค้าง
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local SafeFind = require(script.Parent.Parent.Util.SafeFind)
+local SafeFind = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("SafeFind"))
 
 export type CameraMode = "Store" | "Workshop" | "Assemble"
 

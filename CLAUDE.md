@@ -10,7 +10,7 @@
 ## โครงสร้าง
 - src/server → ServerScriptService
 - src/client → StarterPlayerScripts
-- src/shared → ReplicatedStorage (Data, Config, Types, NPCTypes)
+- src/shared → ReplicatedStorage.Shared (Data, Config, Util, Types, NPCTypes, ShopTypes, ShopRules)
 
 ## กฎการเขียนโค้ด
 - ใช้ Luau type annotation ทุกฟังก์ชัน
@@ -24,6 +24,7 @@
 3. Compatibility — ตรวจ socket, ramType, watt, formFactor
 4. Scoring — FitScore 50% + BudgetScore 30% + BalanceScore 20%
 5. NPC System — ลูกค้าเดินตามเส้นทางคงที่ + dialogue ทีละท่อน (เกม singleplayer server จำกัด 1 คน)
+6. Shop System — เงิน + อัปเกรด 3 หมวด / Store Level + เควสตามลำดับ (demo ให้กรรมการเห็นภาพ)
 
 ## กฎสำคัญ
 - targetSpec (เฉลย) ห้ามส่งไปฝั่ง client เด็ดขาด ส่งได้เฉพาะ CustomerRequestPublic
@@ -39,9 +40,15 @@ PlayerGui.Title            ScreenGui  ใช้ .Enabled
   Title.Buttons.Play       TextButton (มี LocalScript "OnClick" ข้างใน ต้องลบ)
 PlayerGui.GUI              ScreenGui  ใช้ .Enabled (เปิดค้างไว้ตลอด)
   GUI.Main                 Frame      ใช้ .Visible
-    Main.Balance
-    Main.Day
-    Main.QuestBox
+    Main.Balance.Current   TextLabel  ยอดเงิน เช่น "1,500" (ไม่มีสัญลักษณ์เงิน) BalanceController คุม
+    Main.Day                          ยังไม่ใช้
+    Main.QuestBox                     QuestController คุม
+      QuestBox.Body.Quest1-3      TextLabel  ข้อความ task + ความคืบหน้า (ยังไม่เสร็จ ขาว / เสร็จ 141,141,141)
+      QuestBox.Body.StatusBox1-3  Frame      ยังไม่เสร็จ 99,99,99 / เสร็จ 63,224,122
+        StatusBoxN.Symbol         TextLabel  เครื่องหมายถูก ซ่อนจน task เสร็จ (หมุน+ขยายขึ้นมา)
+      QuestBox.Body.Line1-3       Frame      เส้นขีดทับ BackgroundTransparency 1 / เสร็จ 0.5
+      QuestBox.Reward             TextLabel  เงินรางวัลของเควส
+      (ชื่อ Quest1-3 คือ task 1-3 ของเควสเดียว ไม่ใช่เควส 3 อัน task ไม่ครบแถวที่เหลือซ่อน)
     Main.SettingButton
     Main.WorkshopButton
     Main.Dialogue          Frame      DialogueController คุม (ซ่อนจนลูกค้ามาถึงเคาน์เตอร์)
@@ -49,8 +56,23 @@ PlayerGui.GUI              ScreenGui  ใช้ .Enabled (เปิดค้า�
       Dialogue.NpcType     TextLabel  เช่น "CUSTOMER"
       Dialogue.ContinueButton  ImageButton  กำลังพิมพ์ = แสดงเต็มทันที / ไปท่อนถัดไป / ท่อนสุดท้าย = จบบทสนทนา
       Dialogue.Nametag.Name, Dialogue.NPCPfp, Dialogue.clickToCon  ยังไม่ใช้
-  GUI.Upgrade              Frame      ใช้ .Visible
+  GUI.Upgrade              Frame      ใช้ .Visible (UpgradeController คุมเนื้อหา)
     Upgrade.Body.Header.Close
+    Upgrade.Body.Header.BalanceBox.Current  TextLabel  ยอดเงิน (BalanceController คุม เหมือน Main.Balance.Current)
+    Upgrade.Body.Category.Cat1-3        GuiButton  เลือกหมวด (เลือกอยู่ 63,224,122 / ไม่ได้เลือก ขาว ใส 0.8)
+      CatN.CategoryN                    TextLabel  ชื่อหมวด (Cat1.Category1, Cat2.Category2, ...)
+      CatN.UpgradeNo                    TextLabel  ซื้อแล้ว/ทั้งหมดในหมวด
+      CatN.UIShadow                     UIShadow   Enabled เฉพาะหมวดที่เลือกอยู่
+    Upgrade.Body.Grid                   ScrollingFrame + UIGridLayout (โค้ดตั้ง SortOrder = LayoutOrder)
+      Grid.UNLOCKED                     template ซ่อนไว้ตลอด clone เป็นการ์ดที่ซื้อได้
+        UpgradeTitle / UpgradeDesc / PriceTag  TextLabel
+        PurchaseButton                  GuiButton  ซื้อแล้ว "OWNED" / เงินไม่พอ = สี 99,99,99 กดไม่ได้
+          PurchaseButton.UIShadow       UIShadow   Enabled เฉพาะตอนกดซื้อได้
+      Grid.LOCKED                       template ซ่อนไว้ตลอด clone เป็นการ์ดที่ Store Level ยังไม่ถึง
+        Requirement                     TextLabel  "Locked · Level N"
+    Upgrade.Body.Footer.Title           TextLabel  "STORE LEVEL 1 → 2"
+    Upgrade.Body.Footer.Desc            TextLabel  เงื่อนไขอัปเลเวล บรรทัดละหมวด
+    Upgrade.Body.Footer.UpgradeStore    GuiButton  ครบเงื่อนไข = เขียวกดได้ / ไม่ครบ = หน้าตาเดิมใน Studio กดไม่ได้
   GUI.Workshop             Frame      ใช้ .Visible (แสดงเฉพาะหน้า Workshop)
     Workshop.BackToShopButton  GuiButton  กลับหน้าร้าน (ผ่านจอโหลด กล้องกลับ CamPart)
 PlayerGui.Loading          ScreenGui  (ยังไม่มีใน Studio) LoadingScreen สร้าง placeholder ด้วยโค้ดแทน
@@ -76,9 +98,12 @@ Workspace.NPCs.MainNPCsPath              Part: Checkpoint1 / Checkpoint2_1 / Che
 ReplicatedStorage.Model.NPCs             model ลูกค้า (R6: Male 1, Male 2, Male 3) สุ่มหยิบมา clone
   <Male N>.Humanoid.Walk                 Animation (AnimationId ตั้งใน Studio) ท่าเดินของแต่ละตัว
 ReplicatedStorage.Remotes                RemoteEvent สร้างเองใน Studio
-  GameStarted                            client → server ตอนกด Play (เริ่มส่งลูกค้า)
+  GameStarted                            client → server ตอนกด Play (เริ่มส่งลูกค้า + ส่งข้อมูลร้านครั้งแรก)
   DialogueShow                           server → client ส่ง DialoguePayload
   DialogueFinished                       client → server ส่ง npcId ตอนกด Continue ท่อนสุดท้าย
+  StateChanged                           server → client ส่ง ShopTypes.Snapshot ทั้งก้อนทุกครั้งที่ข้อมูลร้านเปลี่ยน
+  PurchaseUpgrade                        client → server ส่ง upgradeId (server ตรวจเงิน/เลเวล/ซื้อซ้ำเอง)
+  UpgradeStore                           client → server กดอัปเลเวลร้าน (server ตรวจเงื่อนไขเอง)
 
 ## ข้อจำกัดของ Claude Code ในโปรเจคนี้
 - GUI และ Workspace อยู่บน Roblox cloud อ่านจากดิสก์ไม่ได้
@@ -94,6 +119,7 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
 - วัตถุ 3D ที่คลิกได้ใช้ InteractionService (raycast) ไม่ใช้ ClickDetector
   เพราะผู้เล่นไม่มีตัวละคร ClickDetector วัดระยะจาก Character จึงใช้ไม่ได้
 - หา instance บน GUI/Workspace ผ่าน SafeFind.path() เสมอ (warn path เต็มแล้วคืน nil)
+  SafeFind อยู่ที่ ReplicatedStorage.Shared.Util ใช้ได้ทั้ง client และ server
 - สถานะของทุกหน้าจออยู่ในตาราง SCREENS ของ UIController
   (UI ที่แสดง, เบลอฉากหลัง, โหมดกล้อง, เอียงกล้อง, คลิก 3D, ข้อความจอโหลด)
 - การย้ายกล้องข้ามห้อง (Store ↔ Workshop) ต้องผ่าน LoadingScreen.transition()
@@ -102,17 +128,20 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
   จุดกล้องในห้องเดียวกัน (CamPart2 ↔ CamPart3) เลื่อนหากันได้โดยไม่มีจอโหลด
 
 ไฟล์ฝั่ง client (init.client.luau ทำให้ src/client เป็น LocalScript ชื่อ Client ไฟล์อื่นเป็น ModuleScript ลูกของมัน)
-  init.client.luau                     เริ่มระบบตามลำดับ Camera → Interaction → UI (ห่อ pcall แยกกัน)
-  Util/SafeFind.luau                   หา instance ตาม path + timeout + warn
+  init.client.luau                     เริ่มระบบตามลำดับ Camera → Interaction → ShopState → UI (ห่อ pcall แยกกัน)
+  Util/Format.luau                     ตัวเลขเงิน "1,500" / ความคืบหน้า "(1/2)" / ข้อความ task และ requirement
+  State/ShopState.luau                 เก็บ snapshot ล่าสุดจาก Remotes.StateChanged + subscribe (แสดงผลอย่างเดียว)
   UI/UIController.luau                 ตาราง SCREENS, goTo(), ผูกปุ่ม, ลงทะเบียนวัตถุ 3D ที่คลิกได้, ปุ่ม Q (ชั่วคราว)
+                                       เริ่ม Dialogue / Balance / Quest / Upgrade controller
   UI/LoadingScreen.luau                show / hide / transition จอโหลดบังตอนเปลี่ยนฉาก (placeholder สร้างด้วยโค้ด)
   UI/UIAnimator.luau                   slideIn / slideOut / scaleTo / blurIn / blurOut / highlightIn / highlightOut
-                                       / fadeIn / fadeOut (ไฟล์เดียวที่ใช้ TweenService)
+                                       / fadeIn / fadeOut / popIn (ไฟล์เดียวที่ใช้ TweenService)
                                        slide มีเสียง SwipeSFX เฉพาะตอนเลื่อนจริง ไม่ instant และตัวแม่ไม่ถูกซ่อน
                                        blur = BlurEffect "UIBlur" ใน Lighting, Enabled ค้าง true คุมด้วย Size
                                        highlight = Enabled ค้าง true คุมด้วย Fill/OutlineTransparency
   UI/ButtonEffect.luau                 ขยายตอนชี้/หดตอนกด + เสียง Click1 ตอน Activated ใส่ให้ทุก GuiButton อัตโนมัติ
                                        (Attribute NoButtonEffect ปิดแค่ขยาย/หด เสียงยังมี)
+                                       ปุ่ม Interactable = false ไม่ขยาย/หด และไม่มีเสียง (ใช้เป็นปุ่มปิด)
   UI/UISound.luau                      click / swipe / text เสียงจาก SoundService (ไฟล์เดียวที่เล่นเสียง UI)
                                        swipe ซ้ำภายใน 0.1 วินาทีไม่มีเสียง
   Camera/CameraController.luau         โหมด Store (CamPart) / Workshop (CamPart2) / Assemble (CamPart3) + เอียงตามเคอร์เซอร์
@@ -124,12 +153,33 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
   UI/DialogueController.luau           รับ DialoguePayload แสดงทีละท่อน กล่องขึ้น/ปุ่ม Setting+Workshop หลบลง
                                        พิมพ์ทีละตัว + เสียง TextSFX หลังกล่องเลื่อนขึ้นเสร็จ (ค่าจังหวะอยู่บนสุดของไฟล์)
                                        หยุดนานขึ้นหลัง , . ! ? ที่ตามด้วยช่องว่าง พักการพิมพ์ระหว่าง Main ถูกซ่อน
+  UI/BalanceController.luau            Main.Balance.Current + Upgrade.Body.Header.BalanceBox.Current
+  UI/QuestController.luau              QuestBox (พักการแสดงระหว่าง Main ซ่อน กลับมาแล้วติ๊กเควสเก่าให้เห็นก่อนขึ้นเควสใหม่)
+  UI/UpgradeController.luau            ปุ่มหมวด / การ์ด clone จาก template / Footer ส่ง PurchaseUpgrade, UpgradeStore
+                                       การ์ดสร้างใหม่ทั้งหมดทุกครั้งที่ snapshot เปลี่ยนหรือเปลี่ยนหมวด
+
+## Shop System (เงิน / อัปเกรด / เควส)
+- server เป็นเจ้าของข้อมูล (ShopState) client ได้แค่ snapshot ไว้แสดงผล คำขอจาก client ตรวจซ้ำที่ server เสมอ
+- เก็บในหน่วยความจำของ server เท่านั้น ยังไม่ใช้ DataStore (ตั้งใจ) ออกจากเกมแล้วเริ่มใหม่
+- เงินเข้า: รางวัลเควส + คุยกับลูกค้าจบ 1 คน (EconomyConfig.CUSTOMER_REWARD แทนรายได้จากการขายชั่วคราว)
+  เงินออก: ซื้ออัปเกรด / อัปเลเวลร้านไม่เสียเงิน
+- อัปเกรดซื้อได้ครั้งเดียว ยังไม่มีผลกับเกม นับแค่จำนวน (requirement ของ Store Level + task เควส)
+- task เควส: TalkToCustomer นับตั้งแต่เควสเริ่ม / PurchaseUpgrade นับสะสมทั้งเกม / ReachStoreLevel ดูเลเวลปัจจุบัน
+  ครบทุก task → รอ NEXT_QUEST_DELAY → ได้รางวัล → เควสถัดไป ครบทุกเควส = "End of this Version"
+- กติกาที่ต้องคิดตรงกันทั้งสองฝั่ง (นับอัปเกรด, อัปเลเวลได้ไหม, ความคืบหน้า task) อยู่ใน shared/ShopRules.luau
+
+ไฟล์ shared ของระบบนี้
+  ShopTypes.luau                       type ของหมวด / อัปเกรด / เควส / Snapshot
+  ShopRules.luau                       กติกาที่ server กับ client ใช้ร่วมกัน
+  Config/EconomyConfig.luau            เงินเริ่มต้น, เงินต่อลูกค้า
+  Config/UpgradeConfig.luau            หมวด, อัปเกรด (placeholder), เงื่อนไขอัปเลเวล (LEVEL_UP)
+  Config/QuestConfig.luau              เควส 5 อัน, ดีเลย์ขึ้นเควสใหม่, ข้อความจบเวอร์ชัน
 
 ## NPC System
 ลำดับ (ค่าเวลาใน shared/Config/NPCConfig.luau ไม่มีการสุ่ม):
   กด Play → รอ SPAWN_INTERVAL → spawn ที่ Checkpoint1 (Queued) → หัน → เดิน Checkpoint2_1 → แวะ
   → หัน → เดิน Checkpoint2_2 → หันตามหน้า part → รอ DIALOGUE_DELAY → DialogueShow
-  → ผู้เล่นกด Continue ทีละท่อนจนจบ → DialogueFinished → รอ LEAVE_DELAY → เดินกลับ Checkpoint1
+  → ผู้เล่นกด Continue ทีละท่อนจนจบ → DialogueFinished → ได้เงิน + นับ task Talk → รอ LEAVE_DELAY → เดินกลับ Checkpoint1
   → Destroy → Idle → วนใหม่
 - เดินด้วย PivotTo เส้นตรงความเร็วคงที่ (anchor root part) ทะลุกำแพงได้ ไม่ใช้ Humanoid:MoveTo
 - ท่าเดิน: เล่น Humanoid.Walk ผ่าน Animator ฝั่ง server เฉพาะตอนเคลื่อนที่ (ไม่เล่นตอนหันอยู่กับที่)
@@ -138,7 +188,11 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
   ใช้ RequestDialogue.buildSections ส่วน build() คือท่อนเดียวกันต่อกัน
 
 ไฟล์ฝั่ง server (init.server.luau ทำให้ src/server เป็น Script ชื่อ Server ไฟล์อื่นเป็น ModuleScript)
-  init.server.luau                     เริ่มระบบ (ห่อ pcall แยกกัน)
+  init.server.luau                     เริ่มระบบ ShopState → UpgradeService → NPCService (ห่อ pcall แยกกัน)
+  Systems/ShopState.luau               ข้อมูลร้าน (data) + ส่ง snapshot ทาง StateChanged ครั้งเดียวต่อเฟรม
+  Systems/CurrencyService.luau         add / trySpend (เปลี่ยนยอดเงินผ่านไฟล์นี้เท่านั้น)
+  Systems/UpgradeService.luau          รับ PurchaseUpgrade / UpgradeStore แล้วตรวจทุกข้อก่อนทำ
+  Systems/QuestService.luau            refresh / recordTalk / ให้รางวัล / ขึ้นเควสถัดไป
   Systems/NPCService.luau              StoreState, spawn/เดิน/ลบ NPC, สุ่มโจทย์, ส่ง/รับ dialogue remote
   Systems/RequestGenerator.luau        สุ่มโจทย์ลูกค้า (CustomerRequest มี targetSpec)
   Systems/RequestDialogue.luau         ประโยคลูกค้า build / buildSections
