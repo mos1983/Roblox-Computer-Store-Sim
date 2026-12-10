@@ -53,33 +53,34 @@ local CPUs: { Types.CPU } = {
 		hasIGPU = false, -- รหัส F ไม่มีการ์ดจอในตัว ต้องใส่ GPU แยก
 	},
 	{
-		id = "cpu_r5_7500f",
-		name = "AMD Ryzen 5 7500F",
-		category = "CPU",
-		price = 5190,
-		watt = 65,
-		perfScore = 32,
-		tier = 2,
-		socket = "AM5",
-		cores = 6,
-		threads = 12,
-		boostClockGHz = 5.0,
-		hasIGPU = false,
-	},
-
-	-- tier 3 — เกมมิ่งระดับเริ่มต้นถึงกลาง
-	{
 		id = "cpu_i5_12400f",
 		name = "Intel Core i5-12400F",
 		category = "CPU",
 		price = 4290,
 		watt = 65,
-		perfScore = 45,
-		tier = 3,
+		perfScore = 32,
+		tier = 2,
 		socket = "LGA1700",
 		cores = 6,
 		threads = 12,
 		boostClockGHz = 4.4,
+		hasIGPU = false,
+	},
+
+	-- tier 3 — เกมมิ่งระดับเริ่มต้นถึงกลาง
+	-- 7500F คือชิปเดียวกับ 7600 แต่ไม่มีการ์ดจอในตัว ความแรงจึงใกล้กัน และแรงกว่า 12400F
+	{
+		id = "cpu_r5_7500f",
+		name = "AMD Ryzen 5 7500F",
+		category = "CPU",
+		price = 5190,
+		watt = 65,
+		perfScore = 45,
+		tier = 3,
+		socket = "AM5",
+		cores = 6,
+		threads = 12,
+		boostClockGHz = 5.0,
 		hasIGPU = false,
 	},
 	{

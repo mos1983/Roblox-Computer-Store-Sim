@@ -4,13 +4,15 @@
 เรื่องการเลือกและประกอบชิ้นส่วนคอมพิวเตอร์
 
 ## Stack
-- Roblox Studio + Rojo (sync จาก src/)
+- Roblox Studio + Rojo (sync ทางเดียวจาก src/ เข้า Studio)
+- Roblox Studio MCP server (Claude Code อ่านและทดสอบ Studio ที่เปิดอยู่)
 - ภาษา Luau (ไม่ใช่ Lua ธรรมดา — ใช้ type annotation ได้)
 
 ## โครงสร้าง
 - src/server → ServerScriptService
 - src/client → StarterPlayerScripts
 - src/shared → ReplicatedStorage.Shared (Data, Config, Util, Types, NPCTypes, ShopTypes, ShopRules)
+- docs/PROGRESS.md → สถานะงานของทีม (ดูหัวข้อ "การทำงานเป็นทีม")
 
 ## กฎการเขียนโค้ด
 - ใช้ Luau type annotation ทุกฟังก์ชัน
@@ -35,9 +37,69 @@
   (สูตรประมาณเดิมใน BudgetEstimate เหลือไว้เป็นทางสำรองเท่านั้น)
 - TODO: difficulty จะขึ้นกับจำนวนวันที่ผ่านไป (Day 60+ เจอ Hard บ่อยขึ้น) ยังไม่ทำในเทอมนี้
 
+## Roblox Studio MCP
+เชื่อมกับ Studio ที่เปิดอยู่ผ่าน MCP server "Roblox_Studio"
+ข้อมูล GUI / Workspace / Remotes อยู่ในไฟล์ place ไม่ได้อยู่ใน src/ จึงต้องอ่านผ่าน MCP
+
+- ก่อนเขียนโค้ดที่อ้างถึง instance ให้ตรวจ path จริงผ่าน MCP ก่อน ห้ามเดา
+  ถ้า path ในไฟล์นี้ไม่ตรงกับ Studio ให้เชื่อ Studio แล้วรายงานผม ห้ามแก้ CLAUDE.md เอง
+- ถ้า MCP ไม่เชื่อม (Studio ปิดอยู่ หรือยังไม่เปิด "Enable Studio as MCP server")
+  ให้บอกผม ห้ามเดา path แทน
+
+แบ่งหน้าที่ Rojo กับ MCP:
+- โค้ด .luau ทุกตัวแก้ผ่านไฟล์ใน src/ เท่านั้น (Rojo sync ทางเดียวจากดิสก์เข้า Studio)
+- ห้ามสร้างหรือแก้ Script / LocalScript / ModuleScript ใน Studio ผ่าน MCP
+  เพราะ Rojo จะเขียนทับ และงานจะไม่เข้า git
+- ห้ามวางหรือสร้าง instance ที่ไม่ใช่สคริปต์ไว้ใต้ Shared / Server / Client ที่ Rojo map ไว้
+  เพราะอาจถูกลบตอน sync (Remotes อยู่นอก Shared จึงปลอดภัย)
+- MCP ใช้สำหรับ: อ่านโครงสร้าง, ตรวจ Properties, playtest + console_output,
+  execute_luau เพื่อทดสอบ snippet (ระบุโหมด Edit / Client / Server ให้ถูก)
+- การแก้ GUI / Workspace / Remotes ผ่าน MCP ต้องบอกผมก่อนว่าจะแก้อะไร
+  เพราะสิ่งเหล่านี้อยู่นอก git (ดูหัวข้อ "ไฟล์ place")
+- หลัง playtest ให้สรุป warn/error จาก console_output ทุกครั้ง และหยุด playtest เมื่อเทสเสร็จ
+- ตอนรัน: ถ้าหา instance ไม่เจอให้ warn path เต็มแล้วข้าม ห้ามปล่อย error ลามจนระบบอื่นพัง
+
+## ไฟล์ place (อยู่นอก git)
+สิ่งต่อไปนี้อยู่ในไฟล์ place ไม่ได้ sync เข้า src/ และ .gitignore ignore *.rbxl / *.rbxlx ไว้:
+GUI (StarterGui), Workspace (CamPart*, Store, Workshop, NPCs),
+ReplicatedStorage.Model, ReplicatedStorage.Remotes, SoundService
+- ก่อนแก้สิ่งเหล่านี้ผ่าน MCP ให้เตือนผมให้ Save และสำรองไฟล์ place ก่อน
+- Remote ใหม่หรือ instance ใหม่ที่โค้ดต้องอ้างถึง อีกคนในทีมจะไม่เห็นผ่าน git
+  ให้จดลง docs/PROGRESS.md ว่า "ต้องเพิ่ม instance นี้ในไฟล์ place ของอีกคนด้วย"
+  พร้อม path เต็มและชนิดของมัน
+- เพิ่มหรือเปลี่ยนชื่อ Remote ต้องแจ้งผมก่อนเสมอ
+
+## การทำงานเป็นทีม
+นักพัฒนา 2 คนทำงานใน repo เดียวกัน ประวัติการคุยกับ Claude Code ไม่ข้ามเครื่องหรือข้ามคน
+สิ่งที่ส่งต่อกันได้จริงมีแค่ไฟล์ใน repo (โค้ด, ไฟล์นี้, docs/PROGRESS.md, git log)
+
+ต้นเซสชัน:
+- git pull แล้วอ่าน git log 15 รายการล่าสุดกับ docs/PROGRESS.md
+- ดูว่าใครกำลังทำงานจาก git config user.name ถ้าไม่ชัดให้ถาม
+- สรุปให้ผมฟังว่าตั้งแต่ผมทำงานครั้งล่าสุด อีกคนเปลี่ยนอะไรบ้าง ก่อนเริ่มงาน
+- ถ้ายังไม่มี docs/PROGRESS.md ให้สร้างร่างแรกจาก git log แล้วให้ผมตรวจ
+
+ระหว่างทำงาน:
+- ห้ามสร้างระบบที่ PROGRESS.md ระบุว่าอีกคนกำลังทำหรือทำเสร็จแล้ว
+- ห้ามแก้ไฟล์ "จุดเชื่อม" ต่อไปนี้โดยไม่ถามผมก่อน ให้เสนอการแก้มาแทน:
+  Types.luau, Enums.luau, NPCTypes, ShopTypes, ShopRules และ Remotes ทุกตัว
+  (จุดเชื่อมคือสิ่งที่ทั้งสองคนเขียนโค้ดอ้างถึง เปลี่ยนแล้วอีกคนพัง)
+- แก้เฉพาะไฟล์ที่เกี่ยวกับงานที่ผมสั่ง ไม่รีแฟกเตอร์ไฟล์อื่นถือโอกาสเอง
+
+จบเซสชัน:
+- อัปเดต docs/PROGRESS.md (ทำอะไร แก้ไฟล์ไหน ค้างอะไร) แล้ว commit
+- ถ้าแก้ GUI / Workspace / Remotes ใน Studio ให้ระบุใน PROGRESS.md ด้วย
+  เพราะอีกคนจะไม่เห็นการเปลี่ยนแปลงนี้จาก git
+
+## Git
+- ห้าม git push --force, git reset --hard, git clean -fd โดยไม่ได้รับอนุญาตจากผม
+- ก่อน commit ให้แสดง git status แล้วรอผมยืนยัน
+- commit เล็กๆ บ่อยๆ ข้อความอ่านรู้เรื่องว่าเปลี่ยนอะไร
+- ถ้าอีกคนมีงานค้างบน branch อื่น ห้าม merge เข้า branch หลักเอง ให้ถามผมก่อน
+
 ## โครงสร้าง UI (ยืนยันแล้ว)
 PlayerGui.Title            ScreenGui  ใช้ .Enabled
-  Title.Buttons.Play       TextButton (มี LocalScript "OnClick" ข้างใน ต้องลบ)
+  Title.Buttons.Play       TextButton (เคยมี LocalScript "OnClick" ข้างใน ถ้ายังอยู่ให้แจ้งผมก่อนลบ)
 PlayerGui.GUI              ScreenGui  ใช้ .Enabled (เปิดค้างไว้ตลอด)
   GUI.Main                 Frame      ใช้ .Visible
     Main.Balance.Current   TextLabel  ยอดเงิน เช่น "1,500" (ไม่มีสัญลักษณ์เงิน) BalanceController คุม
@@ -97,18 +159,13 @@ Workspace.NPCs.MainNPCsPath              Part: Checkpoint1 / Checkpoint2_1 / Che
 
 ReplicatedStorage.Model.NPCs             model ลูกค้า (R6: Male 1, Male 2, Male 3) สุ่มหยิบมา clone
   <Male N>.Humanoid.Walk                 Animation (AnimationId ตั้งใน Studio) ท่าเดินของแต่ละตัว
-ReplicatedStorage.Remotes                RemoteEvent สร้างเองใน Studio
+ReplicatedStorage.Remotes                RemoteEvent สร้างเองใน Studio (อยู่ในไฟล์ place ไม่อยู่ใน git)
   GameStarted                            client → server ตอนกด Play (เริ่มส่งลูกค้า + ส่งข้อมูลร้านครั้งแรก)
   DialogueShow                           server → client ส่ง DialoguePayload
   DialogueFinished                       client → server ส่ง npcId ตอนกด Continue ท่อนสุดท้าย
   StateChanged                           server → client ส่ง ShopTypes.Snapshot ทั้งก้อนทุกครั้งที่ข้อมูลร้านเปลี่ยน
   PurchaseUpgrade                        client → server ส่ง upgradeId (server ตรวจเงิน/เลเวล/ซื้อซ้ำเอง)
   UpgradeStore                           client → server กดอัปเลเวลร้าน (server ตรวจเงื่อนไขเอง)
-
-## ข้อจำกัดของ Claude Code ในโปรเจคนี้
-- GUI และ Workspace อยู่บน Roblox cloud อ่านจากดิสก์ไม่ได้
-- ใช้ path ข้างบนเท่านั้น ถ้าหา instance ไม่เจอให้ warn ชื่อ path ชัดๆ แล้วข้ามไป
-  ห้ามปล่อยให้ error ลามทำให้ระบบอื่นพัง
 
 ## UI Architecture
 - ห้ามฝัง LocalScript ในปุ่ม ทุกอย่างคุมผ่าน UIController

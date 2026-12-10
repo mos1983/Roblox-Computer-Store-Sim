@@ -117,7 +117,6 @@ local UseCaseDescriptions: { [UseCase]: { string } } = table.freeze({
 		"editing the clips I shoot",
 		"photo and video work",
 		"putting videos together for my channel",
-		"grinding out some heavy PC games",
 		"color grading and 4K video editing",
 		"creative workloads like Photoshop and Premiere",
 		"rendering out massive project files",
