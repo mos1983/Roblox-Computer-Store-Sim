@@ -25,6 +25,7 @@ local DialogueController = require(script.Parent.DialogueController)
 local BalanceController = require(script.Parent.BalanceController)
 local QuestController = require(script.Parent.QuestController)
 local UpgradeController = require(script.Parent.UpgradeController)
+local AssembleController = require(script.Parent.AssembleController)
 local CameraController = require(script.Parent.Parent.Camera.CameraController)
 local InteractionService = require(script.Parent.Parent.Interaction.InteractionService)
 
@@ -35,6 +36,7 @@ type ScreenState = {
 	main: boolean, -- GUI.Main.Visible
 	upgrade: boolean, -- GUI.Upgrade.Visible
 	workshop: boolean, -- GUI.Workshop.Visible
+	assemble: boolean, -- GUI.Assemble (AssembleController คุม ไม่มีใน Studio = placeholder)
 	blur: boolean, -- เบลอฉากหลัง (BlurEffect "UIBlur" ใน Lighting)
 	camera: CameraController.CameraMode,
 	look: boolean, -- เอียงกล้องตามเคอร์เซอร์
@@ -49,32 +51,33 @@ type ScreenState = {
 	  ปุ่ม Workshop.BackToShopButton กลับ Store ผ่านจอโหลดด้วย loadingText ของ Store
 	  คลิก Assemble Table ได้ (ไปหน้า Assemble)
 	- Assemble: คลิกโต๊ะประกอบแล้วกล้องเลื่อนจาก CamPart2 ไป CamPart3 (ห้องเดียวกัน ไม่มีจอโหลด)
-	  GUI.Workshop ยังแสดงอยู่ กด BackToShopButton กลับ Store ได้เลย ปิดการคลิก 3D (ไฮไลต์โต๊ะจางหาย)
-	  กด Q กลับหน้า Workshop — ทางชั่วคราว อนาคตจะมีปุ่มบน UI แทน
+	  GUI.Workshop ยังแสดงอยู่ กด BackToShopButton กลับ Store ได้เลย
+	  เปิดการคลิก 3D ไว้ให้คลิกช่องบนโต๊ะ (Slots) เลือกชิ้นส่วน (AssembleController)
+	  กด Q หรือปุ่ม Back ของ GUI.Assemble กลับหน้า Workshop / Submit แล้วกลับ Store
 	- Main.SettingButton ยังไม่มีหน้า Setting ปล่อยไว้ไม่ผูกอะไร
 ]]
 local SCREENS: { [ScreenName]: ScreenState } = {
 	Title = {
-		title = true, main = false, upgrade = false, workshop = false, blur = false,
+		title = true, main = false, upgrade = false, workshop = false, assemble = false, blur = false,
 		camera = "Store", look = false, interact = false,
 	},
 	Store = {
-		title = false, main = true, upgrade = false, workshop = false, blur = false,
+		title = false, main = true, upgrade = false, workshop = false, assemble = false, blur = false,
 		camera = "Store", look = true, interact = true,
 		loadingText = "กำลังกลับสู่หน้าร้าน",
 	},
 	Upgrade = {
-		title = false, main = false, upgrade = true, workshop = false, blur = true,
+		title = false, main = false, upgrade = true, workshop = false, assemble = false, blur = true,
 		camera = "Store", look = false, interact = false,
 	},
 	Workshop = {
-		title = false, main = false, upgrade = false, workshop = true, blur = false,
+		title = false, main = false, upgrade = false, workshop = true, assemble = false, blur = false,
 		camera = "Workshop", look = true, interact = true,
 		loadingText = "กำลังเข้าสู่ห้องประกอบ",
 	},
 	Assemble = {
-		title = false, main = false, upgrade = false, workshop = true, blur = false,
-		camera = "Assemble", look = true, interact = false,
+		title = false, main = false, upgrade = false, workshop = true, assemble = true, blur = false,
+		camera = "Assemble", look = true, interact = true,
 	},
 }
 
@@ -127,6 +130,7 @@ local function applyScreen(state: ScreenState, instant: boolean?): ()
 	setFrameShown(mainFrame, state.main, MAIN_EDGE, instant)
 	setFrameShown(upgradeFrame, state.upgrade, UPGRADE_EDGE, instant)
 	setFrameShown(workshopFrame, state.workshop, WORKSHOP_EDGE, instant)
+	AssembleController.setShown(state.assemble, instant)
 	if state.blur then
 		UIAnimator.blurIn(instant)
 	else
@@ -324,6 +328,17 @@ function UIController.init(): ()
 	task.spawn(BalanceController.init, mainFrame, upgradeFrame)
 	task.spawn(QuestController.init, mainFrame)
 	task.spawn(UpgradeController.init, upgradeFrame)
+	task.spawn(AssembleController.init, gui, {
+		onOpenTable = function(): ()
+			UIController.goTo("Assemble")
+		end,
+		onBack = function(): ()
+			UIController.goTo("Workshop")
+		end,
+		onSubmitted = function(): ()
+			UIController.goTo("Store")
+		end,
+	})
 end
 
 return table.freeze(UIController)

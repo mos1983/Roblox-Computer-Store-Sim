@@ -9,6 +9,8 @@
 		→ หัน → เดินไป Checkpoint2_2 → หันตามหน้าของ part → รอ DIALOGUE_DELAY
 		→ สุ่มโจทย์ แล้วส่ง DialoguePayload ทาง Remotes.DialogueShow
 		→ รอ client ส่ง Remotes.DialogueFinished (กด Continue ท่อนสุดท้าย)
+		→ รอ client ส่ง Remotes.SubmitBuild (ประกอบครบ 7 หมวดที่โต๊ะประกอบ ตรวจด้วย BuildRules)
+		  ถ้าส่งเครื่องมาก่อนคุยจบ จะเก็บไว้แล้วไปต่อทันทีหลังคุยจบ ไม่ต้องรอซ้ำ
 		→ ได้เงิน EconomyConfig.CUSTOMER_REWARD + นับ task "Talk to N Customer(s)" ของเควส → รอ LEAVE_DELAY
 		→ หัน → เดินกลับ Checkpoint1 → ลบ model → Idle → วนรอบใหม่
 
@@ -30,6 +32,7 @@ local Enums = require(ReplicatedStorage.Shared.Data.Enums)
 local NPCConfig = require(ReplicatedStorage.Shared.Config.NPCConfig)
 local EconomyConfig = require(ReplicatedStorage.Shared.Config.EconomyConfig)
 local SafeFind = require(ReplicatedStorage.Shared.Util.SafeFind)
+local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local RequestGenerator = require(script.Parent.RequestGenerator)
 local RequestDialogue = require(script.Parent.RequestDialogue)
 local CurrencyService = require(script.Parent.CurrencyService)
@@ -48,6 +51,7 @@ type World = {
 	gameStarted: RemoteEvent,
 	dialogueShow: RemoteEvent,
 	dialogueFinished: RemoteEvent,
+	submitBuild: RemoteEvent,
 }
 
 type Customer = {
@@ -55,7 +59,9 @@ type Customer = {
 	model: Model,
 	walkTrack: AnimationTrack?, -- ท่าเดินจาก Humanoid.Walk (nil = เดินแบบไม่มีท่า)
 	request: Types.CustomerRequest?, -- เฉลยอยู่ server เท่านั้น เก็บไว้ตรวจเครื่องที่ผู้เล่นประกอบ (ขั้นถัดไป)
-	waitingThread: thread?, -- thread ที่รอผู้เล่นกด Continue ท่อนสุดท้าย
+	waitingThread: thread?, -- thread ที่รอผู้เล่นกด Continue ท่อนสุดท้าย หรือรอเครื่องที่ประกอบ
+	waitingFor: ("Dialogue" | "Build")?, -- thread ข้างบนรออะไรอยู่
+	build: BuildRules.BuildSelection?, -- เครื่องที่ผู้เล่นส่งมา (ผ่าน BuildRules.validate แล้ว)
 }
 
 local NPC_TYPE_CUSTOMER: string = "CUSTOMER"
@@ -84,6 +90,7 @@ local function loadWorld(): World?
 	local gameStarted = SafeFind.path(ReplicatedStorage, "Remotes.GameStarted", "RemoteEvent")
 	local dialogueShow = SafeFind.path(ReplicatedStorage, "Remotes.DialogueShow", "RemoteEvent")
 	local dialogueFinished = SafeFind.path(ReplicatedStorage, "Remotes.DialogueFinished", "RemoteEvent")
+	local submitBuild = SafeFind.path(ReplicatedStorage, "Remotes.SubmitBuild", "RemoteEvent")
 	if
 		templateFolder == nil
 		or spawnParent == nil
@@ -93,6 +100,7 @@ local function loadWorld(): World?
 		or gameStarted == nil
 		or dialogueShow == nil
 		or dialogueFinished == nil
+		or submitBuild == nil
 	then
 		return nil
 	end
@@ -117,6 +125,7 @@ local function loadWorld(): World?
 		gameStarted = gameStarted :: RemoteEvent,
 		dialogueShow = dialogueShow :: RemoteEvent,
 		dialogueFinished = dialogueFinished :: RemoteEvent,
+		submitBuild = submitBuild :: RemoteEvent,
 	}
 end
 
@@ -239,7 +248,7 @@ local function spawnCustomer(world: World): Customer
 	model:PivotTo(world.checkpoint1.CFrame)
 	model.Parent = world.spawnParent
 	local walkTrack = loadWalkTrack(template, model) -- โหลดได้หลังอยู่ใน Workspace แล้วเท่านั้น
-	return { npcId = npcId, model = model, walkTrack = walkTrack, request = nil, waitingThread = nil }
+	return { npcId = npcId, model = model, walkTrack = walkTrack, request = nil, waitingThread = nil, waitingFor = nil, build = nil }
 end
 
 -- ลูกค้า 1 คนตั้งแต่เกิดจนเดินกลับถึง Checkpoint1 (yield ตลอดทาง) การลบ model อยู่ที่ runStore
@@ -266,10 +275,19 @@ local function serveCustomer(world: World, player: Player): ()
 	}
 	-- รอผู้เล่นกด Continue ท่อนสุดท้าย: onDialogueFinished จะปลุก thread นี้
 	customer.waitingThread = coroutine.running()
+	customer.waitingFor = "Dialogue"
 	world.dialogueShow:FireClient(player, payload)
 	coroutine.yield()
 
-	-- คุยจบ 1 คน: ได้เงิน (แทนรายได้จากการขายเครื่องไปก่อน) และนับ task "Talk to N Customer(s)"
+	-- รอเครื่องที่ประกอบ: onSubmitBuild จะปลุก thread นี้ (ส่งมาก่อนคุยจบแล้วก็ข้ามไปเลย)
+	if customer.build == nil then
+		customer.waitingThread = coroutine.running()
+		customer.waitingFor = "Build"
+		coroutine.yield()
+	end
+	-- TODO: ตรวจ Compatibility + คิดคะแนนเทียบ customer.request ตรงนี้ (ตอนนี้ครบ 7 หมวด = ผ่าน)
+
+	-- ส่งเครื่องให้ลูกค้า 1 คน: ได้เงิน (แทนรายได้จากการขายเครื่องไปก่อน) และนับ task "Talk to N Customer(s)"
 	if EconomyConfig.CUSTOMER_REWARD > 0 then
 		CurrencyService.add(EconomyConfig.CUSTOMER_REWARD)
 	end
@@ -317,11 +335,39 @@ local function onDialogueFinished(player: Player, npcId: unknown): ()
 		return
 	end
 	local thread = customer.waitingThread
-	if thread == nil then
+	if thread == nil or customer.waitingFor ~= "Dialogue" then
 		return -- ยังไม่ถึงช่วงคุย หรือกดซ้ำหลังปลุกไปแล้ว
 	end
 	customer.waitingThread = nil
+	customer.waitingFor = nil
 	task.spawn(thread)
+end
+
+--[[
+	client ส่งเครื่องที่ประกอบ (npcId, selection) ตรวจทุกข้อที่ server ก่อนรับ
+	ส่งก่อนคุยจบได้ (ลูกค้ามาถึงเคาน์เตอร์แล้ว) จะเก็บไว้ก่อน ส่งซ้ำหรือข้อมูลไม่ผ่าน = warn แล้วไม่รับ
+]]
+local function onSubmitBuild(player: Player, npcId: unknown, raw: unknown): ()
+	local customer = current
+	if player ~= storePlayer or customer == nil or typeof(npcId) ~= "string" or npcId ~= customer.npcId then
+		return
+	end
+	if customer.request == nil or customer.build ~= nil then
+		return -- ยังไม่ได้รับโจทย์ หรือส่งเครื่องไปแล้ว
+	end
+	local selection, reason = BuildRules.validate(raw)
+	if selection == nil then
+		warn(`[NPCService] ไม่รับเครื่องของ {npcId}: {reason}`)
+		return
+	end
+	customer.build = selection
+
+	local thread = customer.waitingThread
+	if thread ~= nil and customer.waitingFor == "Build" then
+		customer.waitingThread = nil
+		customer.waitingFor = nil
+		task.spawn(thread)
+	end
 end
 
 -- สถานะร้านตอนนี้ (Idle = spawn ลูกค้าใหม่ได้, Queued = มีลูกค้าอยู่)
@@ -348,6 +394,7 @@ function NPCService.init(): ()
 			onGameStarted(world, player)
 		end)
 		world.dialogueFinished.OnServerEvent:Connect(onDialogueFinished)
+		world.submitBuild.OnServerEvent:Connect(onSubmitBuild)
 	end)
 end
 
