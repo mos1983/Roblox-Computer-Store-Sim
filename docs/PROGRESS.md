@@ -66,6 +66,9 @@
 | ReplicatedStorage.Remotes.SubmitBuild | RemoteEvent | PC Building (มีอยู่แล้วในไฟล์ place ของ BuildTools) |
 | ReplicatedStorage.Model.Parts.<หมวด> (7 Folder) แต่ละอันมี Model "<หมวด>Placeholder" ที่มี PrimaryPart "Root" | Folder / Model | AssembleController |
 | Workspace.Workshop.Furnitures.Assemble Table.Slots.<หมวด> (7 Part ล่องหน + SurfaceGui "Label") | Part | AssembleController |
+| StarterGui.GUI.AssembleDock (Frame ทั้งก้อน ดูบันทึก 2026-12-10 "UI Side Dock") | Frame | ยังไม่มีโค้ดใช้ (เตรียมแทน UI placeholder ของ AssembleController) |
+| StarterGui.GUI.WorkshopHUD (Frame โปร่งใส ขนาด/ตำแหน่งเท่า GUI.Workshop) มี Day + Require ที่ย้ายออกมาจาก GUI.Workshop | Frame | UIController (SCREENS.workshopHud) |
+| StarterGui.GUI.WorkshopHUD.Require (แทน Workshop.Require ตัวเดิมทั้งก้อน ลูกเปลี่ยนชื่อหมด ดูบันทึก "UI Side Dock") | Frame | ยังไม่มีโค้ดใส่ข้อมูล |
 
 ## บันทึกเซสชัน
 
@@ -92,3 +95,49 @@
   และบังช่อง RAM บางส่วน / ข้อความ hint บังช่อง Storage, PSU
 - กล้องหน้า Assemble เอียงตามเคอร์เซอร์ 30° ทุกทิศ ทำให้ช่องเลื่อนหนีตอนเล็งเมาส์ไปขอบจอ
 - Remotes ใน Studio มีตัวเก่าที่ไม่มีโค้ดใช้: ShowDialogue, HideDialogue, DialogueContinue, UIStateChanged
+
+### 2026-12-10 (ต่อ) — UI Side Dock ของหน้า Assemble (แก้ใน Studio อย่างเดียว ไม่มีโค้ด)
+สร้าง StarterGui.GUI.AssembleDock ผ่าน MCP ตามดีไซน์ "PC Builder – Assemble Table UI - C · Side Dock"
+(ขนาด ×1.2 จาก 1600×900 → 1920×1080, ฟอนต์ Inconsolata ทั้งหมด, Visible = false)
+- ไม่ตั้งชื่อ "Assemble" เพราะ AssembleController จะหยิบไปใช้ทันทีแล้วหา Bar/Picker ไม่เจอ → หน้า Assemble เทสพัง
+- ส่วนกลางจอ (PC Case, slot, toast, chip ชิ้นส่วน, drag ghost) และแถบ DAY ยังไม่ได้ทำ
+- แท็บใช้หมวดของเกม (Enums.CategoryList) ไม่ใช่ของดีไซน์: Case แทน Cooler
+โครงสร้าง
+  AssembleDock (Frame เต็มจอ โปร่งใส)
+    Dock                              แผงซ้าย
+      BalanceBox.Icon.Symbol / Header / Current / Spent
+      Hardware.Label / Hardware.Tabs.Tab_<หมวด> (TextButton ×7 มี Label ข้างใน)
+      Models.TypeTitle / Models.Hint
+      Models.List                     ScrollingFrame (AutomaticCanvasSize Y) + UIGridLayout 2 คอลัมน์ + UIPadding
+        Card1-4                       ตัวอย่าง (โค้ดควร clone Card1 เป็น template แล้วตั้ง LayoutOrder)
+        CardN.Preview                 ViewportFrame + Camera (CurrentCamera ตั้งแล้ว) ว่างไว้รอ model 3D
+        CardN.ModelName / Spec / Price / Tag
+      Stats.StatTitle / StatName / Perf|Power|Heat (.Label .Value .Unit) / BuildDraw / CpuTemp (RichText)
+      Guidebook (TextButton) / Settings (ImageButton)
+    CloseTable                        TextButton ขวาล่าง (AnchorPoint 1,1)
+ข้อความในการ์ด/แผงเป็นข้อมูลตัวอย่างจากดีไซน์ (หมวด RAM) โค้ดต้องเขียนทับเอง
+สีใช้พาเลตเดียวกับ Main/Workshop/Upgrade (ไม่ใช่สีจากดีไซน์):
+  แผง 12213a + UIShadow 182f4d / กล่องใน 09264a / เขียว 3fe07a + เงา 1d9c4c / เทา 636363
+  ข้อความ ffffff, รอง 8d8d8d, บนปุ่มเขียวสีดำ / แดง e2483d (NO FIT)
+  การ์ดที่เลือกอยู่ = UIStroke เขียว 2px / การ์ดล็อก = พื้น 12213a + ขอบขาวจาง ข้อความเทา
+  BalanceBox ขอบเขียวด้วย UIShadow spread แบบ Main.Balance / Guidebook, CloseTable เขียว / Settings ขาว
+  สีที่ยังไม่มีใน UI เดิมเก็บตามดีไซน์: POWER + Spent F5B544, HEAT 7DBBFF, tag LOW F5B544
+ย้ายแผง Customer ไปแทน Workshop.Require:
+  ลบ GUI.Workshop.Require ตัวเดิมทิ้ง (ไม่มีโค้ดอ้างถึง) แล้ววางแผง Customer ไว้ที่ GUI.Workshop.Require
+  ขอบขวาและแนวกลางเท่าเดิม (AnchorPoint 1,0.5 / Position {0.991,0},{0.237,0} / 432×365)
+  ลูก: Header / HideHint / Avatar.Initials / CustomerName / UseCase / Req1-4 (.Key .Value)
+       / BudgetLabel / Budget / RewardLabel / Reward
+  GUI.Workshop แสดงในหน้า Assemble ด้วย แผงนี้จึงเห็นทั้งหน้า Workshop และ Assemble
+แยก HUD ที่ใช้ร่วมกันของห้อง Workshop:
+  Studio: สร้าง GUI.WorkshopHUD แล้วย้าย Workshop.Day + Workshop.Require เข้าไป (ตำแหน่งบนจอเท่าเดิม)
+  src/client/UI/UIController.luau: เพิ่ม workshopHud ใน ScreenState / SCREENS
+    Workshop = workshop + workshopHud / Assemble = workshopHud + assemble (GUI.Workshop ซ่อนแล้ว)
+    สลับ Workshop ↔ Assemble ตัว HUD อยู่นิ่ง ส่วน GUI.Workshop เลื่อนลงขอบล่าง
+  ผลข้างเคียง: หน้า Assemble ไม่มี BackToShopButton แล้ว กลับได้ทาง Q / Bar.Back ของ AssembleController
+  playtest ผ่าน: Store → Workshop (Workshop+HUD) → คลิกช่องบนโต๊ะ → Assemble (Workshop ซ่อน, HUD ค้าง,
+    กล้อง CamPart3) → Q → Workshop → BackToShop → Store (HUD ซ่อน) ไม่มี error ใหม่
+  วิธีเทสคลิก 3D ผ่าน MCP: กล้องเอียงตามเคอร์เซอร์ ต้อง moveTo ก่อน รอ ~1.5 วิ แล้วคำนวณ
+    WorldToScreenPoint ของช่องใหม่ (หรือ raycast ที่จุดนั้น) ให้ตรงก่อนค่อยคลิกที่จุดเดิม
+    (require UIController จาก execute_luau ได้โมดูลคนละชุดกับเกม ใช้ goTo ตรงๆ ไม่ได้)
+ค้าง: ผูก AssembleDock แทน UI placeholder ของ AssembleController (SCREENS.assemble ยังคุม GUI.Assemble placeholder)
+ค้าง: แผงซ้ายสูง 1022px fix เป็น offset เหมือน Main/Workshop จอเตี้ยกว่า 1080 จะล้นขอบล่าง

@@ -36,6 +36,7 @@ type ScreenState = {
 	main: boolean, -- GUI.Main.Visible
 	upgrade: boolean, -- GUI.Upgrade.Visible
 	workshop: boolean, -- GUI.Workshop.Visible
+	workshopHud: boolean, -- GUI.WorkshopHUD.Visible (Day + Require ใช้ร่วมกันหน้า Workshop / Assemble)
 	assemble: boolean, -- GUI.Assemble (AssembleController คุม ไม่มีใน Studio = placeholder)
 	blur: boolean, -- เบลอฉากหลัง (BlurEffect "UIBlur" ใน Lighting)
 	camera: CameraController.CameraMode,
@@ -50,33 +51,34 @@ type ScreenState = {
 	- Workshop: เข้า-ออกจาก Store ผ่านจอโหลดเสมอ (กล้องคนละห้อง) Main ซ่อน Workshop แสดง เอียงกล้องได้
 	  ปุ่ม Workshop.BackToShopButton กลับ Store ผ่านจอโหลดด้วย loadingText ของ Store
 	  คลิก Assemble Table ได้ (ไปหน้า Assemble)
+	- WorkshopHUD (Day + Require) แสดงทั้งหน้า Workshop และ Assemble ตอนสลับสองหน้านี้จึงอยู่นิ่ง ไม่เลื่อนเข้า-ออก
 	- Assemble: คลิกโต๊ะประกอบแล้วกล้องเลื่อนจาก CamPart2 ไป CamPart3 (ห้องเดียวกัน ไม่มีจอโหลด)
-	  GUI.Workshop ยังแสดงอยู่ กด BackToShopButton กลับ Store ได้เลย
+	  GUI.Workshop ซ่อน (Balance / ปุ่ม / ข้อความ hint ไม่บังโต๊ะ) เหลือ WorkshopHUD กับ UI ของ AssembleController
 	  เปิดการคลิก 3D ไว้ให้คลิกช่องบนโต๊ะ (Slots) เลือกชิ้นส่วน (AssembleController)
 	  กด Q หรือปุ่ม Back ของ GUI.Assemble กลับหน้า Workshop / Submit แล้วกลับ Store
 	- Main.SettingButton ยังไม่มีหน้า Setting ปล่อยไว้ไม่ผูกอะไร
 ]]
 local SCREENS: { [ScreenName]: ScreenState } = {
 	Title = {
-		title = true, main = false, upgrade = false, workshop = false, assemble = false, blur = false,
+		title = true, main = false, upgrade = false, workshop = false, workshopHud = false, assemble = false, blur = false,
 		camera = "Store", look = false, interact = false,
 	},
 	Store = {
-		title = false, main = true, upgrade = false, workshop = false, assemble = false, blur = false,
+		title = false, main = true, upgrade = false, workshop = false, workshopHud = false, assemble = false, blur = false,
 		camera = "Store", look = true, interact = true,
 		loadingText = "กำลังกลับสู่หน้าร้าน",
 	},
 	Upgrade = {
-		title = false, main = false, upgrade = true, workshop = false, assemble = false, blur = true,
+		title = false, main = false, upgrade = true, workshop = false, workshopHud = false, assemble = false, blur = true,
 		camera = "Store", look = false, interact = false,
 	},
 	Workshop = {
-		title = false, main = false, upgrade = false, workshop = true, assemble = false, blur = false,
+		title = false, main = false, upgrade = false, workshop = true, workshopHud = true, assemble = false, blur = false,
 		camera = "Workshop", look = true, interact = true,
 		loadingText = "กำลังเข้าสู่ห้องประกอบ",
 	},
 	Assemble = {
-		title = false, main = false, upgrade = false, workshop = true, assemble = true, blur = false,
+		title = false, main = false, upgrade = false, workshop = false, workshopHud = true, assemble = true, blur = false,
 		camera = "Assemble", look = true, interact = true,
 	},
 }
@@ -85,10 +87,12 @@ local SCREENS: { [ScreenName]: ScreenState } = {
 local LEAVE_ASSEMBLE_KEY: Enum.KeyCode = Enum.KeyCode.Q
 
 -- ขอบจอที่ frame เลื่อนเข้า-ออก: Main หลบลงขอบล่าง ส่วน Upgrade ลงมาจากขอบบน
--- Workshop เปลี่ยนหลังจอโหลดเสมอ (ไม่มี animation) ใส่ขอบไว้เพราะ slideIn/slideOut ต้องใช้
+-- Workshop เลื่อนลงขอบล่างตอนเข้าหน้า Assemble (ห้องเดียวกัน ไม่มีจอโหลด) ส่วนเข้า-ออกจาก Store เปลี่ยนหลังจอโหลด
+-- WorkshopHUD เปลี่ยนหลังจอโหลดเสมอ (Workshop ↔ Assemble แสดงค้าง) ใส่ขอบไว้เพราะ slideIn/slideOut ต้องใช้
 local MAIN_EDGE: UIAnimator.Edge = "Bottom"
 local UPGRADE_EDGE: UIAnimator.Edge = "Top"
 local WORKSHOP_EDGE: UIAnimator.Edge = "Bottom"
+local WORKSHOP_HUD_EDGE: UIAnimator.Edge = "Top"
 
 -- ScreenGui ถูก clone มาทั้งก้อน ถ้าตัวแม่มาแล้วแต่หาลูกไม่เจอ แปลว่าชื่อผิด ไม่ต้องรอนาน
 local CHILD_TIMEOUT: number = 2
@@ -104,6 +108,7 @@ local titleGui: ScreenGui? = nil
 local mainFrame: GuiObject? = nil
 local upgradeFrame: GuiObject? = nil
 local workshopFrame: GuiObject? = nil
+local workshopHudFrame: GuiObject? = nil
 
 local function setFrameShown(frame: GuiObject?, shown: boolean, edge: UIAnimator.Edge, instant: boolean?): ()
 	if frame == nil then
@@ -130,6 +135,7 @@ local function applyScreen(state: ScreenState, instant: boolean?): ()
 	setFrameShown(mainFrame, state.main, MAIN_EDGE, instant)
 	setFrameShown(upgradeFrame, state.upgrade, UPGRADE_EDGE, instant)
 	setFrameShown(workshopFrame, state.workshop, WORKSHOP_EDGE, instant)
+	setFrameShown(workshopHudFrame, state.workshopHud, WORKSHOP_HUD_EDGE, instant)
 	AssembleController.setShown(state.assemble, instant)
 	if state.blur then
 		UIAnimator.blurIn(instant)
@@ -289,6 +295,7 @@ function UIController.init(): ()
 		mainFrame = SafeFind.path(gui, "Main", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
 		upgradeFrame = SafeFind.path(gui, "Upgrade", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
 		workshopFrame = SafeFind.path(gui, "Workshop", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
+		workshopHudFrame = SafeFind.path(gui, "WorkshopHUD", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
 	end
 
 	-- ต้องมาหลังหา Title/GUI เจอ: ของใน StarterGui มาพร้อมกัน PlayerGui.Loading ตัวจริง (ถ้ามี) จะมาถึงแล้ว

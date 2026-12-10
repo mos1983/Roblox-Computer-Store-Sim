@@ -93,6 +93,8 @@ ReplicatedStorage.Model, ReplicatedStorage.Remotes, SoundService
 
 ## Git
 - ห้าม git push --force, git reset --hard, git clean -fd โดยไม่ได้รับอนุญาตจากผม
+- ห้าม git push ขึ้น remote เอง ไม่ว่ากรณีใด (รวมถึง push ปกติ) ให้ผม push เอง
+  ถ้าคิดว่าควร push แล้ว ให้บอกผมแทน
 - ก่อน commit ให้แสดง git status แล้วรอผมยืนยัน
 - commit เล็กๆ บ่อยๆ ข้อความอ่านรู้เรื่องว่าเปลี่ยนอะไร
 - ถ้าอีกคนมีงานค้างบน branch อื่น ห้าม merge เข้า branch หลักเอง ให้ถามผมก่อน

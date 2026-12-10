@@ -1,5 +1,5 @@
 --!strict
--- NPCTypes.luau — type กลางของระบบ NPC (spawn / เดิน / dialogue)
+-- NPCTypes.luau — type กลางของระบบ NPC (spawn / เดิน / dialogue) เเเเเ
 -- แยกจาก Types.luau ที่เก็บเฉพาะชิ้นส่วนคอมพิวเตอร์ 7 หมวด
 
 --[[
