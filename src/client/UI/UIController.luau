@@ -37,7 +37,7 @@ type ScreenState = {
 	upgrade: boolean, -- GUI.Upgrade.Visible
 	workshop: boolean, -- GUI.Workshop.Visible
 	workshopHud: boolean, -- GUI.WorkshopHUD.Visible (Day + Require ใช้ร่วมกันหน้า Workshop / Assemble)
-	assemble: boolean, -- GUI.Assemble (AssembleController คุม ไม่มีใน Studio = placeholder)
+	assemble: boolean, -- GUI.AssembleDock (AssembleController คุม)
 	blur: boolean, -- เบลอฉากหลัง (BlurEffect "UIBlur" ใน Lighting)
 	camera: CameraController.CameraMode,
 	look: boolean, -- เอียงกล้องตามเคอร์เซอร์
@@ -54,8 +54,8 @@ type ScreenState = {
 	- WorkshopHUD (Day + Require) แสดงทั้งหน้า Workshop และ Assemble ตอนสลับสองหน้านี้จึงอยู่นิ่ง ไม่เลื่อนเข้า-ออก
 	- Assemble: คลิกโต๊ะประกอบแล้วกล้องเลื่อนจาก CamPart2 ไป CamPart3 (ห้องเดียวกัน ไม่มีจอโหลด)
 	  GUI.Workshop ซ่อน (Balance / ปุ่ม / ข้อความ hint ไม่บังโต๊ะ) เหลือ WorkshopHUD กับ UI ของ AssembleController
-	  เปิดการคลิก 3D ไว้ให้คลิกช่องบนโต๊ะ (Slots) เลือกชิ้นส่วน (AssembleController)
-	  กด Q หรือปุ่ม Back ของ GUI.Assemble กลับหน้า Workshop / Submit แล้วกลับ Store
+	  เปิดการคลิก 3D ไว้ให้คลิกช่องบนโต๊ะ (Slots) สลับหมวดใน AssembleDock (AssembleController)
+	  กด Q หรือปุ่ม CloseTable ของ GUI.AssembleDock กลับหน้า Workshop / Submit แล้วกลับ Store
 	- Main.SettingButton ยังไม่มีหน้า Setting ปล่อยไว้ไม่ผูกอะไร
 ]]
 local SCREENS: { [ScreenName]: ScreenState } = {
@@ -332,7 +332,8 @@ function UIController.init(): ()
 	task.spawn(registerClickable, "Workshop.Furnitures.Assemble Table", "Assemble")
 	UserInputService.InputBegan:Connect(onInputBegan)
 	task.spawn(DialogueController.init, mainFrame)
-	task.spawn(BalanceController.init, mainFrame, upgradeFrame)
+	local assembleDock = if gui ~= nil then SafeFind.path(gui, "AssembleDock", "GuiObject", CHILD_TIMEOUT) :: GuiObject? else nil
+	task.spawn(BalanceController.init, mainFrame, upgradeFrame, workshopFrame, assembleDock)
 	task.spawn(QuestController.init, mainFrame)
 	task.spawn(UpgradeController.init, upgradeFrame)
 	task.spawn(AssembleController.init, gui, {

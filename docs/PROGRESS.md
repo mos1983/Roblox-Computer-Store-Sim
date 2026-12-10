@@ -21,6 +21,7 @@
 | เสียง UI (UISound) | เสร็จ | 3ae4770 |
 | Shop System: เงิน / อัปเกรด / Store Level / เควส | เสร็จ (อัปเกรดยังไม่มีผลกับเกม) | cbc6db5 |
 | PC Building เวอร์ชันเทส: คลิกช่องบนโต๊ะ → เลือกรุ่น → วาง placeholder → Submit → ลูกค้าเดินออก | เสร็จ (ยังไม่ตรวจ Compatibility / ไม่คิดคะแนน) | (ยังไม่ commit) |
+| UI หน้า Assemble จริง (GUI.AssembleDock: แท็บหมวด / การ์ดรุ่น + ViewportFrame / STATS / Submit) | เสร็จ (ยังไม่มี tag FITS/NO FIT, กล่อง PC Case กลางจอ) | (ยังไม่ commit) |
 
 ## กำลังทำ
 
@@ -66,7 +67,7 @@
 | ReplicatedStorage.Remotes.SubmitBuild | RemoteEvent | PC Building (มีอยู่แล้วในไฟล์ place ของ BuildTools) |
 | ReplicatedStorage.Model.Parts.<หมวด> (7 Folder) แต่ละอันมี Model "<หมวด>Placeholder" ที่มี PrimaryPart "Root" | Folder / Model | AssembleController |
 | Workspace.Workshop.Furnitures.Assemble Table.Slots.<หมวด> (7 Part ล่องหน + SurfaceGui "Label") | Part | AssembleController |
-| StarterGui.GUI.AssembleDock (Frame ทั้งก้อน ดูบันทึก 2026-12-10 "UI Side Dock") | Frame | ยังไม่มีโค้ดใช้ (เตรียมแทน UI placeholder ของ AssembleController) |
+| StarterGui.GUI.AssembleDock (Frame ทั้งก้อน ดูบันทึก 2026-12-10 "UI Side Dock" + "ผูก AssembleDock") | Frame | AssembleController, BalanceController (ไม่มี = หน้า Assemble ไม่มี UI) |
 | StarterGui.GUI.WorkshopHUD (Frame โปร่งใส ขนาด/ตำแหน่งเท่า GUI.Workshop) มี Day + Require ที่ย้ายออกมาจาก GUI.Workshop | Frame | UIController (SCREENS.workshopHud) |
 | StarterGui.GUI.WorkshopHUD.Require (แทน Workshop.Require ตัวเดิมทั้งก้อน ลูกเปลี่ยนชื่อหมด ดูบันทึก "UI Side Dock") | Frame | ยังไม่มีโค้ดใส่ข้อมูล |
 
@@ -139,5 +140,28 @@
   วิธีเทสคลิก 3D ผ่าน MCP: กล้องเอียงตามเคอร์เซอร์ ต้อง moveTo ก่อน รอ ~1.5 วิ แล้วคำนวณ
     WorldToScreenPoint ของช่องใหม่ (หรือ raycast ที่จุดนั้น) ให้ตรงก่อนค่อยคลิกที่จุดเดิม
     (require UIController จาก execute_luau ได้โมดูลคนละชุดกับเกม ใช้ goTo ตรงๆ ไม่ได้)
-ค้าง: ผูก AssembleDock แทน UI placeholder ของ AssembleController (SCREENS.assemble ยังคุม GUI.Assemble placeholder)
+
+### 2026-12-10 (ต่อ) — ผูก AssembleDock เข้ากับ AssembleController
+ไฟล์ที่แก้
+- src/client/UI/AssembleController.luau — เขียนชั้น UI ใหม่ ใช้ GUI.AssembleDock แทน placeholder (ลบโค้ด placeholder ทิ้ง)
+  แท็บ Tab_<หมวด> = เปลี่ยนหมวด / การ์ด clone จาก Card1 ทุกรุ่นในหมวด (Components.getByCategory)
+  คลิกการ์ด = วาง model บนโต๊ะ, คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออก / คลิกช่องบนโต๊ะ = สลับแท็บไปหมวดนั้น
+  Preview = clone model ของหมวดจาก Model.Parts ใส่ ViewportFrame + ตั้งกล้องให้เห็นทั้งชิ้น
+  STATS = รุ่นที่ชี้อยู่ / ไม่ชี้ = รุ่นที่เลือกของหมวดนั้น (PERFORMANCE, POWER (PSU = W output), TIER)
+  BUILD DRAW = watt รวม (ไม่นับ PSU) เทียบ wattOutput ของ PSU เกิน = สีแดง / PARTS n/7 / Spent = ราคารวม
+  Submit: ไม่มีลูกค้า "NO ORDER" / ไม่ครบ เทา กดไม่ได้ / ครบ 7 เขียว / CloseTable = กลับ Workshop
+  tag บนการ์ด: เลือกอยู่ "PICKED" เขียว / อื่นๆ "TIER n" เทา (FITS / NO FIT รอระบบ Compatibility)
+- src/client/UI/BalanceController.luau — เพิ่ม Workshop.Balance.Current (เดิมไม่มีใครอัปเดต ค้าง 10,000)
+  + AssembleDock.Dock.BalanceBox.Current
+- src/client/UI/UIController.luau — ส่ง Workshop / AssembleDock ให้ BalanceController, แก้คอมเมนต์
+แก้ใน Studio (AssembleDock)
+- เพิ่ม AssembleDock.Submit (TextButton + Label + UIShadow) ซ้ายของ CloseTable
+- เพิ่ม Card1.Select (TextButton โปร่งใสทับเต็มการ์ด Attribute NoButtonEffect = true)
+- กล่อง Stats.Heat เปลี่ยนข้อความเป็น TIER (ชื่อ instance ยังเป็น Heat) / CpuTemp แสดง PARTS n/7
+- Card1.ModelName / Spec ตัดท้ายด้วย "…" (TextTruncate) / Hint เป็น "Click a card to place it"
+playtest ผ่าน: Workshop → คลิกโต๊ะ → การ์ด CPU 10 ใบมีภาพ → เลือกครบ 7 หมวด (Spent / BUILD DRAW / PARTS อัปเดต)
+  → Submit (7/7) → กลับหน้าร้าน โต๊ะเคลียร์ ไม่มี error ใหม่ (ยังไม่ได้เทสปุ่ม CloseTable)
+ข้อสังเกต
+- Spent เกินยอดเงินได้ (15,030 จาก 1,000) เพราะยังไม่มีกติกาว่าใครจ่ายค่าชิ้นส่วน
+- ปุ่ม Guidebook / Settings ยังไม่ผูก
 ค้าง: แผงซ้ายสูง 1022px fix เป็น offset เหมือน Main/Workshop จอเตี้ยกว่า 1080 จะล้นขอบล่าง

@@ -137,8 +137,30 @@ PlayerGui.GUI              ScreenGui  ใช้ .Enabled (เปิดค้า�
     Upgrade.Body.Footer.Title           TextLabel  "STORE LEVEL 1 → 2"
     Upgrade.Body.Footer.Desc            TextLabel  เงื่อนไขอัปเลเวล บรรทัดละหมวด
     Upgrade.Body.Footer.UpgradeStore    GuiButton  ครบเงื่อนไข = เขียวกดได้ / ไม่ครบ = หน้าตาเดิมใน Studio กดไม่ได้
-  GUI.Workshop             Frame      ใช้ .Visible (แสดงเฉพาะหน้า Workshop)
+  GUI.Workshop             Frame      ใช้ .Visible (แสดงเฉพาะหน้า Workshop ซ่อนในหน้า Assemble)
+    Workshop.Balance.Current   TextLabel  ยอดเงิน (BalanceController คุม)
     Workshop.BackToShopButton  GuiButton  กลับหน้าร้าน (ผ่านจอโหลด กล้องกลับ CamPart)
+  GUI.WorkshopHUD          Frame      ใช้ .Visible แสดงทั้งหน้า Workshop และ Assemble (อยู่นิ่งตอนสลับสองหน้านี้)
+    WorkshopHUD.Day                   แถบ DAY (ยังไม่มีโค้ดคุม)
+    WorkshopHUD.Require               แผง CUSTOMER NEEDS (ยังไม่มีโค้ดใส่ข้อมูล)
+      Header / HideHint / Avatar.Initials / CustomerName / UseCase / Req1-4 (.Key .Value)
+      / BudgetLabel / Budget / RewardLabel / Reward
+  GUI.AssembleDock         Frame      ใช้ .Visible หน้า Assemble (AssembleController คุมทั้งหมด)
+    Dock.BalanceBox.Current           TextLabel  ยอดเงิน (BalanceController คุม)
+    Dock.BalanceBox.Spent             TextLabel  ราคารวมชิ้นส่วนบนโต๊ะ
+    Dock.Hardware.Tabs.Tab_<หมวด>     GuiButton ×7 (ชื่อหมวดตาม Enums.CategoryList) มี Label ข้างใน
+    Dock.Models.TypeTitle             TextLabel  ชื่อหมวดที่เลือก
+    Dock.Models.List                  ScrollingFrame + UIGridLayout 2 คอลัมน์
+      Card1                           template ซ่อนไว้ clone เป็นการ์ดทุกรุ่น (Card อื่นใน Studio เป็นตัวอย่าง ลบตอนเริ่ม)
+        Preview                       ViewportFrame + Camera ใส่ model ของหมวดจาก Model.Parts
+        ModelName / Spec / Price / Tag  TextLabel
+        Select                        TextButton โปร่งใสทับเต็มการ์ด (NoButtonEffect)
+    Dock.Stats.StatTitle / StatName   TextLabel  รุ่นที่ชี้อยู่ หรือรุ่นที่เลือกของหมวดนั้น
+    Dock.Stats.Perf / Power / Heat    .Label .Value .Unit (กล่อง Heat แสดง TIER)
+    Dock.Stats.BuildDraw / CpuTemp    TextLabel RichText (CpuTemp แสดง PARTS n/7)
+    Dock.Guidebook / Dock.Settings    ยังไม่ผูก
+    Submit                            GuiButton  ไม่มีลูกค้า "NO ORDER" / ไม่ครบ เทา กดไม่ได้ / ครบ 7 เขียว
+    CloseTable                        GuiButton  กลับหน้า Workshop
 PlayerGui.Loading          ScreenGui  (ยังไม่มีใน Studio) LoadingScreen สร้าง placeholder ด้วยโค้ดแทน
                                       ถ้าวางของจริงใน StarterGui จะใช้ตัวนั้นอัตโนมัติ
     TextLabel "Message"               ข้อความบนจอโหลด (หาแบบ recursive)
@@ -154,7 +176,10 @@ Workspace.CamPart3                       จุดกล้องโหมด As
 Workspace.Store.Furnitures.Computer      คลิกเพื่อเปิดหน้า Upgrade (อยู่ฝั่งซ้ายของร้าน)
   Computer.Highlight
 Workspace.Workshop.Furnitures.Assemble Table  Model คลิกในหน้า Workshop → หน้า Assemble (กล้องเลื่อนไป CamPart3)
-  Assemble Table.Highlight                    กด Q ในหน้า Assemble = กลับ Workshop (ชั่วคราว อนาคตเป็นปุ่มบน UI)
+  Assemble Table.Highlight                    กด Q หรือปุ่ม AssembleDock.CloseTable = กลับ Workshop
+Workspace.Workshop.Furnitures.Assemble Table.Slots.<หมวด>  Part ล่องหน ×7 + SurfaceGui "Label"
+                                         คลิกในหน้า Workshop = เข้าหน้า Assemble / ในหน้า Assemble = สลับแท็บไปหมวดนั้น
+ReplicatedStorage.Model.Parts.<หมวด>     Folder มี Model 1 ตัว ใช้วางบนโต๊ะและแสดงใน Preview ของการ์ด
 Workspace.NPCs.MainNPCs                  ที่อยู่ของ NPC ที่ clone มา
 Workspace.NPCs.MainNPCsPath              Part: Checkpoint1 / Checkpoint2_1 / Checkpoint2_2
                                          จุดหมุนของ NPC = CFrame ของ part พอดี (ตำแหน่ง + ทิศ)
@@ -168,6 +193,7 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
   StateChanged                           server → client ส่ง ShopTypes.Snapshot ทั้งก้อนทุกครั้งที่ข้อมูลร้านเปลี่ยน
   PurchaseUpgrade                        client → server ส่ง upgradeId (server ตรวจเงิน/เลเวล/ซื้อซ้ำเอง)
   UpgradeStore                           client → server กดอัปเลเวลร้าน (server ตรวจเงื่อนไขเอง)
+  SubmitBuild                            client → server ส่ง (npcId, BuildSelection) ตอนกด Submit (server ตรวจซ้ำด้วย BuildRules)
 
 ## UI Architecture
 - ห้ามฝัง LocalScript ในปุ่ม ทุกอย่างคุมผ่าน UIController
@@ -212,10 +238,13 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
   UI/DialogueController.luau           รับ DialoguePayload แสดงทีละท่อน กล่องขึ้น/ปุ่ม Setting+Workshop หลบลง
                                        พิมพ์ทีละตัว + เสียง TextSFX หลังกล่องเลื่อนขึ้นเสร็จ (ค่าจังหวะอยู่บนสุดของไฟล์)
                                        หยุดนานขึ้นหลัง , . ! ? ที่ตามด้วยช่องว่าง พักการพิมพ์ระหว่าง Main ถูกซ่อน
-  UI/BalanceController.luau            Main.Balance.Current + Upgrade.Body.Header.BalanceBox.Current
+  UI/BalanceController.luau            ยอดเงินทุกจุด: Main / Upgrade.Header / Workshop / AssembleDock
   UI/QuestController.luau              QuestBox (พักการแสดงระหว่าง Main ซ่อน กลับมาแล้วติ๊กเควสเก่าให้เห็นก่อนขึ้นเควสใหม่)
   UI/UpgradeController.luau            ปุ่มหมวด / การ์ด clone จาก template / Footer ส่ง PurchaseUpgrade, UpgradeStore
                                        การ์ดสร้างใหม่ทั้งหมดทุกครั้งที่ snapshot เปลี่ยนหรือเปลี่ยนหมวด
+  UI/AssembleController.luau           หน้า Assemble: แท็บหมวด / การ์ด clone จาก Card1 / วาง model บนช่องโต๊ะ / STATS / Submit
+                                       คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออก ส่ง Remotes.SubmitBuild แล้วเคลียร์โต๊ะ
+                                       GUI.AssembleDock หาไม่เจอ = warn แล้วหน้า Assemble ไม่มี UI (ไม่มี placeholder แล้ว)
 
 ## Shop System (เงิน / อัปเกรด / เควส)
 - server เป็นเจ้าของข้อมูล (ShopState) client ได้แค่ snapshot ไว้แสดงผล คำขอจาก client ตรวจซ้ำที่ server เสมอ

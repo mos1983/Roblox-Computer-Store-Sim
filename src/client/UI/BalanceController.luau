@@ -3,6 +3,8 @@
 	BalanceController.luau — ยอดเงินบน GUI ทุกจุด
 		GUI.Main.Balance.Current                  หน้าร้าน
 		GUI.Upgrade.Body.Header.BalanceBox.Current  หัวหน้า Upgrade
+		GUI.Workshop.Balance.Current              หน้า Workshop
+		GUI.AssembleDock.Dock.BalanceBox.Current  แผงซ้ายหน้า Assemble
 	ค่ามาจาก snapshot ของ server (State/ShopState) แสดงแบบมีจุลภาค ไม่มีสัญลักษณ์เงิน เช่น "1,500"
 	ก่อน snapshot แรกมาถึง (ยังไม่กด Play) label แสดงค่าที่ตั้งไว้ใน Studio
 	label ไหนหาไม่เจอจะ warn แล้วข้ามเฉพาะตัวนั้น
@@ -34,9 +36,9 @@ end
 
 --[[
 	เริ่มระบบ เรียกครั้งเดียวจาก UIController.init ผ่าน task.spawn (SafeFind อาจรอ)
-	main / upgrade = GUI.Main / GUI.Upgrade ที่ UIController หาไว้แล้ว
+	main / upgrade / workshop / assembleDock = frame ใต้ GUI ที่ UIController หาไว้แล้ว
 ]]
-function BalanceController.init(main: GuiObject?, upgrade: GuiObject?): ()
+function BalanceController.init(main: GuiObject?, upgrade: GuiObject?, workshop: GuiObject?, assembleDock: GuiObject?): ()
 	if initialized then
 		return
 	end
@@ -45,6 +47,8 @@ function BalanceController.init(main: GuiObject?, upgrade: GuiObject?): ()
 	local labels: { TextLabel } = {}
 	findLabel(main, "Balance.Current", labels)
 	findLabel(upgrade, "Body.Header.BalanceBox.Current", labels)
+	findLabel(workshop, "Balance.Current", labels)
+	findLabel(assembleDock, "Dock.BalanceBox.Current", labels)
 	if #labels == 0 then
 		return
 	end
