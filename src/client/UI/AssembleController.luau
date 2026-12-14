@@ -1,21 +1,26 @@
 --!strict
 --[[
 	AssembleController.luau — หน้า Assemble (โต๊ะประกอบ) ใช้ UI จริง GUI.AssembleDock
-	ลำดับการประกอบ (ล็อกไว้ ข้ามขั้นไม่ได้):
-		1. Case       คลิกการ์ด → วางบนช่อง Case
-		2. Mainboard  ปลดล็อกเมื่อมี Case แล้ว คลิกการ์ด → วางบนช่อง Mainboard
+	ประกอบลงเคสจริง ลำดับล็อกไว้ ข้ามขั้นไม่ได้:
+		1. Case       คลิกการ์ด → เคสนอนเปิดฝาข้างบนช่อง Case ของโต๊ะ
+		2. Mainboard  ปลดล็อกเมื่อมี Case แล้ว คลิกการ์ด → บอร์ดลงจุด Snap_Mainboard ในเคส
 		3. หมวดที่เหลือ (CPU / RAM / GPU / Storage / PSU) ปลดล็อกเมื่อมีทั้ง Case และ Mainboard
-		   กดค้างที่การ์ดแล้วลากไปบนโต๊ะ เข้าใกล้ช่องของหมวดนั้นจะดูดเข้าช่อง (snap) ปล่อย = วาง
-		   ปล่อยนอกช่อง = ยกเลิก / ลาก model ที่วางแล้วออกจากช่อง = เอาออก
-	เปลี่ยนรุ่น Case / Mainboard ได้ตลอด (ชิ้นอื่นอยู่ที่เดิม Compatibility ตรวจทีหลัง)
-	แต่เอาออกไม่ได้ถ้ายังมีชิ้นที่ต้องวางหลังมันอยู่บนโต๊ะ (ต้องเอาชิ้นพวกนั้นออกก่อน เหมือนประกอบจริง)
-	คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออกจากโต๊ะ / คลิกช่องบนโต๊ะ = สลับไปแท็บหมวดนั้น
+		   กดค้างที่การ์ดแล้วลาก จุดที่วางได้ขึ้นกรอบเขียว เข้าใกล้แล้วดูดเข้าที่ (snap) ปล่อย = วาง
+		   ปล่อยนอกจุด = ยกเลิก / กดค้างที่ชิ้นที่วางแล้วลากออก = เอาออก
+		   CPU, RAM, GPU, NVMe ลงบนเมนบอร์ด / PSU, SATA SSD (2.5"), HDD (3.5") ลงช่องในเคส
+	เปลี่ยนรุ่นหรือเอา Case / Mainboard ออกไม่ได้ถ้ายังมีชิ้นที่ต้องวางหลังมันอยู่ (ต้องเอาออกให้หมดก่อน)
+	คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออกจากโต๊ะ / คลิกชิ้นบนโต๊ะ = สลับไปแท็บหมวดนั้น
 	ครบ 7 หมวดแล้วกด Submit → ส่ง Remotes.SubmitBuild (npcId, BuildSelection) → server ตรวจซ้ำแล้วลูกค้าเดินออก
 
 	instance ที่ใช้ (อยู่ในไฟล์ place ไม่อยู่ใน git)
-		Workspace.Workshop.Furnitures.Assemble Table.Slots.<หมวด>  Part ล่องหน 1 ชิ้นต่อหมวด
-			<หมวด>.Label  SurfaceGui ชื่อหมวดบนช่อง ซ่อนตอนมีชิ้นส่วนวางอยู่
-		ReplicatedStorage.Model.Parts.<หมวด>  Folder มี Model 1 ตัว (ตัวแรกที่เจอ) ใช้กับทุกรุ่นในหมวด
+		Workspace.Workshop.Furnitures.Assemble Table.Slots.Case  Part ล่องหน จุดวางเคส (ผิวบนของ part = พื้นเคส)
+			Case.Label  SurfaceGui ชื่อหมวด แสดงตอนยังไม่มีเคส
+		ReplicatedStorage.Model.Parts.<หมวด>.<แบบ>  Model หมวดละ 2-3 แบบ เลือกตามสเปก (ดู modelName)
+			Case: Tower / Compact   Mainboard: ATX / mATX   CPU: Intel / AMD   RAM: DDR4 / DDR5 (1 แท่ง)
+			GPU: Short / Long   Storage: NVMe / SATA_SSD / HDD   PSU: Standard / Modular
+			pivot ของ model = จุดที่มันเสียบ จึง PivotTo(จุด snap) ได้ตรงๆ
+			จุด snap เป็น Attachment ในเคส: Snap_Mainboard / Snap_PSU / Snap_SSD / Snap_HDD
+			และในเมนบอร์ด: Snap_CPU / Snap_RAM1-4 / Snap_GPU / Snap_M2 (สล็อต RAM ชื่อ RamSlot1-4)
 			(ใช้ทั้งวางบนโต๊ะและแสดงใน ViewportFrame ของการ์ด)
 		ReplicatedStorage.Remotes.DialogueShow  รับ npcId ของลูกค้าที่กำลังสั่งเครื่อง
 		ReplicatedStorage.Remotes.SubmitBuild   ส่งเครื่องที่ประกอบ
@@ -85,6 +90,8 @@ type Ui = {
 
 local ROOT_NAME: string = "AssembleDock"
 local SLOTS_PATH: string = "Workshop.Furnitures.Assemble Table.Slots"
+-- โฟลเดอร์ใน Workspace สร้างฝั่ง client เก็บชิ้นที่วางแล้ว (ไม่อยู่ใต้โต๊ะ ไม่งั้น Highlight ของโต๊ะตอนชี้จะทับทุกชิ้น)
+local PLACED_FOLDER_NAME: string = "AssemblePlaced"
 local PARTS_PATH: string = "Model.Parts"
 local SLOT_LABEL_NAME: string = "Label"
 local TAB_PREFIX: string = "Tab_"
@@ -107,8 +114,15 @@ local CLICK_CATEGORIES: { [Category]: boolean } = { Case = true, Mainboard = tru
 
 -- ลากวาง
 local DRAG_START_PIXELS: number = 6 -- ต้องลากเกินนี้ก่อนถึงนับเป็นการลาก (น้อยกว่า = คลิกธรรมดา)
-local SNAP_RADIUS: number = 1.8 -- stud ระยะแนวราบจากกลางช่องที่ดูดเข้าช่อง
-local GHOST_LIFT: number = 0.4 -- stud ยก model ลอยเหนือโต๊ะตอนยังไม่เข้าช่อง
+local SNAP_RADIUS: number = 1.0 -- stud ระยะแนวราบจากกลางชิ้น (ตอนอยู่ที่จุด snap) ที่ดูดเข้าที่
+local GHOST_LIFT: number = 0.4 -- stud ยก model ลอยเหนือจุดที่ชี้ตอนยังไม่เข้าที่
+local MARKER_THICKNESS: number = 0.03
+local MARKER_TRANSPARENCY: number = 0.55
+
+-- เลือก model ตามสเปก (ค่าแบ่งดูจากแคตตาล็อก: การ์ดจอยาว 270mm ขึ้นไป / PSU 750W ขึ้นไปเป็นแบบ modular)
+local GPU_LONG_MM: number = 270
+local PSU_MODULAR_WATT: number = 750
+local MAX_RAM_SLOTS: number = 4 -- สล็อต RAM ใน model เมนบอร์ด (บอร์ด 2 สล็อตซ่อนช่อง 3-4)
 local GHOST_TRANSPARENCY: number = 0.35
 local DRAG_BIND_NAME: string = "AssembleDrag"
 local HINT_FLASH_TIME: number = 2 -- วินาทีที่ข้อความเตือนค้างก่อนกลับเป็นคำแนะนำปกติ
@@ -137,6 +151,9 @@ local shown: boolean = false
 local slots: { [Category]: BasePart } = {}
 local partFolders: { [Category]: Instance } = {}
 local placed: { [Category]: Model } = {}
+local placedClicks: { [Category]: () -> () } = {} -- ยกเลิกการลงทะเบียนคลิกของชิ้นที่วาง
+local placedFolder: Instance? = nil
+local warnedModels: { [string]: boolean } = {} -- warn model ที่หาไม่เจอครั้งเดียวพอ
 local selection: BuildSelection = {}
 local orderNpcId: string? = nil -- ลูกค้าที่กำลังรอเครื่อง (ได้จาก DialogueShow)
 local submitRemote: RemoteEvent? = nil
@@ -153,6 +170,8 @@ type Drag = {
 	started: boolean, -- เลยระยะ DRAG_START_PIXELS แล้ว
 	ghost: Model?,
 	highlight: Highlight?,
+	marker: BasePart?, -- กรอบเขียวตรงจุดที่วางได้
+	centerOffset: Vector3, -- กลางกล่องของ model เทียบกับ pivot (ใช้วัดระยะ snap และให้ ghost อยู่ใต้เคอร์เซอร์)
 	snapped: boolean,
 }
 local drag: Drag? = nil
@@ -268,6 +287,15 @@ local function specText(part: AnyPart): string
 	return `{table.concat(case.supportedFormFactors, "/")} · GPU ≤{case.maxGpuLengthMM}mm`
 end
 
+-- ป้าย Tag บนการ์ด: Storage บอกชนิด (ผู้เล่นแยก SSD / HDD ได้) หมวดอื่นบอก tier
+local function tagText(part: AnyPart): string
+	if part.category == "Storage" then
+		local kind = (part :: Types.Storage).storageKind
+		return if kind == "NVMe" then "NVMe SSD" elseif kind == "SATA_SSD" then "SATA SSD" else "HDD"
+	end
+	return `TIER {part.tier}`
+end
+
 local function selectedPart(category: Category): AnyPart?
 	local id = selection[category]
 	return if id ~= nil then Components.getById(id) else nil
@@ -319,6 +347,17 @@ local function lockedMessage(category: Category): string
 	return `Place a {missingBefore(category) or category} first`
 end
 
+-- ข้อความเตือนถ้ายังมีชิ้นที่ต้องวางหลัง category นี้อยู่ (nil = เอาออก/เปลี่ยนรุ่นได้)
+local function dependentsMessage(category: Category): string?
+	local dependents = placedDependents(category)
+	if #dependents == 1 then
+		return `Remove {dependents[1]} first`
+	elseif #dependents > 1 then
+		return `Remove {#dependents} parts on it first`
+	end
+	return nil
+end
+
 -- ===== คำแนะนำใน Models.Hint =====
 
 local hintColor: Color3 = Color3.fromRGB(141, 141, 141) -- สีเดิมใน Studio จดไว้ตอน init
@@ -336,7 +375,7 @@ local function refreshHint(): ()
 	elseif CLICK_CATEGORIES[currentCategory] then
 		label.Text = "Click a card to place it"
 	else
-		label.Text = "Drag a card onto its slot"
+		label.Text = "Drag a card into the case"
 	end
 end
 
@@ -464,6 +503,11 @@ local function refreshSlotLabels(): ()
 end
 
 local function removePlaced(category: Category): ()
+	local unregister = placedClicks[category]
+	if unregister ~= nil then
+		placedClicks[category] = nil
+		unregister()
+	end
 	local model = placed[category]
 	if model ~= nil then
 		placed[category] = nil
@@ -471,44 +515,169 @@ local function removePlaced(category: Category): ()
 	end
 end
 
-local function partTemplate(category: Category): Model?
-	local folder = partFolders[category]
+-- ชื่อ model ใน Model.Parts.<หมวด> ของรุ่นนี้ (หมวดละ 2-3 แบบ เลือกจากสเปก)
+local function modelName(part: AnyPart): string
+	if part.category == "Case" then
+		return if table.find((part :: Types.Case).supportedFormFactors, "ATX") ~= nil then "Tower" else "Compact"
+	elseif part.category == "Mainboard" then
+		return if (part :: Types.Mainboard).formFactor == "ATX" then "ATX" else "mATX"
+	elseif part.category == "CPU" then
+		return if (part :: Types.CPU).socket == "LGA1700" then "Intel" else "AMD"
+	elseif part.category == "RAM" then
+		return (part :: Types.RAM).ramType
+	elseif part.category == "GPU" then
+		return if (part :: Types.GPU).lengthMM >= GPU_LONG_MM then "Long" else "Short"
+	elseif part.category == "Storage" then
+		return (part :: Types.Storage).storageKind
+	end
+	return if (part :: Types.PSU).wattOutput >= PSU_MODULAR_WATT then "Modular" else "Standard"
+end
+
+local function partTemplate(part: AnyPart): Model?
+	local folder = partFolders[part.category]
 	if folder == nil then
 		return nil -- หาไม่เจอตั้งแต่ตอน init (warn ไปแล้ว)
 	end
-	local template = folder:FindFirstChildWhichIsA("Model")
-	if template == nil then
-		warn(`[AssembleController] ไม่มี Model ใน {folder:GetFullName()} ข้ามการแสดง {category}`)
+	local name = modelName(part)
+	local template = folder:FindFirstChild(name)
+	if template ~= nil and template:IsA("Model") then
+		return template
 	end
-	return template
+	-- ไม่มีแบบนี้: ใช้ model ตัวแรกในหมวดแทน (warn ครั้งเดียวต่อชื่อ)
+	local key = `{folder:GetFullName()}.{name}`
+	if not warnedModels[key] then
+		warnedModels[key] = true
+		warn(`[AssembleController] ไม่มี Model {key} ใช้ model ตัวแรกในหมวดแทน`)
+	end
+	return folder:FindFirstChildWhichIsA("Model")
 end
 
--- วาง model ที่ตำแหน่ง/ทิศ cframe แล้วยกให้ก้นของ model อยู่ที่ความสูง surfaceY พอดี
-local function seatAt(model: Model, cframe: CFrame, surfaceY: number): ()
-	model:PivotTo(cframe)
-	local boxCFrame, boxSize = model:GetBoundingBox()
-	local bottom = boxCFrame.Position.Y - boxSize.Y / 2
-	model:PivotTo(model:GetPivot() + Vector3.new(0, surfaceY - bottom, 0))
+-- ตำแหน่ง Attachment ชื่อ name ใน model ที่วางอยู่ (nil = ยังไม่ได้วาง หรือ model ไม่มีจุดนี้)
+local function snapIn(model: Model?, name: string): CFrame?
+	if model == nil then
+		return nil
+	end
+	local attachment = model:FindFirstChild(name, true)
+	if attachment ~= nil and attachment:IsA("Attachment") then
+		return attachment.WorldCFrame
+	end
+	local key = `{model.Name}.{name}`
+	if not warnedModels[key] then
+		warnedModels[key] = true
+		warn(`[AssembleController] ไม่มี Attachment {name} ใน model {model.Name} วางชิ้นที่ต้องใช้จุดนี้ไม่ได้`)
+	end
+	return nil
 end
 
-local function seatOnSlot(model: Model, slot: BasePart): ()
-	seatAt(model, slot.CFrame, slot.Position.Y + slot.Size.Y / 2)
+-- จุดที่ pivot ของรุ่นนี้ต้องไปอยู่ตอนวาง (เคส = ผิวบนของช่อง Case / ชิ้นอื่น = Attachment ในเคสหรือบอร์ด)
+local function snapTarget(part: AnyPart): CFrame?
+	local category = part.category
+	if category == "Case" then
+		local slot = slots.Case
+		if slot == nil then
+			return nil
+		end
+		-- หมุนตามแกนโลก (ไม่ใช่ตามช่อง) เพื่อให้ด้านบนของเคสชี้ขึ้นจอเสมอ
+		return CFrame.new(slot.Position + Vector3.new(0, slot.Size.Y / 2, 0))
+	elseif category == "Mainboard" then
+		return snapIn(placed.Case, "Snap_Mainboard")
+	elseif category == "CPU" then
+		return snapIn(placed.Mainboard, "Snap_CPU")
+	elseif category == "RAM" then
+		return snapIn(placed.Mainboard, "Snap_RAM1")
+	elseif category == "GPU" then
+		return snapIn(placed.Mainboard, "Snap_GPU")
+	elseif category == "PSU" then
+		return snapIn(placed.Case, "Snap_PSU")
+	end
+	local kind = (part :: Types.Storage).storageKind
+	if kind == "NVMe" then
+		return snapIn(placed.Mainboard, "Snap_M2")
+	end
+	return snapIn(placed.Case, if kind == "HDD" then "Snap_HDD" else "Snap_SSD")
 end
 
--- วาง model ของหมวดนี้บนช่อง ให้ก้นของ model แตะผิวบนของช่องพอดี
+-- สล็อต RAM ที่ใช้ได้บนบอร์ดที่วางอยู่
+local function boardRamSlots(): number
+	local board = selectedPart("Mainboard")
+	return if board ~= nil then math.min((board :: Types.Mainboard).ramSlots, MAX_RAM_SLOTS) else MAX_RAM_SLOTS
+end
+
+-- สร้าง model ของรุ่นนี้ (pivot = จุดเสียบ) RAM = หลายแท่งตาม sticks เรียงตามสล็อตบนบอร์ด
+-- RAM เกินจำนวนสล็อตวางเท่าที่ลง (ชุดนี้ใส่บอร์ดนี้ไม่ได้ ให้ระบบ Compatibility เตือนทีหลัง)
+local function buildModel(part: AnyPart): Model?
+	local template = partTemplate(part)
+	if template == nil then
+		return nil
+	end
+	if part.category ~= "RAM" then
+		return template:Clone()
+	end
+	local group = Instance.new("Model")
+	group.Name = template.Name
+	local first = snapIn(placed.Mainboard, "Snap_RAM1")
+	local count = math.min((part :: Types.RAM).sticks, boardRamSlots())
+	for index = 1, math.max(count, 1) do
+		local slot = snapIn(placed.Mainboard, `Snap_RAM{index}`)
+		local stick = template:Clone()
+		stick:PivotTo(if first ~= nil and slot ~= nil then first:ToObjectSpace(slot) else CFrame.identity)
+		stick.Parent = group
+	end
+	group.WorldPivot = CFrame.identity
+	return group
+end
+
+-- บอร์ด 2 สล็อต: ซ่อนสล็อต RAM ที่เกิน
+local function fitRamSlots(board: Model, ramSlots: number): ()
+	for index = ramSlots + 1, MAX_RAM_SLOTS do
+		local slot = board:FindFirstChild(`RamSlot{index}`, true)
+		if slot ~= nil and slot:IsA("BasePart") then
+			slot.Transparency = 1
+		end
+	end
+end
+
+local onPlacedClicked: (category: Category) -> () -- ประกาศไว้ก่อน ตัวจริงอยู่ข้างล่าง
+
+local function getPlacedFolder(): Instance
+	local folder = placedFolder
+	if folder ~= nil and folder.Parent ~= nil then
+		return folder
+	end
+	local created = Instance.new("Folder")
+	created.Name = PLACED_FOLDER_NAME
+	created.Parent = workspace
+	placedFolder = created
+	-- ray ของการลากโดนทั้งโต๊ะและชิ้นที่วางแล้ว (วางลงบนเคส/บอร์ดได้)
+	local filter: { Instance } = { created }
+	if tableModel ~= nil then
+		table.insert(filter, tableModel)
+	end
+	dragRayParams.FilterDescendantsInstances = filter
+	return created
+end
+
+-- วาง model ของรุ่นที่เลือกไว้ของหมวดนี้ลงจุด snap
 local function placeModel(category: Category): ()
 	removePlaced(category)
-	local slot = slots[category]
-	local template = partTemplate(category)
-	if slot == nil or template == nil then
+	local part = selectedPart(category)
+	if part == nil then
 		return
 	end
-
-	local model = template:Clone()
-	seatOnSlot(model, slot)
-	-- อยู่ใต้ช่อง: คลิกโดน model = คลิกช่อง (InteractionService ไล่หา target จาก parent ขึ้นไป)
-	model.Parent = slot
+	local target = snapTarget(part)
+	local model = if target ~= nil then buildModel(part) else nil
+	if target == nil or model == nil then
+		return -- warn ไปแล้ว (selection ยังอยู่ ส่งเครื่องได้ตามปกติ)
+	end
+	model:PivotTo(target)
+	if category == "Mainboard" then
+		fitRamSlots(model, boardRamSlots())
+	end
+	model.Parent = getPlacedFolder()
 	placed[category] = model
+	placedClicks[category] = InteractionService.register(model, function(): ()
+		onPlacedClicked(category)
+	end)
 end
 
 local function clearTable(): ()
@@ -521,11 +690,11 @@ end
 -- ===== การ์ดรุ่น =====
 
 -- ใส่ model ของหมวดลงใน ViewportFrame แล้วตั้งกล้องให้เห็นทั้งชิ้น
-local function fillPreview(preview: Instance?, category: Category): ()
+local function fillPreview(preview: Instance?, part: AnyPart): ()
 	if preview == nil or not preview:IsA("ViewportFrame") then
 		return
 	end
-	local template = partTemplate(category)
+	local template = partTemplate(part)
 	if template == nil then
 		return
 	end
@@ -560,7 +729,7 @@ local function setCardSelected(card: GuiObject, selected: boolean): ()
 	local tag = card:FindFirstChild("Tag")
 	local part = Components.getById(card.Name)
 	if tag ~= nil and tag:IsA("TextLabel") and part ~= nil then
-		tag.Text = if selected then "PICKED" else `TIER {part.tier}`
+		tag.Text = if selected then "PICKED" else tagText(part)
 		tag.BackgroundColor3 = if selected then GREEN else GRAY
 		tag.TextColor3 = if selected then BLACK else WHITE
 	end
@@ -588,12 +757,9 @@ local showCategory: (category: Category) -> () -- ประกาศไว้ก
 
 -- เอาหมวดนี้ออกจากโต๊ะ ไม่ได้ถ้ายังมีชิ้นที่ต้องวางหลังมันอยู่ (คืน false พร้อมข้อความเตือน)
 local function tryRemove(category: Category): boolean
-	local dependents = placedDependents(category)
-	if #dependents == 1 then
-		flashHint(`Remove {dependents[1]} first`)
-		return false
-	elseif #dependents > 1 then
-		flashHint(`Remove {#dependents} parts on it first`)
+	local message = dependentsMessage(category)
+	if message ~= nil then
+		flashHint(message)
 		return false
 	end
 	selection[category] = nil
@@ -601,7 +767,7 @@ local function tryRemove(category: Category): boolean
 	return true
 end
 
--- วางรุ่น id ลงช่องของหมวด (เปลี่ยนรุ่นได้เสมอ ชิ้นอื่นอยู่ที่เดิม)
+-- วางรุ่น id ของหมวดนี้ (เปลี่ยนรุ่นได้ถ้าไม่มีชิ้นที่ต้องวางหลังมัน ผู้เรียกตรวจไว้แล้ว)
 local function place(category: Category, id: string): ()
 	selection[category] = id
 	placeModel(category)
@@ -618,6 +784,12 @@ local function toggle(category: Category, id: string): ()
 		if tryRemove(category) then
 			refreshAll()
 		end
+		return
+	end
+	-- เปลี่ยนรุ่น Case / Mainboard ต้องถอดชิ้นที่อยู่บนมันออกให้หมดก่อน
+	local blocked = if selection[category] ~= nil then dependentsMessage(category) else nil
+	if blocked ~= nil then
+		flashHint(blocked)
 		return
 	end
 	place(category, id)
@@ -651,12 +823,11 @@ local function setCameraLook(enabled: boolean): ()
 end
 
 -- model โปร่งแสงที่ลอยตามเคอร์เซอร์ ray ทะลุได้ (ไม่บังการคลิกและการหาตำแหน่งบนโต๊ะ)
-local function makeGhost(category: Category): (Model?, Highlight?)
-	local template = partTemplate(category)
-	if template == nil then
+local function makeGhost(part: AnyPart): (Model?, Highlight?)
+	local ghost = buildModel(part)
+	if ghost == nil then
 		return nil, nil
 	end
-	local ghost = template:Clone()
 	for _, descendant in ghost:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			descendant.Anchored = true
@@ -672,6 +843,24 @@ local function makeGhost(category: Category): (Model?, Highlight?)
 	highlight.OutlineColor = WHITE
 	highlight.Parent = ghost
 	return ghost, highlight
+end
+
+-- กรอบเขียวบนจุดที่รุ่นนี้วางได้ ขนาดเท่าก้นของ model (ray ทะลุได้)
+local function makeMarker(target: CFrame, centerOffset: Vector3, size: Vector3): BasePart
+	local marker = Instance.new("Part")
+	marker.Name = "AssembleSnapMarker"
+	marker.Anchored = true
+	marker.CanCollide = false
+	marker.CanTouch = false
+	marker.CanQuery = false
+	marker.CastShadow = false
+	marker.Material = Enum.Material.Neon
+	marker.Color = GREEN
+	marker.Transparency = MARKER_TRANSPARENCY
+	marker.Size = Vector3.new(size.X, MARKER_THICKNESS, size.Z)
+	marker.CFrame = target * CFrame.new(centerOffset.X, MARKER_THICKNESS, centerOffset.Z)
+	marker.Parent = workspace
+	return marker
 end
 
 -- ทุกเฟรมระหว่างกดค้าง: เลยระยะเริ่มแล้วสร้าง ghost, ยิง ray ลงโต๊ะ, ใกล้ช่องพอ = ดูดเข้าช่อง
@@ -692,7 +881,16 @@ local function updateDrag(_deltaTime: number): ()
 			removePlaced(category) -- หยิบออกจากช่อง (selection ยังอยู่จนกว่าจะปล่อย)
 			refreshSlotLabels()
 		end
-		current.ghost, current.highlight = makeGhost(category)
+		current.ghost, current.highlight = makeGhost(current.part)
+		local ghost = current.ghost
+		if ghost ~= nil then
+			local boxCFrame, boxSize = ghost:GetBoundingBox() -- ghost ยังอยู่ที่ identity = pivot
+			current.centerOffset = boxCFrame.Position
+			local target = snapTarget(current.part)
+			if target ~= nil then
+				current.marker = makeMarker(target, boxCFrame.Position, boxSize)
+			end
+		end
 		setCameraLook(false)
 	end
 
@@ -709,17 +907,21 @@ local function updateDrag(_deltaTime: number): ()
 		return
 	end
 
-	local slot = slots[category]
+	-- วัดจากกลางชิ้นตอนอยู่ที่จุด snap ถึงจุดที่ชี้ (ชิ้นยาวอย่าง GPU จุดเสียบอยู่ปลาย ไม่ใช่กลาง)
+	local target = snapTarget(current.part)
+	local center = current.centerOffset
 	local snapped = false
-	if slot ~= nil then
-		local offset = result.Position - slot.Position
+	if target ~= nil then
+		local offset = result.Position - target:PointToWorldSpace(center)
 		snapped = Vector3.new(offset.X, 0, offset.Z).Magnitude <= SNAP_RADIUS
 	end
-	if snapped and slot ~= nil then
-		seatOnSlot(ghost, slot)
+	if snapped and target ~= nil then
+		ghost:PivotTo(target)
 	else
-		local rotation = if slot ~= nil then slot.CFrame.Rotation else CFrame.identity
-		seatAt(ghost, rotation + result.Position, result.Position.Y + GHOST_LIFT)
+		-- ลอยเหนือจุดที่ชี้ กลางชิ้นอยู่ใต้เคอร์เซอร์
+		local rotation = if target ~= nil then target.Rotation else CFrame.identity
+		local position = result.Position + Vector3.new(0, GHOST_LIFT, 0) - rotation:VectorToWorldSpace(Vector3.new(center.X, 0, center.Z))
+		ghost:PivotTo(rotation + position)
 	end
 	current.snapped = snapped
 	local highlight = current.highlight
@@ -740,6 +942,9 @@ local function stopDrag(): Drag?
 	if current.ghost ~= nil then
 		current.ghost:Destroy()
 	end
+	if current.marker ~= nil then
+		current.marker:Destroy()
+	end
 	return current
 end
 
@@ -755,6 +960,8 @@ local function beginDrag(part: AnyPart, fromTable: boolean): ()
 		started = false,
 		ghost = nil,
 		highlight = nil,
+		marker = nil,
+		centerOffset = Vector3.zero,
 		snapped = false,
 	}
 	-- หลังกล้องอัปเดตแล้ว (CameraController = Camera + 1, InteractionService = Camera + 2)
@@ -811,7 +1018,7 @@ local function makeCard(current: Ui, part: AnyPart, order: number): ()
 	setText(card, "ModelName", part.name)
 	setText(card, "Spec", specText(part))
 	setText(card, "Price", Format.number(part.price))
-	fillPreview(card:FindFirstChild("Preview"), part.category)
+	fillPreview(card:FindFirstChild("Preview"), part)
 
 	local selectButton = card:FindFirstChild("Select")
 	if selectButton ~= nil and selectButton:IsA("GuiButton") then
@@ -915,6 +1122,24 @@ local function requestCategory(category: Category): boolean
 	return true
 end
 
+-- คลิกชิ้นที่วางอยู่: หน้า Assemble = ไปแท็บหมวดนั้น (หมวดที่ลากได้ กดค้างแล้วลากออกได้)
+-- หน้าอื่น = เปิดโต๊ะ (ชิ้นบนโต๊ะบังช่องและตัวโต๊ะอยู่)
+function onPlacedClicked(category: Category): ()
+	if not shown then
+		local cb = callbacks
+		if cb ~= nil then
+			cb.onOpenTable()
+		end
+		return
+	end
+	if requestCategory(category) then
+		local part = selectedPart(category)
+		if part ~= nil then
+			beginDrag(part, true)
+		end
+	end
+end
+
 -- ลบการ์ดตัวอย่างที่วางไว้ใน Studio เหลือ template ตัวเดียว (ซ่อนไว้)
 local function prepareList(current: Ui): ()
 	for _, child in current.list:GetChildren() do
@@ -951,32 +1176,29 @@ local function loadSlots(): ()
 	if folder == nil then
 		return
 	end
-	-- ray ของการลากโดนแค่โต๊ะ (รวมช่องและ model ที่วางอยู่) ไม่โดนของอื่นในห้อง
+	-- ray ของการลากโดนแค่โต๊ะกับชิ้นที่วางอยู่ ไม่โดนของอื่นในห้อง
 	tableModel = folder.Parent
 	if tableModel ~= nil then
-		dragRayParams.FilterDescendantsInstances = { tableModel }
-	end
-	for _, category in Enums.CategoryList do
-		local slot = SafeFind.path(folder, category, "BasePart", CHILD_TIMEOUT) :: BasePart?
-		if slot ~= nil then
-			slots[category] = slot
-			InteractionService.register(slot, function(): ()
-				if shown then
-					-- คลิกช่อง = ไปแท็บหมวดนั้น / ช่องที่มีชิ้นแบบลากได้วางอยู่ = กดค้างแล้วลากออกได้
-					if requestCategory(category) then
-						local part = selectedPart(category)
-						if part ~= nil then
-							beginDrag(part, true)
-						end
-					end
-				else
-					local cb = callbacks
-					if cb ~= nil then
-						cb.onOpenTable()
-					end
-				end
-			end)
+		local filter: { Instance } = { tableModel }
+		if placedFolder ~= nil then
+			table.insert(filter, placedFolder)
 		end
+		dragRayParams.FilterDescendantsInstances = filter
+	end
+	-- เหลือช่องเดียว (Case) ชิ้นอื่นวางลงจุดในเคส/บอร์ด
+	local slot = SafeFind.path(folder, "Case", "BasePart", CHILD_TIMEOUT) :: BasePart?
+	if slot ~= nil then
+		slots.Case = slot
+		InteractionService.register(slot, function(): ()
+			if shown then
+				requestCategory("Case")
+			else
+				local cb = callbacks
+				if cb ~= nil then
+					cb.onOpenTable()
+				end
+			end
+		end)
 	end
 	refreshSlotLabels()
 end

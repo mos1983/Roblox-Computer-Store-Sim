@@ -65,8 +65,8 @@
 | SoundService.TextSFX / Click1 / SwipeSFX | Sound | UISound |
 | Workspace.CamPart / CamPart2 / CamPart3 | Part | CameraController |
 | ReplicatedStorage.Remotes.SubmitBuild | RemoteEvent | PC Building (มีอยู่แล้วในไฟล์ place ของ BuildTools) |
-| ReplicatedStorage.Model.Parts.<หมวด> (7 Folder) แต่ละอันมี Model "<หมวด>Placeholder" ที่มี PrimaryPart "Root" | Folder / Model | AssembleController |
-| Workspace.Workshop.Furnitures.Assemble Table.Slots.<หมวด> (7 Part ล่องหน 2.4×0.05×2.8 + SurfaceGui "Label") ตำแหน่งใหม่ 2026-12-14 ดูบันทึกล่าง | Part | AssembleController |
+| ReplicatedStorage.Model.Parts.<หมวด>.<แบบ> (7 Folder รวม 15 Model + Attachment จุด snap 22 จุด) ดู V.4 ด้านล่าง | Folder / Model | AssembleController |
+| Workspace.Workshop.Furnitures.Assemble Table.Slots.Case (Part ล่องหน 2.4×0.05×2.8 + SurfaceGui "Label") เหลือช่องเดียวตั้งแต่ V.4 | Part | AssembleController |
 | StarterGui.GUI.AssembleDock (Frame ทั้งก้อน ดูบันทึก 2026-12-10 "UI Side Dock" + "ผูก AssembleDock") | Frame | AssembleController, BalanceController (ไม่มี = หน้า Assemble ไม่มี UI) |
 | StarterGui.GUI.WorkshopHUD (Frame โปร่งใส ขนาด/ตำแหน่งเท่า GUI.Workshop) มี Day + Require ที่ย้ายออกมาจาก GUI.Workshop | Frame | UIController (SCREENS.workshopHud) |
 | StarterGui.GUI.WorkshopHUD.Require (แทน Workshop.Require ตัวเดิมทั้งก้อน ลูกเปลี่ยนชื่อหมด ดูบันทึก "UI Side Dock") | Frame | ยังไม่มีโค้ดใส่ข้อมูล |
@@ -192,3 +192,34 @@ playtest ผ่าน: แท็บล็อก → Case → Mainboard (เด�
 ข้อสังเกต
 - model placeholder ของ Case (สูง 3 stud) อยู่ใกล้กล้องมาก ดูใหญ่และบังช่อง PSU บางส่วน ควรเตี้ยลงหรือวางแนวนอนตอนทำ model จริง
 - git user.name ของเครื่องนี้เป็น how2egypt (ไม่ใช่ BuildTools / SRCS)
+
+### 2026-12-14 — how2egypt: PC Building Prototype V.4 (ประกอบลงเคสจริง)
+กติกา (ตัดสินใจแล้ว)
+- เคสนอนเปิดฝาข้างบนช่อง Case ของโต๊ะ (กล้อง CamPart3 มองลงไปเห็นข้างใน) เมนบอร์ดลงในเคส
+- CPU / RAM / GPU / NVMe ลากลงบนเมนบอร์ด / PSU / SATA SSD (ช่อง 2.5") / HDD (ช่อง 3.5") ลากลงช่องในเคส
+  ระหว่างลาก จุดที่วางได้ขึ้นกรอบเขียว ใกล้จุด ≤1 stud (วัดจากกลางชิ้น) ดูดเข้าที่
+- RAM วางหลายแท่งตาม sticks ถ้าเกินสล็อตของบอร์ด (เช่น 4 แท่งบนบอร์ด 2 สล็อต) วางเท่าที่ลง ให้ Compatibility เตือนทีหลัง
+  บอร์ด 2 สล็อตซ่อน RamSlot3-4
+- **เปลี่ยนรุ่นหรือเอา Case / Mainboard ออก ต้องเอาชิ้นที่อยู่บนมันออกให้หมดก่อน** (เปลี่ยนจากกติกาเดิมที่เปลี่ยนรุ่นได้ตลอด)
+- การ์ด Storage ป้าย Tag แสดง NVMe SSD / SATA SSD / HDD แทน TIER (ใช้ storageKind เดิม ไม่ได้แก้ Types.luau)
+- เลือก model จากสเปก (modelName ใน AssembleController):
+  Case มี ATX = Tower ไม่มี = Compact / Mainboard ATX = ATX, mATX + Mini-ITX = mATX / CPU LGA1700 = Intel อื่น = AMD
+  RAM ตาม ramType / GPU lengthMM ≥270 = Long / Storage ตาม storageKind / PSU ≥750W = Modular
+ไฟล์ที่แก้
+- src/client/UI/AssembleController.luau — modelName, snapTarget (Attachment), buildModel (RAM หลายแท่ง), กรอบเขียว,
+  ล็อกการเปลี่ยนรุ่น, Tag ของ Storage, ชิ้นที่วางอยู่ใน Workspace.AssemblePlaced (สร้างฝั่ง client) คลิกได้ผ่าน InteractionService
+แก้ใน Studio (ไฟล์ place อยู่นอก git อีกคนต้องได้ไปด้วย)
+- ReplicatedStorage.Model.Parts: ลบ placeholder เดิม สร้างใหม่ 15 Model (Part ล้วน ย่อ 78%) pivot = จุดเสียบ
+  Case: Tower, Compact (Attachment ใน Floor: Snap_Mainboard / Snap_PSU / Snap_SSD / Snap_HDD)
+  Mainboard: ATX, mATX (Attachment: Snap_CPU / Snap_GPU / Snap_M2 ใน PCB, Snap_RAM1-4 ใน RamSlot1-4)
+  CPU: Intel, AMD / RAM: DDR4, DDR5 / GPU: Short, Long / Storage: NVMe, SATA_SSD, HDD / PSU: Standard, Modular
+  → **อีกคนต้อง import โฟลเดอร์นี้** (export เป็น .rbxm จากเครื่อง how2egypt แล้วแทนที่ Model.Parts ของตัวเอง)
+- Assemble Table.Slots: ลบ 6 ช่อง เหลือ Case ย้ายไป (X -84.9, Z 49.5) Y เดิม 4.738 (กลางช่องว่างระหว่างแผงซ้ายกับ CUSTOMER NEEDS)
+playtest ผ่าน: Tower + ATX + Intel + DDR5 (2 แท่ง) + GPU สั้น + HDD + PSU modular → เปลี่ยนเคสไม่ได้ ("Remove 6 parts on it first")
+  → ลาก HDD ออก → ลาก NVMe ลง M.2 → Submit → โต๊ะเคลียร์ กลับแท็บ Case
+  รอบ 2: Compact + mATX 2 สล็อต (ซ่อนสล็อต 3-4) + RAM 4 แท่ง (วาง 2) + GPU ยาว + SATA SSD + PSU standard ครบ 7/7 ไม่มี error ใหม่
+ข้อสังเกต
+- เวลาเทสผ่าน MCP: screen_capture ระหว่างกดลากค้างทำให้การลากจบเอง (หน้าต่างเสียโฟกัส) ไม่ใช่บั๊กของเกม
+- ขณะอยู่หน้า Assemble ชี้โดนตัวโต๊ะยังขึ้น Highlight ของโต๊ะ (พฤติกรรมเดิมของ UIController)
+- GPU ยาวในเคส Compact ปลายการ์ดชิดพัดลมหน้า / บอร์ด ATX ในเคส Compact ทับช่อง PSU — ไว้ให้ Compatibility เตือน
+ค้าง: Compatibility (tag FITS / NO FIT), ส่ง Model.Parts .rbxm ให้อีกคน
