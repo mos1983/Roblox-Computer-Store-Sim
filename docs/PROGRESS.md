@@ -66,7 +66,7 @@
 | Workspace.CamPart / CamPart2 / CamPart3 | Part | CameraController |
 | ReplicatedStorage.Remotes.SubmitBuild | RemoteEvent | PC Building (มีอยู่แล้วในไฟล์ place ของ BuildTools) |
 | ReplicatedStorage.Model.Parts.<หมวด> (7 Folder) แต่ละอันมี Model "<หมวด>Placeholder" ที่มี PrimaryPart "Root" | Folder / Model | AssembleController |
-| Workspace.Workshop.Furnitures.Assemble Table.Slots.<หมวด> (7 Part ล่องหน + SurfaceGui "Label") | Part | AssembleController |
+| Workspace.Workshop.Furnitures.Assemble Table.Slots.<หมวด> (7 Part ล่องหน 2.4×0.05×2.8 + SurfaceGui "Label") ตำแหน่งใหม่ 2026-12-14 ดูบันทึกล่าง | Part | AssembleController |
 | StarterGui.GUI.AssembleDock (Frame ทั้งก้อน ดูบันทึก 2026-12-10 "UI Side Dock" + "ผูก AssembleDock") | Frame | AssembleController, BalanceController (ไม่มี = หน้า Assemble ไม่มี UI) |
 | StarterGui.GUI.WorkshopHUD (Frame โปร่งใส ขนาด/ตำแหน่งเท่า GUI.Workshop) มี Day + Require ที่ย้ายออกมาจาก GUI.Workshop | Frame | UIController (SCREENS.workshopHud) |
 | StarterGui.GUI.WorkshopHUD.Require (แทน Workshop.Require ตัวเดิมทั้งก้อน ลูกเปลี่ยนชื่อหมด ดูบันทึก "UI Side Dock") | Frame | ยังไม่มีโค้ดใส่ข้อมูล |
@@ -165,3 +165,30 @@ playtest ผ่าน: Workshop → คลิกโต๊ะ → การ์ด
 - Spent เกินยอดเงินได้ (15,030 จาก 1,000) เพราะยังไม่มีกติกาว่าใครจ่ายค่าชิ้นส่วน
 - ปุ่ม Guidebook / Settings ยังไม่ผูก
 ค้าง: แผงซ้ายสูง 1022px fix เป็น offset เหมือน Main/Workshop จอเตี้ยกว่า 1080 จะล้นขอบล่าง
+
+### 2026-12-14 — how2egypt: ล็อกลำดับการประกอบ + ลากวาง (Drag and Snap)
+กติกา (ตัดสินใจแล้ว)
+- ลำดับ: Case → Mainboard → หมวดที่เหลือ แท็บที่ยังล็อกตัวหนังสือเทา กด = ข้อความแดงใน Models.Hint
+  ("Place a Case first") / ป้ายบนช่องโต๊ะแสดงเฉพาะหมวดที่ปลดล็อกแล้วและยังว่าง
+- Case / Mainboard วางด้วยการคลิกการ์ด วางแล้วพาไปแท็บขั้นถัดไปเอง
+- CPU / RAM / GPU / Storage / PSU: กดค้างที่การ์ดแล้วลากลงโต๊ะ ใกล้ช่องของหมวด (≤1.8 stud) ดูดเข้าช่อง ปล่อย = วาง
+  ปล่อยนอกช่อง = ยกเลิก / กดค้างที่ชิ้นบนโต๊ะแล้วลากออก = เอาออก / คลิกการ์ดเฉยๆ = ขึ้นคำแนะนำให้ลาก
+  คลิกการ์ดที่วางอยู่ซ้ำ = เอาออก (เหมือนเดิม) / ระหว่างลากปิดการเอียงกล้อง
+- เปลี่ยนรุ่น Case / Mainboard ได้ตลอด ชิ้นอื่นอยู่ที่เดิม (Compatibility ตรวจทีหลัง)
+- เอา Case / Mainboard ออกไม่ได้ถ้ายังมีชิ้นที่ต้องวางหลังมันอยู่ ("Remove 2 parts on it first")
+- ตรวจลำดับฝั่ง client อย่างเดียว server ยังตรวจแค่ครบ 7 หมวดตอน Submit
+ไฟล์ที่แก้
+- src/client/UI/AssembleController.luau — REQUIRES / CLICK_CATEGORIES, คำแนะนำใน Dock.Models.Hint, ระบบลากวาง
+- src/client/UI/UIController.luau — callback setCameraLook ให้ AssembleController
+แก้ใน Studio (ไฟล์ place อยู่นอก git อีกคนต้องทำตาม)
+- ย้าย Assemble Table.Slots ทั้ง 7 มากลางโต๊ะ เพราะแผง AssembleDock บังช่อง Case กับ GPU (คอลัมน์ซ้าย)
+  ขนาดใหม่ 2.4×0.05×2.8 / Y เท่าเดิม (4.738) / ตำแหน่ง (X, Z):
+  CPU (-82.5, 50) / Case (-85.1, 47) / Mainboard (-85.1, 50) / RAM (-85.1, 53)
+  PSU (-87.7, 47) / GPU (-87.7, 50) / Storage (-87.7, 53)
+playtest ผ่าน: แท็บล็อก → Case → Mainboard (เด้งไปแท็บ CPU เอง) → ลาก CPU เข้าช่อง → คลิกการ์ด GPU เฉยๆ (ขึ้นคำแนะนำ)
+  → ปล่อย GPU นอกช่อง (ยกเลิก) → ถอด Case ไม่ได้ → ลาก CPU ออกจากโต๊ะ → ลากครบ 7 → Submit → โต๊ะเคลียร์ กลับไปแท็บ Case
+  ไม่มี error ใหม่
+ยังไม่ได้เทส: เปลี่ยนรุ่น Case / Mainboard ตอนมีชิ้นอื่นวางอยู่, จอสัมผัส
+ข้อสังเกต
+- model placeholder ของ Case (สูง 3 stud) อยู่ใกล้กล้องมาก ดูใหญ่และบังช่อง PSU บางส่วน ควรเตี้ยลงหรือวางแนวนอนตอนทำ model จริง
+- git user.name ของเครื่องนี้เป็น how2egypt (ไม่ใช่ BuildTools / SRCS)

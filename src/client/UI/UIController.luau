@@ -346,6 +346,11 @@ function UIController.init(): ()
 		onSubmitted = function(): ()
 			UIController.goTo("Store")
 		end,
+		-- ระหว่างลากชิ้นส่วนปิดการเอียงกล้อง ปล่อยแล้วกลับเป็นค่าของหน้าที่อยู่ตอนนี้
+		setCameraLook = function(enabled: boolean): ()
+			local screen = current
+			CameraController.setLookEnabled(enabled and screen ~= nil and SCREENS[screen].look)
+		end,
 	})
 end
 
