@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ห้องลองคิดคะแนน</title>
+<meta name="claude:search" content="Interactive Thai explainer and simulator for a PC shop game's scoring rules. Generate a customer request, pick seven PC parts, and watch FitScore, BudgetScore and the total update live with every formula step shown. Also lists old versus new rules and all twelve game specs. Navy game-style panels with green and blue score bars. A score calculator, PC build simulator and team guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1322);--ink:light-dark(#101c30,#e9eff8);--mute:light-dark(#55627a,#9fb0c9);--line:light-dark(#d5dce8,#263753);--ok:light-dark(#087a37,#3fe07a);--blue:light-dark(#1463b8,#7cc0ff);--bad:light-dark(#c2331f,#ff8575)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai","Leelawadee UI",Thonburi,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Chakra Petch","IBM Plex Sans Thai","Leelawadee UI",sans-serif;font-weight:700;line-height:1.2;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:18px}
+.pan h2{font-size:22px}
+p{margin:0;max-width:68ch}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.in{max-width:1320px;margin:auto}
+.scroll{overflow-x:auto}
+.lab{color-scheme:dark;--ink:#eef4fc;--mute:#a6b7d0;--line:#2b4064;--ok:#3fe07a;--blue:#7cc0ff;--bad:#ff8575;background:#0d1a30;color:var(--ink);padding-top:24px}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.top p{color:var(--mute);margin-top:6px}
+button,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#132745;padding:8px 14px;cursor:pointer}
+select{width:100%;font-size:16px}
+button:hover{border-color:var(--blue)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ok);color:#07230f;border-color:var(--ok);font-weight:600}
+.go{background:var(--ok);color:#07230f;border-color:var(--ok);font-weight:600;width:100%}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px}.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{padding-inline:4px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,310px) minmax(0,1fr) minmax(0,390px);align-items:start}
+.pan{background:#12213b;border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px}
+.col{display:grid;gap:14px;align-content:start}
+label,.lb{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+.say{background:#eef4fc;color:#101c30;border-radius:14px 14px 14px 3px;padding:12px 14px;font-size:15px;line-height:1.5}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:15px;line-height:1.45}
+.steps>li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:#24395c;display:grid;place-items:center;font-weight:600;font-size:14px}
+.steps b{display:block;font-weight:600}small{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.chips span{background:#0b2747;border-radius:7px;padding:3px 8px;font-size:14px}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
+.slots button{text-align:left;padding:7px 10px;line-height:1.3;background:#0b2747}
+.slots b{display:block;font-size:14px}.slots span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slots button[aria-pressed=true]{background:var(--ok)}.slots button[aria-pressed=true] span{color:#0d3a1c}
+.slots .non{border-style:dashed}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;background:#0b2747;padding:10px 12px;line-height:1.35}
+.opt[aria-pressed=true]{background:#103a34;color:inherit;font-weight:400;border:2px solid var(--ok);padding:9px 11px}
+.opt .pr{font-weight:600;text-align:right}.opt small{display:block}.opt .wi{text-align:right;font-size:13px;color:var(--mute)}
+.bar{position:relative;display:block;height:10px;border-radius:5px;background:#24395c;margin-top:5px}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--ok)}.bar i.no{background:var(--bad)}.bar i.n{background:#7f95b8}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:3px;background:#fff;border-radius:2px;margin-left:-1px}
+.opt .bar{grid-column:1/-1}
+.y{color:var(--ok)}.x{color:var(--bad)}.bl{color:var(--blue)}
+.tot{display:flex;align-items:end;justify-content:space-between;gap:12px}.tot .num{font-size:64px;line-height:.95}.tot small{text-align:right}
+.mix{display:flex;height:34px;border-radius:9px;background:#24395c;overflow:hidden}
+.mix i{display:grid;place-items:center;font-style:normal;font-weight:600;font-size:14px;color:#07230f;overflow:hidden}
+.box{background:#0b2747;border-radius:12px;padding:12px;display:grid;gap:10px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.hd .num{font-size:26px}
+.ln{display:grid;gap:2px;font-size:15px;line-height:1.4}.ln>div:first-child{display:flex;justify-content:space-between;gap:10px}
+.f{background:#081a31;border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.warn{border:1px solid #8a4a44;background:#3a1f29;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5}
+.warn ul{margin:4px 0 0;padding-left:20px}
+.mob{display:none}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 18px;list-style:none;padding:0;margin:24px 0 0}
+.flow li{border-top:6px solid var(--ink);padding-top:12px;font-size:15px;line-height:1.5}.flow li:nth-child(4){border-color:var(--ok)}.flow li:nth-child(5){border-color:var(--blue)}
+.flow h3{margin-bottom:6px}.flow code{color:var(--mute);display:block;margin-top:8px}
+code{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+table{border-collapse:collapse;width:100%;margin-top:20px;font-size:15px;line-height:1.45}th{text-align:left;font-weight:600;font-size:14px;color:var(--mute)}
+th,td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.alt{background:light-dark(#eaf2fd,#0f1d35)}
+td button{background:transparent;color:var(--blue);border-color:currentColor;white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 48px;margin-top:20px}.two ul{margin:10px 0 0;padding-left:20px}.two li{margin-bottom:8px}
+@media(min-width:641px){.scroll table{min-width:960px}}
+@media(max-width:1120px){.grid,#cus{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#cus{grid-column:1/-1}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.grid,#cus,.two,.flow{grid-template-columns:minmax(0,1fr)}
+.mob{display:flex;position:sticky;bottom:0;z-index:5;background:#0b2747;color:#eef4fc;padding:8px 16px;gap:12px;align-items:center;border-top:2px solid #3fe07a;font-size:14px;justify-content:space-between}.mob b{font-size:22px}.mob .y{color:#3fe07a}.mob .bl{color:#7cc0ff}
+table{font-size:14px}.stk thead{display:none}.stk tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stk td{border:0;padding:3px 0 3px 7.5em;position:relative}.stk td::before{content:attr(data-l);position:absolute;left:0;width:7em;color:var(--mute);font-size:13px}}
+</style></head><body>
+<div>
+<section class="band lab"><div class="in">
+ <div class="top"><div><h1>ห้องลองคิดคะแนน</h1><p>สุ่มลูกค้า ประกอบเครื่อง แล้วดูว่าคะแนนแต่ละส่วนมาจากไหน ใช้ข้อมูลและสูตรชุดเดียวกับในเกม</p></div>
+ <button id="hide" aria-pressed="false">ซ่อนเฉลย (ลองเล่นแบบผู้เล่น)</button></div>
+ <div style="margin-bottom:16px"><span class="lb">ตัวอย่างสำเร็จรูป กดแล้วดูว่าคะแนนเปลี่ยนตรงไหน</span><div class="row" id="demo"></div></div>
+ <div class="grid">
+  <section class="pan" id="cus" aria-label="ลูกค้า"></section>
+  <section class="pan" id="pc" aria-label="ประกอบเครื่อง"></section>
+  <section class="pan" id="sc" aria-label="คะแนน"></section>
+ </div></div></section>
+<div class="mob" id="mob"></div>
+</div>
+
+<section class="band"><div class="in"><h2>ลูกค้า 1 คนผ่านอะไรบ้าง</h2>
+<ol class="flow">
+<li><h3>สุ่มเกมและระดับ</h3>เลือก 1 จาก 6 เกม แล้วเลือก Minimum หรือ Recommended ได้สเปกที่ผู้พัฒนาเกมประกาศไว้ ในโค้ดเรียกว่า targetSpec<code>RequestGenerator</code></li>
+<li><h3>หาชุดที่ถูกที่สุด</h3>ไล่ทุกชุดในร้านที่ถึงสเปกและประกอบเข้ากันได้ เอาราคาไปตั้งงบ ลูกค้าจึงมีงบพอเสมอ<code>CatalogInspector</code></li>
+<li><h3>ลูกค้าพูด</h3>Easy บอกชื่อรุ่น, Normal บอกชื่อเกม, Hard บอกแค่คำใบ้ ยิ่งยากงบยิ่งแคบ<code>RequestDialogue</code></li>
+<li><h3>FitScore 62.5%</h3>เครื่องแรงถึงที่เกมต้องการไหม การ์ดจอมีผลมากกว่าซีพียู แรมกับไดรฟ์ต้องผ่าน ไม่งั้นได้ 0<code>ScoringService.fitScore</code></li>
+<li><h3>BudgetScore 37.5%</h3>อยู่ในงบได้เต็ม เกินแล้วลดเร็ว เกิน 10% เหลือ 0<code>ScoringService.budgetScore</code></li>
+</ol></div></section>
+
+<section class="band alt"><div class="in"><h2>เปลี่ยนอะไรจากแบบเดิม</h2>
+<table class="stk"><thead><tr><th>เรื่อง</th><th>เดิม</th><th>ตอนนี้</th><th>ทำไม</th></tr></thead><tbody id="chg"></tbody></table></div></section>
+
+<section class="band"><div class="in"><h2>โจทย์ทั้ง 12 แบบที่เกิดได้</h2>
+<p style="margin-top:8px">6 เกม × 2 ระดับ ตัวเลข CPU และ GPU คือคะแนนขั้นต่ำที่ต้องถึง กดลองเพื่อเปิดโจทย์นั้นด้านบน</p>
+<div class="scroll"><table class="stk"><thead><tr><th>เกม</th><th>ระดับ</th><th>CPU</th><th>GPU</th><th>แรม</th><th>ไดรฟ์</th><th>แปลงจากรุ่น</th><th>ชุดถูกที่สุด</th><th></th></tr></thead><tbody id="specs"></tbody></table></div></div></section>
+
+<section class="band alt"><div class="in"><h2>เรื่องที่ต้องรู้ก่อนทำต่อ</h2><div class="two">
+<div><h3>คะแนนชิ้นส่วนมาจากไหน</h3><ul>
+<li>คะแนน = 100 × ผลวัด PassMark ของรุ่นนั้น ÷ ผลวัดของรุ่นที่สูงสุดในร้าน</li>
+<li>เช่น i5-12400F วัดได้ 19,510 ส่วน 9950X ที่สูงสุดวัดได้ 65,678 จึงได้ 100 × 19,510 ÷ 65,678 = 30</li>
+<li>สเปกของเกมแปลงด้วยสูตรเดียวกัน จึงเทียบกันได้ตรงๆ</li>
+<li>คะแนนของแรมและไดรฟ์เป็นความเร็ว ไม่ได้ใช้คิด FitScore ที่ใช้คือความจุและชนิดไดรฟ์</li>
+<li>แหล่งอ้างอิงทั้งหมดอยู่ใน <code>docs/CRITERIA.md</code></li></ul></div>
+<div><h3>ในเกมยังไม่ทำอะไรบ้าง</h3><ul>
+<li>คะแนนยังไม่ถูกเรียกตอนลูกค้ารับเครื่อง เงินยังเป็น +100 ต่อคน</li>
+<li>ยังส่งเครื่องที่แพงเกินเพดาน 10% ได้</li>
+<li>ยังไม่ตรวจว่าชิ้นส่วนเข้ากันไหม หน้านี้เตือนให้ดูแต่ไม่หักคะแนน</li>
+<li>Normal และ Hard ยังไม่มีที่ให้ผู้เล่นเปิดดูสเปกเกม</li></ul></div>
+<div><h3>จุดที่ทีมควรคุยกัน</h3><ul>
+<li>เครื่องที่ใช้ไม่ได้เลย (Fit 0) แต่ราคาอยู่ในงบ ยังได้ 37.5 คะแนน ลองดูได้จากปุ่ม “แรมไม่ถึง”</li>
+<li>สัดส่วน 62.5 / 37.5, ตัวคูณงบ และเพดาน 10% เป็นกติกาที่เราตั้งเอง ไม่มีแหล่งอ้างอิง</li>
+<li>ราคาและกำลังไฟของชิ้นส่วนยังไม่มีแหล่งอ้างอิง งบทุกโจทย์จะขยับเมื่อใส่ราคาจริง</li></ul></div>
+<div><h3>หน้านี้ต่างจากเกมตรงไหน</h3><ul>
+<li>ตอนใส่ชิ้นส่วนยังไม่ครบ หน้านี้คิดชิ้นที่ขาดเป็น 0 ให้เห็นระหว่างทาง แต่สูตรในเกมใช้กับเครื่องที่ส่งครบแล้ว</li>
+<li>ตัวสุ่มเป็นคนละตัวกับ Roblox จึงใช้ seed เทียบกันไม่ได้</li>
+<li>ข้อมูลคัดจากโค้ด commit 9b8458b วันที่ 15 ธ.ค. 2026 ถ้าแก้ราคาหรือคะแนนในเกม ต้องสร้างหน้านี้ใหม่</li></ul></div>
+</div></div></section>
+
+<script>{
+const DATA={"parts":{"CPU":[{"id":"cpu_celeron_g6900","name":"Intel Celeron G6900","price":1690,"watt":46,"perfScore":7,"socket":"LGA1700","cores":2,"threads":2,"hasIGPU":true,"igpuScore":3,"mark":"CPU Mark 4,471"},{"id":"cpu_pentium_g7400","name":"Intel Pentium Gold G7400","price":2190,"watt":46,"perfScore":10,"socket":"LGA1700","cores":2,"threads":4,"hasIGPU":true,"igpuScore":3,"mark":"CPU Mark 6,700"},{"id":"cpu_i3_12100f","name":"Intel Core i3-12100F","price":2690,"watt":58,"perfScore":21,"socket":"LGA1700","cores":4,"threads":8,"hasIGPU":false,"igpuScore":0,"mark":"CPU Mark 13,948"},{"id":"cpu_i5_12400f","name":"Intel Core i5-12400F","price":4290,"watt":65,"perfScore":30,"socket":"LGA1700","cores":6,"threads":12,"hasIGPU":false,"igpuScore":0,"mark":"CPU Mark 19,510"},{"id":"cpu_r5_7500f","name":"AMD Ryzen 5 7500F","price":5190,"watt":65,"perfScore":40,"socket":"AM5","cores":6,"threads":12,"hasIGPU":false,"igpuScore":0,"mark":"CPU Mark 26,485"},{"id":"cpu_r5_7600","name":"AMD Ryzen 5 7600","price":7090,"watt":65,"perfScore":41,"socket":"AM5","cores":6,"threads":12,"hasIGPU":true,"igpuScore":5,"mark":"CPU Mark 26,961"},{"id":"cpu_r7_9700x","name":"AMD Ryzen 7 9700X","price":12900,"watt":65,"perfScore":56,"socket":"AM5","cores":8,"threads":16,"hasIGPU":true,"igpuScore":7,"mark":"CPU Mark 36,906"},{"id":"cpu_i5_14600kf","name":"Intel Core i5-14600KF","price":9590,"watt":125,"perfScore":58,"socket":"LGA1700","cores":14,"threads":20,"hasIGPU":false,"igpuScore":0,"mark":"CPU Mark 38,188"},{"id":"cpu_r7_9800x3d","name":"AMD Ryzen 7 9800X3D","price":19900,"watt":120,"perfScore":61,"socket":"AM5","cores":8,"threads":16,"hasIGPU":true,"igpuScore":5,"mark":"CPU Mark 39,914"},{"id":"cpu_r9_9950x","name":"AMD Ryzen 9 9950X","price":22900,"watt":170,"perfScore":100,"socket":"AM5","cores":16,"threads":32,"hasIGPU":true,"igpuScore":5,"mark":"CPU Mark 65,678"}],"Mainboard":[{"id":"mb_h610m_ddr4","name":"ASUS PRIME H610M-K D4","price":2290,"watt":30,"perfScore":10,"socket":"LGA1700","ramType":"DDR4","formFactor":"mATX","ramSlots":2,"maxRamGB":64},{"id":"mb_a620m_ddr5","name":"ASUS PRIME A620M-K","price":2990,"watt":32,"perfScore":16,"socket":"AM5","ramType":"DDR5","formFactor":"mATX","ramSlots":2,"maxRamGB":96},{"id":"mb_b760m_ddr5","name":"MSI PRO B760M-A WIFI","price":4590,"watt":44,"perfScore":36,"socket":"LGA1700","ramType":"DDR5","formFactor":"mATX","ramSlots":4,"maxRamGB":192},{"id":"mb_b650_atx","name":"GIGABYTE B650 EAGLE AX","price":6490,"watt":48,"perfScore":55,"socket":"AM5","ramType":"DDR5","formFactor":"ATX","ramSlots":4,"maxRamGB":192},{"id":"mb_b650i_itx","name":"ASRock B650I Lightning WiFi","price":9290,"watt":42,"perfScore":68,"socket":"AM5","ramType":"DDR5","formFactor":"Mini-ITX","ramSlots":2,"maxRamGB":96},{"id":"mb_z790_atx","name":"MSI MAG Z790 TOMAHAWK WIFI","price":11900,"watt":65,"perfScore":88,"socket":"LGA1700","ramType":"DDR5","formFactor":"ATX","ramSlots":4,"maxRamGB":192}],"RAM":[{"id":"ram_ddr4_8gb_3200","name":"Kingston FURY Beast DDR4 8GB (2x4GB) 3200","price":690,"watt":5,"perfScore":55,"ramType":"DDR4","sizeGB":8,"sticks":2,"speedMHz":3200,"mark":"Threaded 39,407 MB/s"},{"id":"ram_ddr4_16gb_3200","name":"Kingston FURY Beast DDR4 16GB (2x8GB) 3200","price":1190,"watt":7,"perfScore":56,"ramType":"DDR4","sizeGB":16,"sticks":2,"speedMHz":3200,"mark":"Threaded 39,824 MB/s"},{"id":"ram_ddr5_16gb_5600","name":"Kingston FURY Beast DDR5 16GB (2x8GB) 5600","price":1890,"watt":8,"perfScore":89,"ramType":"DDR5","sizeGB":16,"sticks":2,"speedMHz":5600,"mark":"Threaded 63,318 MB/s"},{"id":"ram_ddr4_32gb_3600","name":"G.SKILL Ripjaws V DDR4 32GB (2x16GB) 3600","price":2390,"watt":9,"perfScore":61,"ramType":"DDR4","sizeGB":32,"sticks":2,"speedMHz":3600,"mark":"Threaded 43,593 MB/s"},{"id":"ram_ddr5_32gb_6000","name":"G.SKILL Trident Z5 DDR5 32GB (2x16GB) 6000","price":3690,"watt":10,"perfScore":96,"ramType":"DDR5","sizeGB":32,"sticks":2,"speedMHz":6000,"mark":"Threaded 68,647 MB/s"},{"id":"ram_ddr5_64gb_5600","name":"Corsair Vengeance DDR5 64GB (4x16GB) 5600","price":7290,"watt":14,"perfScore":100,"ramType":"DDR5","sizeGB":64,"sticks":4,"speedMHz":5600,"mark":"Threaded 71,399 MB/s"}],"GPU":[{"id":"gpu_arc_a380","name":"Intel Arc A380","price":4590,"watt":75,"perfScore":19,"vramGB":6,"lengthMM":190,"mark":"G3D Mark 6,347"},{"id":"gpu_gtx_1650","name":"NVIDIA GeForce GTX 1650","price":3790,"watt":75,"perfScore":23,"vramGB":4,"lengthMM":176,"mark":"G3D Mark 7,860"},{"id":"gpu_rx_6500xt","name":"AMD Radeon RX 6500 XT 8GB","price":5590,"watt":107,"perfScore":28,"vramGB":8,"lengthMM":200,"mark":"G3D Mark 9,621"},{"id":"gpu_rx_6600","name":"AMD Radeon RX 6600","price":7290,"watt":132,"perfScore":44,"vramGB":8,"lengthMM":205,"mark":"G3D Mark 15,027"},{"id":"gpu_arc_b580","name":"Intel Arc B580","price":10900,"watt":190,"perfScore":47,"vramGB":12,"lengthMM":272,"mark":"G3D Mark 16,097"},{"id":"gpu_rx_7700xt","name":"AMD Radeon RX 7700 XT","price":14900,"watt":245,"perfScore":67,"vramGB":12,"lengthMM":276,"mark":"G3D Mark 22,800"},{"id":"gpu_rtx_5070","name":"NVIDIA GeForce RTX 5070","price":19900,"watt":263,"perfScore":84,"vramGB":12,"lengthMM":287,"mark":"G3D Mark 28,688"},{"id":"gpu_rtx_5070ti","name":"NVIDIA GeForce RTX 5070 Ti","price":28900,"watt":300,"perfScore":95,"vramGB":16,"lengthMM":300,"mark":"G3D Mark 32,338"},{"id":"gpu_rtx_4080s","name":"NVIDIA GeForce RTX 4080 SUPER","price":42900,"watt":320,"perfScore":100,"vramGB":16,"lengthMM":330,"mark":"G3D Mark 34,219"}],"Storage":[{"id":"sto_hdd_2tb","name":"Seagate BarraCuda 2TB 7200RPM","price":1690,"watt":6,"perfScore":2,"storageKind":"HDD","sizeGB":2000,"mark":"Disk Mark 1,351"},{"id":"sto_sata_480gb","name":"Kingston A400 480GB SATA SSD","price":990,"watt":3,"perfScore":4,"storageKind":"SATA_SSD","sizeGB":480,"mark":"Disk Mark 3,264"},{"id":"sto_sata_1tb","name":"Crucial BX500 1TB SATA SSD","price":1990,"watt":4,"perfScore":3,"storageKind":"SATA_SSD","sizeGB":1000,"mark":"Disk Mark 2,911"},{"id":"sto_nvme_1tb_gen4","name":"WD Black SN770 1TB NVMe Gen4","price":2490,"watt":6,"perfScore":42,"storageKind":"NVMe","sizeGB":1000,"mark":"Disk Mark 35,421"},{"id":"sto_nvme_2tb_gen5","name":"Samsung 9100 PRO 2TB NVMe Gen5","price":6990,"watt":9,"perfScore":100,"storageKind":"NVMe","sizeGB":2000,"mark":"Disk Mark 83,682"}],"PSU":[{"id":"psu_450w_std","name":"Cooler Master Elite V4 450W","price":1090,"watt":0,"perfScore":12,"wattOutput":450},{"id":"psu_550w_bronze","name":"Antec CSK 550W 80+ Bronze","price":1590,"watt":0,"perfScore":30,"wattOutput":550},{"id":"psu_650w_bronze","name":"Corsair CV650 80+ Bronze","price":2290,"watt":0,"perfScore":48,"wattOutput":650},{"id":"psu_750w_gold","name":"MSI MAG A750GL 80+ Gold","price":3290,"watt":0,"perfScore":70,"wattOutput":750},{"id":"psu_850w_platinum","name":"Seasonic PRIME PX-850 80+ Platinum","price":6990,"watt":0,"perfScore":90,"wattOutput":850}],"Case":[{"id":"case_matx_budget","name":"Tsunami Halo M1 (mATX)","price":1190,"watt":0,"perfScore":14,"supportedFormFactors":["mATX","Mini-ITX"],"maxGpuLengthMM":320},{"id":"case_atx_mid","name":"NZXT H5 Flow (ATX Mid Tower)","price":2490,"watt":0,"perfScore":34,"supportedFormFactors":["ATX","mATX","Mini-ITX"],"maxGpuLengthMM":340},{"id":"case_itx_sff","name":"Cooler Master NR200P (Mini-ITX SFF)","price":3290,"watt":0,"perfScore":52,"supportedFormFactors":["Mini-ITX"],"maxGpuLengthMM":285},{"id":"case_atx_full","name":"Lian Li LANCOOL III (ATX Full Tower)","price":4590,"watt":0,"perfScore":74,"supportedFormFactors":["ATX","mATX","Mini-ITX"],"maxGpuLengthMM":400}]},"sw":[{"real":"VALORANT","src":"VALORANT: support.riotgames.com (Minimum / Recommended ไม่ระบุพื้นที่ว่าง)","id":"sw_valorant","name":"VALORANT","minSpec":{"CPU":2,"GPU":0,"ramGB":4,"storageGB":0,"needsSSD":false,"from":"i3-540 1,566 / Radeon R5 220 149"},"recommendedSpec":{"CPU":5,"GPU":2,"ramGB":4,"storageGB":0,"needsSSD":false,"from":"i3-4150 3,390 / GT 730 819"}},{"real":"PUBG","src":"PUBG: store.steampowered.com/app/578080","id":"sw_peacegrounds","name":"UnknownPlayer's Peacegrounds","minSpec":{"CPU":6,"GPU":13,"ramGB":8,"storageGB":40,"needsSSD":false,"from":"FX-6300 4,236 / R7 370 4,478"},"recommendedSpec":{"CPU":10,"GPU":26,"ramGB":16,"storageGB":50,"needsSSD":false,"from":"i5-6600K 6,311 / RX 580 8,780"}},{"real":"GTA V Enhanced","src":"GTA V Enhanced: store.steampowered.com/app/3240220","id":"sw_ptm5","name":"Petty Theft Manual V","minSpec":{"CPU":10,"GPU":15,"ramGB":8,"storageGB":105,"needsSSD":true,"from":"FX-9590 6,836 / GTX 1630 4,966"},"recommendedSpec":{"CPU":16,"GPU":45,"ramGB":16,"storageGB":105,"needsSSD":true,"from":"i5-9600K 10,654 / RTX 3060 8GB 15,260"}},{"real":"ELDEN RING","src":"ELDEN RING: store.steampowered.com/app/1245620","id":"sw_elderly_ring","name":"Elderly Ring (Open World ปาจอยพัง)","minSpec":{"CPU":14,"GPU":26,"ramGB":12,"storageGB":60,"needsSSD":false,"from":"i5-8400 9,235 / RX 580 8,780"},"recommendedSpec":{"CPU":21,"GPU":38,"ramGB":16,"storageGB":60,"needsSSD":false,"from":"i7-8700K 13,553 / RX Vega 56 12,908"}},{"real":"Cyberpunk 2077","src":"Cyberpunk 2077: cyberpunk.net/en/news/48271","id":"sw_steampunk","name":"Steampunk 1877","minSpec":{"CPU":12,"GPU":19,"ramGB":12,"storageGB":70,"needsSSD":true,"from":"i7-6700 8,033 / Arc A380 6,347"},"recommendedSpec":{"CPU":45,"GPU":39,"ramGB":16,"storageGB":70,"needsSSD":true,"from":"i7-12700 29,724 / Arc A770 13,389"}},{"real":"ARK: Survival Ascended","src":"ARK: Survival Ascended: store.steampowered.com/app/2399830","id":"sw_bark_extinction","name":"BARK: Extinction Devolved","minSpec":{"CPU":16,"GPU":39,"ramGB":16,"storageGB":180,"needsSSD":true,"from":"i7-6800K 10,691 / RX 5600 XT 13,365"},"recommendedSpec":{"CPU":22,"GPU":64,"ramGB":32,"storageGB":180,"needsSSD":true,"from":"i5-10600K 14,236 / RX 6800 22,048"}}],"talk":{"greet":["Hi there!","Hello!","Excuse me, do you have a minute?","Hey, good to see you!","Sorry to bother you!","Pardon me, are you available to help?","Hey, good to see you!","Yo! Are you the one building the PCs?","What's up!","Hey man, got a quick question for you."],"intent":["I'm looking to buy a PC.","I think it's time for an upgrade.","I want to build a new rig.","I've been meaning to get a desktop for a while now.","I'm ready to build an absolute beast of a PC.","Hey, I'm looking for a new setup.","Hey, I'm looking for a new setup.","I need a computer, but I honestly have no idea where to start.","My friend told me to come here for a new computer."],"budget":["My budget is about {min} to {max} baht.","I can spend somewhere between {min} and {max} baht.","Let's keep it in the {min} to {max} baht range.","I've got roughly {min} to {max} baht set aside.","Anything from {min} up to {max} baht works for me.","I'd like to stay within the {min} to {max} baht mark.","I've got around {min} to {max} baht to drop on this.","Looking at {min} to {max} baht for the whole setup.","I'd say {min} to {max} baht is what I'm willing to spend.","I can start at {min} baht, but absolutely no more than {max} baht.","Please keep the total between {min} and {max} baht."],"easyI":["Here's my checklist: {cpu} for the processor, {ram} of memory, and a {storage} for storage.","My notes say {cpu}, {ram} of RAM, and a {storage} — can you match that?","A friend wrote it all down for me: {cpu}, {ram} of RAM, and a {storage}.","I'm after {cpu} with {ram} of memory and a {storage}.","Make sure it has {cpu}, {ram} of RAM, and a {storage}.","Just give me a build with {cpu}, {ram} of RAM, and a {storage}."],"igpu":["Integrated graphics is fine, no separate card needed.","I don't need a dedicated graphics card at all.","Onboard graphics will do, so skip the graphics card."],"Easy":["Here's my checklist: {cpu} for the processor, {gpu} for graphics, {ram} of memory, and a {storage} for storage.","My notes say {cpu}, {gpu}, {ram} of RAM, and a {storage} — can you match that?","A friend wrote it all down for me: {cpu}, {gpu}, {ram} of RAM, and a {storage}.","I'm after {cpu} paired with {gpu}, {ram} of memory, and a {storage}.","Make sure it has {cpu}, {gpu}, {ram} of RAM, and a {storage}.","Just give me a build with {cpu}, {gpu}, {ram} of RAM, and a {storage}."],"Normal":["I mainly want to run {software}. It should meet the {tier} requirements.","It has to handle {software} — go by the {tier} specs.","I'll be using it for {software}, so please size it for the {tier} requirements.","As long as it meets the {tier} specs for {software}, I'll be happy.","The main goal is getting {software} running at its {tier} requirements.","Make sure it meets the {tier} specs for {software}."],"Hard":["I want to play {clue}. Can't remember the name, but the {tier} specs are what I need.","It's for {clue}. The {tier} requirements will do.","My friends keep inviting me to {clue}. Build me something that meets the {tier} specs.","Honestly, I only care about {clue}. Just hit the {tier} requirements.","I don't know much about parts, but I need the {tier} specs for {clue}."],"clue":{"sw_valorant":["that five-on-five tactical shooter where every agent has special abilities","that team shooter where you plant the spike and use agent powers"],"sw_peacegrounds":["that battle royale where a hundred players parachute onto an island","that last-one-standing shooter with the shrinking blue zone"],"sw_ptm5":["that open-world crime game where you steal cars all over a sunny city","that game with three criminals pulling off big heists"],"sw_elderly_ring":["that brutally hard open-world fantasy game where giant bosses keep killing me","that fantasy game where everyone dies a hundred times and rides a ghostly horse"],"sw_steampunk":["that open-world RPG in a neon city where people replace their body parts with machines","that futuristic RPG where you're a mercenary full of implants"],"sw_bark_extinction":["that survival game where you tame and ride dinosaurs","that game where you wake up on a beach and build a base full of dinosaurs"]}}};
+
+const CATS=['CPU','Mainboard','RAM','GPU','Storage','PSU','Case'];
+const RULE={wGpu:.85,wCpu:.15,fit:.625,bud:.375,cap:.10,psu:1.2,range:{Easy:1.30,Normal:1.20,Hard:1.10}};
+const byId={};for(const c of CATS)for(const p of DATA.parts[c])byId[p.id]=p;
+const gfx=(cpu,gpu)=>gpu?gpu.perfScore:cpu?cpu.igpuScore:0;
+const display=(cpu,gpu)=>!!gpu||!!(cpu&&cpu.hasIGPU);
+const ramOk=(r,s)=>r.sizeGB>=s.ramGB;
+const stoOk=(d,s)=>d.sizeGB>=s.storageGB&&(!s.needsSSD||d.storageKind!=='HDD');
+const cheapest=(list,ok)=>list.reduce((b,p)=>ok(p)&&(!b||p.price<b.price)?p:b,null);
+// พอร์ตจาก CatalogInspector.findReferenceBuild
+function refBuild(s){
+  const P=DATA.parts,sto=cheapest(P.Storage,d=>stoOk(d,s));let best=null;
+  if(!sto)return null;
+  for(const gpu of[null,...P.GPU.filter(g=>g.perfScore>=s.GPU)]){
+    let b=null;
+    for(const cpu of P.CPU){
+      if(cpu.perfScore<s.CPU||!display(cpu,gpu)||gfx(cpu,gpu)<s.GPU)continue;
+      for(const mb of P.Mainboard){
+        if(mb.socket!==cpu.socket)continue;
+        const cs=cheapest(P.Case,c=>c.supportedFormFactors.includes(mb.formFactor)&&(!gpu||c.maxGpuLengthMM>=gpu.lengthMM));
+        if(!cs)continue;
+        for(const ram of P.RAM){
+          if(!ramOk(ram,s)||ram.ramType!==mb.ramType||ram.sticks>mb.ramSlots||ram.sizeGB>mb.maxRamGB)continue;
+          const w=cpu.watt+mb.watt+ram.watt+sto.watt+(gpu?gpu.watt:0),psu=cheapest(P.PSU,x=>x.wattOutput>=w*RULE.psu);
+          if(!psu)continue;
+          const sel={CPU:cpu.id,Mainboard:mb.id,RAM:ram.id,GPU:gpu?gpu.id:null,Storage:sto.id,PSU:psu.id,Case:cs.id},price=priceOf(sel);
+          if(!b||price<b.price)b={sel,price};
+        }
+      }
+    }
+    if(b&&(!best||b.price<best.price))best=b;
+  }
+  return best;
+}
+const priceOf=sel=>CATS.reduce((a,c)=>a+(sel[c]?byId[sel[c]].price:0),0);
+const ceil100=n=>Math.ceil(Math.round(n)/100)*100;
+function makeRequest(sw,tier,diff){
+  const spec=tier==='Minimum'?sw.minSpec:sw.recommendedSpec,ref=refBuild(spec);
+  return{sw,tier,diff,spec,ref,budgetMin:ceil100(ref.price),budgetMax:ceil100(ref.price*RULE.range[diff])};
+}
+const sat=(v,t)=>t<=0?1:Math.min(1,Math.max(0,v/t));
+// พอร์ตจาก ScoringService ชิ้นที่ยังไม่ใส่คิดเป็น 0
+function score(req,sel){
+  const g=c=>sel[c]?byId[sel[c]]:null,cpu=g('CPU'),gpu=g('GPU'),ram=g('RAM'),sto=g('Storage'),s=req.spec;
+  const r={cpuV:cpu?cpu.perfScore:0,gpuV:gfx(cpu,gpu),igpu:!gpu&&!!(cpu&&cpu.hasIGPU),disp:display(cpu,gpu),ram:!!ram&&ramOk(ram,s),sto:!!sto&&stoOk(sto,s)};
+  r.Sc=cpu?sat(r.cpuV,s.CPU):0;r.Sg=r.disp?sat(r.gpuV,s.GPU):0;
+  r.raw=r.Sc>0&&r.Sg>0?100/(RULE.wGpu/r.Sg+RULE.wCpu/r.Sc):0;
+  r.fit=r.disp&&r.ram&&r.sto?r.raw:0;
+  r.price=priceOf(sel);r.over=Math.max(0,(r.price-req.budgetMax)/req.budgetMax);
+  r.bud=100*Math.min(1,Math.max(0,1-r.over/RULE.cap));
+  r.within=r.price<=req.budgetMax*(1+RULE.cap);
+  r.total=r.fit*RULE.fit+r.bud*RULE.bud;
+  r.filled=CATS.filter(c=>sel[c]).length;r.need=!gpu&&cpu&&cpu.hasIGPU?6:7;r.done=r.filled>=r.need;
+  return r;
+}
+function compat(sel){
+  const g=c=>sel[c]?byId[sel[c]]:null,[cpu,mb,ram,gpu,sto,psu,cs]=CATS.map(g),o=[];
+  if(cpu&&mb&&cpu.socket!==mb.socket)o.push(`ซีพียูเป็นซ็อกเก็ต ${cpu.socket} แต่เมนบอร์ดเป็น ${mb.socket}`);
+  if(ram&&mb&&ram.ramType!==mb.ramType)o.push(`แรมเป็น ${ram.ramType} แต่เมนบอร์ดรับ ${mb.ramType}`);
+  if(ram&&mb&&ram.sticks>mb.ramSlots)o.push(`แรม ${ram.sticks} แถว แต่เมนบอร์ดมี ${mb.ramSlots} ช่อง`);
+  if(ram&&mb&&ram.sizeGB>mb.maxRamGB)o.push(`แรม ${ram.sizeGB} GB เกินที่เมนบอร์ดรับได้ ${mb.maxRamGB} GB`);
+  if(cs&&mb&&!cs.supportedFormFactors.includes(mb.formFactor))o.push(`เคสใส่เมนบอร์ดขนาด ${mb.formFactor} ไม่ได้`);
+  if(cs&&gpu&&gpu.lengthMM>cs.maxGpuLengthMM)o.push(`การ์ดจอยาว ${gpu.lengthMM} มม. เคสรับได้ ${cs.maxGpuLengthMM} มม.`);
+  const w=[cpu,mb,ram,gpu,sto].reduce((a,p)=>a+(p?p.watt:0),0);
+  if(psu&&psu.wattOutput<w*RULE.psu)o.push(`เครื่องกินไฟ ${w} W ควรใช้ PSU อย่างน้อย ${Math.ceil(w*RULE.psu)} W แต่ใส่ ${psu.wattOutput} W`);
+  return{list:o,watt:w};
+}
+
+const $=id=>document.getElementById(id),n0=n=>Math.round(n).toLocaleString('en-US'),n1=n=>n.toFixed(1),n2=n=>n.toFixed(2);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TH={CPU:'ซีพียู',Mainboard:'เมนบอร์ด',RAM:'แรม',GPU:'การ์ดจอ',Storage:'ไดรฟ์',PSU:'PSU',Case:'เคส'};
+const catOf={};for(const c of CATS)for(const p of DATA.parts[c])catOf[p.id]=c;
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const cap=g=>g>=1000&&g%1000===0?g/1000+'TB':g+'GB';
+const stoSay=d=>cap(d.sizeGB)+(d.storageKind==='HDD'?' hard drive':d.storageKind==='SATA_SSD'?' SSD':' NVMe SSD');
+const SUB={CPU:p=>`${p.socket} · ${p.cores} คอร์ · ${p.hasIGPU?`ออนบอร์ด ${p.igpuScore} คะแนน`:'ไม่มีออนบอร์ด'}`,Mainboard:p=>`${p.socket} · ${p.ramType} · ${p.formFactor}`,RAM:p=>`${p.ramType} · ${p.sizeGB} GB`,GPU:p=>`${p.vramGB} GB · ยาว ${p.lengthMM} มม.`,Storage:p=>`${p.storageKind.replace('_',' ')} · ${cap(p.sizeGB)}`,PSU:p=>`จ่ายไฟ ${p.wattOutput} W`,Case:p=>p.supportedFormFactors.join(', ')};
+const fill=(t,v)=>t.replace(/\{(\w+)\}/g,(_,k)=>v[k]);
+function talk(q){
+  const T=DATA.talk,g=c=>byId[q.ref.sel[c]],tier=q.tier.toLowerCase(),o=[rnd(T.greet),rnd(T.intent)];
+  if(q.diff==='Easy'){
+    o.push(fill(rnd(g('GPU')?T.Easy:T.easyI),{cpu:g('CPU').name,gpu:g('GPU')?.name,ram:cap(g('RAM').sizeGB),storage:stoSay(g('Storage'))}));
+    if(!g('GPU'))o.push(rnd(T.igpu));
+  }else o.push(fill(rnd(T[q.diff]),{software:q.sw.name,clue:rnd(T.clue[q.sw.id]),tier}));
+  o.push(fill(rnd(T.budget),{min:n0(q.budgetMin),max:n0(q.budgetMax)}));return o.join(' ');
+}
+const st={diff:'Normal',sw:'',tier:'',cat:'GPU',hide:false,shown:false,demo:-1};let req,sel={},undo=[];
+const save=()=>{try{localStorage.setItem('scorelab',JSON.stringify({diff:req.diff,sw:req.sw.id,tier:req.tier,say:req.say,sel}))}catch{}};
+function newReq(sw,tier){req=makeRequest(sw||rnd(DATA.sw),tier||rnd(['Minimum','Recommended']),st.diff);req.say=talk(req);st.shown=false}
+const push=()=>{undo.push(JSON.stringify(sel));if(undo.length>60)undo.shift()};
+const bark=DATA.sw.find(s=>s.id==='sw_bark_extinction'),valo=DATA.sw.find(s=>s.id==='sw_valorant');
+const demos=[
+ ['ตรงสเปกพอดี',bark,'Normal',{},'GPU'],
+ ['การ์ดจออ่อนไป',bark,'Normal',{CPU:'cpu_i3_12100f',GPU:'gpu_rx_6600'},'GPU'],
+ ['แรมไม่ถึง',bark,'Normal',{RAM:'ram_ddr4_16gb_3200'},'RAM'],
+ ['แรงพอแต่เกินงบ',bark,'Hard',{Storage:'sto_nvme_1tb_gen4',PSU:'psu_750w_gold'},'Storage'],
+ ['ไม่ใส่การ์ดจอ',valo,'Easy',{},'GPU'],
+ ['ซีพียูแรงสุดแต่ไม่มีการ์ดจอ',bark,'Normal',{CPU:'cpu_r9_9950x',Mainboard:'mb_a620m_ddr5',RAM:'ram_ddr5_32gb_6000',GPU:null},'CPU']];
+function runDemo(i){const d=demos[i];push();st.diff=d[2];st.sw=d[1].id;st.tier='Recommended';newReq(d[1],st.tier);sel={...req.ref.sel,...d[3]};st.cat=d[4];st.demo=i;st.hide=false;draw()}
+
+function drawCus(){
+  const q=req,s=q.spec,g=c=>byId[q.ref.sel[c]],mul=RULE.range[q.diff];
+  const opt=(v,t,c)=>`<option value="${v}"${c?' selected':''}>${esc(t)}</option>`;
+  $('cus').innerHTML=`<div class="col"><h2>ลูกค้า</h2>
+  <div><span class="lb">ความยาก</span><div class="seg">${['Easy','Normal','Hard'].map(d=>`<button data-diff="${d}" id="d-${d}" aria-pressed="${st.diff===d}">${d}</button>`).join('')}</div></div>
+  ${st.hide?'':`<div><label for="fsw">เกม</label><select id="fsw">${opt('','สุ่มเกม',!st.sw)}${DATA.sw.map(x=>opt(x.id,x.name,st.sw===x.id)).join('')}</select></div>
+  <div><label for="fti">ระดับสเปก</label><select id="fti">${opt('','สุ่มระดับ',!st.tier)}${['Minimum','Recommended'].map(x=>opt(x,x,st.tier===x)).join('')}</select></div>`}
+  <button class="go" id="new">สุ่มลูกค้าใหม่</button>
+  <div class="say" lang="en">${esc(q.say)}</div></div>
+  <div class="col">${st.hide&&!st.shown?`<h3>เบื้องหลังถูกซ่อนอยู่</h3><small>อ่านที่ลูกค้าพูด ประกอบให้ครบ แล้วกดส่งเครื่องที่ช่องคะแนน</small>`:`<h3>เบื้องหลังโจทย์นี้</h3><ol class="steps">
+  <li><div><b>เกม: ${esc(q.sw.name)}</b><small>ใช้สเปกจริงของ ${esc(q.sw.real)}</small></div></li>
+  <li><div><b>ระดับ: ${q.tier}</b><small>ในเกมสุ่มเท่ากันสองระดับ ไม่ขึ้นกับความยาก</small></div></li>
+  <li><div><b>เครื่องต้องถึงเท่านี้</b><div class="chips"><span>CPU ≥ ${s.CPU}</span><span>GPU ≥ ${s.GPU}</span><span>แรม ≥ ${s.ramGB} GB</span><span>${s.storageGB?`ไดรฟ์ ≥ ${s.storageGB} GB`:'ไดรฟ์ไม่กำหนด'}${s.needsSSD?' เป็น SSD':''}</span></div></div></li>
+  <li><div><b>ชุดที่ถูกที่สุด ${n0(q.ref.price)} บาท</b><small>${CATS.map(c=>g(c)?esc(g(c).name):'ใช้ออนบอร์ด').join(', ')}</small></div></li>
+  <li><div><b>งบ ${n0(q.budgetMin)} ถึง ${n0(q.budgetMax)} บาท</b><small>ต่ำสุด ${n0(q.ref.price)} × 1.00 สูงสุด × ${n2(mul)} = ${n0(q.ref.price*mul)} แล้วปัดขึ้นหลักร้อย</small></div></li></ol>`}</div>`;
+}
+function verdict(c,p){const s=req.spec;
+  if(c==='CPU'||c==='GPU'){const d=s[c]-p.perfScore;return d<=0?[1,'ถึงสเปก']:[0,`ขาด ${d}`]}
+  if(c==='RAM')return ramOk(p,s)?[1,'ความจุผ่าน']:[0,`ต้องการ ${s.ramGB} GB`];
+  if(c==='Storage')return stoOk(p,s)?[1,'ผ่าน']:[0,s.needsSSD&&p.storageKind==='HDD'?'ต้องเป็น SSD':'ความจุไม่พอ'];
+  return null}
+function drawPc(){
+  const s=req.spec,c=st.cat,cur=sel[c]||null,base=score(req,sel),open=!st.hide||st.shown,sc=c==='CPU'||c==='GPU';
+  const card=p=>{const on=p?cur===p.id:!cur,m=p&&open?verdict(c,p):null,w=score(req,{...sel,[c]:p?p.id:null}),d=w.total-base.total;
+    const wi=!open||on||!base.done||!w.done?'':`ถ้าใส่ รวม ${n1(w.total)} <span class="${d<-.05?'x':d>.05?'y':''}">(${Math.abs(d)<.05?'เท่าเดิม':(d>0?'+':'−')+n1(Math.abs(d))})</span>`;
+    if(!p)return `<button class="opt" data-part="" id="p-none" aria-pressed="${on}"><span><b>ไม่ใส่การ์ดจอแยก</b><small>ส่งได้เมื่อซีพียูมีออนบอร์ด</small></span><span class="pr">0</span><span></span><span class="wi">${wi}</span></button>`;
+    return `<button class="opt" data-part="${p.id}" id="p-${p.id}" aria-pressed="${on}"><span><b>${esc(p.name)}</b><small>${esc(SUB[c](p))}${sc?` · ${esc(p.mark)}`:''}</small></span><span class="pr">${n0(p.price)}</span>
+    <span>${sc?`คะแนน ${p.perfScore} `:''}${m?`<span class="${m[0]?'y':'x'}">${m[1]}</span>`:''}</span><span class="wi">${wi}</span>
+    ${sc?`<span class="bar"><i class="${m?(m[0]?'':'no'):'n'}" style="width:${p.perfScore}%"></i>${open?`<u style="left:${s[c]}%"></u>`:''}</span>`:''}</button>`};
+  const note=sc&&open?`เส้นขาวคือคะแนนที่ต้องถึง (${s[c]})`:c==='RAM'&&open?`ต้องการอย่างน้อย ${s.ramGB} GB`:c==='Storage'&&open?`${s.storageGB?`ต้องการ ${s.storageGB} GB`:'ไม่กำหนดความจุ'}${s.needsSSD?' และเป็น SSD':''}`:['Mainboard','PSU','Case'].includes(c)?'ไม่มีผลต่อ FitScore มีผลแค่ราคา':'';
+  $('pc').innerHTML=`<div class="hd"><h2>ประกอบเครื่อง</h2><span>ใส่แล้ว ${base.filled}/${base.need}</span></div>
+  <div class="slots">${CATS.map(k=>`<button data-cat="${k}" id="c-${k}" class="${sel[k]?'':'non'}" aria-pressed="${k===c}"><b>${TH[k]}</b><span>${sel[k]?esc(byId[sel[k]].name):k==='GPU'&&base.igpu?'ใช้ออนบอร์ด':'ยังไม่ใส่'}</span></button>`).join('')}</div>
+  <div class="row"><button id="un" ${undo.length?'':'disabled'}>ย้อนกลับ</button><button id="clr">ล้างทั้งหมด</button>${open?'<button id="ans">ใส่ชุดที่ถูกที่สุด</button>':''}</div>
+  <div><h3>${TH[c]}</h3><span class="lb">${note}</span><div class="opts">${c==='GPU'?card(null):''}${DATA.parts[c].map(card).join('')}</div></div>`;
+}
+function drawSc(){
+  const r=score(req,sel),s=req.spec,k=compat(sel),q=req;
+  if(st.hide&&!st.shown){
+    $('mob').innerHTML=`<span>ใส่แล้ว ${r.filled}/${r.need}</span><span>${n0(r.price)} บาท</span>`;
+    $('sc').innerHTML=`<h2>คะแนน</h2><p>ราคารวมตอนนี้ <b>${n0(r.price)}</b> บาท</p><button class="go" id="send" ${r.done?'':'disabled'}>ส่งเครื่อง (${r.filled}/${r.need})</button><small>ส่งแล้วจะเห็นคะแนนและเฉลยทั้งหมด</small>`;return}
+  $('mob').innerHTML=`<span>รวม <b class="num">${n1(r.total)}</b></span><span class="y">Fit ${n1(r.fit)}</span><span class="bl">งบ ${n1(r.bud)}</span><span>${n0(r.price)} บาท</span>`;
+  const dg=RULE.wGpu*(1/(r.Sg||1)-1),dc=RULE.wCpu*(1/(r.Sc||1)-1),loss=100-r.raw,sum=dg+dc||1;
+  const part=(nm,v,t,S,w,l)=>`<div class="ln"><div><b>${nm}</b><span>${S>=1?'<span class="y">เต็ม</span>':r.raw>0?`<span class="x">หัก ${n1(l)}</span>`:'<span class="x">ไม่มีคะแนน</span>'}</span></div>
+  <div class="bar"><i class="${S>=1?'':'no'}" style="width:${S*100}%"></i></div><small>${t>0?`ได้ ${v} จากที่ต้องการ ${t} → S = ${v>t?'1 (เกินแล้วตัดที่ 1)':S.toFixed(3)}`:'เกมไม่ต้องการ → S = 1'} · น้ำหนัก ${w}</small></div>`;
+  const pf=(nm,ok,t)=>`<div class="ln"><div><span><b>${nm}</b> ${t}</span><span class="${ok?'y':'x'}">${ok?'ผ่าน':'ไม่ผ่าน'}</span></div></div>`;
+  const ram=byId[sel.RAM],sto=byId[sel.Storage],capB=q.budgetMax*(1+RULE.cap),mx=Math.max(capB*1.08,r.price),pc=v=>v/mx*100;
+  const why=!r.disp?'ไม่มีการ์ดจอ เครื่องไม่มีภาพ':!r.ram?'แรมไม่ผ่าน':!r.sto?'ไดรฟ์ไม่ผ่าน':'';
+  $('sc').innerHTML=`<div class="tot"><div><span class="lb">คะแนนรวมจาก 100</span><span class="num" id="total">${n1(r.total)}</span></div><small>${r.done?'ใส่ครบแล้ว':`ยังไม่ครบ (${r.filled}/${r.need})<br>เป็นคะแนนระหว่างทาง`}</small></div>
+  <div><div class="mix"><i style="width:${r.fit*RULE.fit}%;background:var(--ok)">${r.fit>15?n1(r.fit*RULE.fit):''}</i><i style="width:${r.bud*RULE.bud}%;background:var(--blue)">${r.bud>25?n1(r.bud*RULE.bud):''}</i></div>
+  <div class="f" style="margin-top:8px"><span class="y">Fit ${n2(r.fit)} × 0.625</span> + <span class="bl">งบ ${n2(r.bud)} × 0.375</span> = <b>${n2(r.total)}</b></div></div>
+  <div class="box"><div class="hd"><h3>FitScore <small>เครื่องแรงพอไหม</small></h3><span class="num y">${n1(r.fit)}</span></div>
+  ${part('การ์ดจอ'+(r.igpu?' (ออนบอร์ด)':''),r.gpuV,s.GPU,r.Sg,'0.85',loss*dg/sum)}${part('ซีพียู',r.cpuV,s.CPU,r.Sc,'0.15',loss*dc/sum)}
+  ${pf('แรม',r.ram,ram?`มี ${ram.sizeGB} ต้องการ ${s.ramGB} GB`:'ยังไม่ใส่')}${pf('ไดรฟ์',r.sto,sto?`${cap(sto.sizeGB)} ${sto.storageKind==='HDD'?'HDD':'SSD'}${s.needsSSD?' (ต้องเป็น SSD)':''}`:'ยังไม่ใส่')}
+  <div class="f">${r.raw>0?`100 ÷ (0.85 ÷ ${r.Sg.toFixed(3)} + 0.15 ÷ ${r.Sc.toFixed(3)}) = <b>${n2(r.raw)}</b>`:'การ์ดจอหรือซีพียูได้ S = 0 → <b>0</b>'}${why?`<br><span class="x">${why} → FitScore เหลือ 0</span>`:''}</div></div>
+  <div class="box"><div class="hd"><h3>BudgetScore <small>อยู่ในงบไหม</small></h3><span class="num bl">${n1(r.bud)}</span></div>
+  <div class="ln"><div><span>ราคาเครื่อง <b>${n0(r.price)}</b></span><span class="${r.over?'x':'y'}">${r.over?`เกิน ${n0(r.price-q.budgetMax)} (${n2(r.over*100)}%)`:`เหลือ ${n0(q.budgetMax-r.price)}`}</span></div>
+  <div class="bar" style="height:16px"><i style="width:${pc(r.price)}%;background:var(${r.over?'--bad':'--blue'})"></i><u style="left:${pc(q.budgetMax)}%"></u><u style="left:${pc(capB)}%;background:#ffb1a6"></u></div>
+  <small>เส้นแรก งบสูงสุด ${n0(q.budgetMax)} · เส้นที่สอง เพดาน +10% ${n0(capB)}</small></div>
+  <div class="f">${r.over?`${r.within?`100 × (1 − ${n2(r.over*100)} ÷ 10)`:'เกินเพดาน'} = <b>${n2(r.bud)}</b>${r.within?'':'<br><span class="x">ตามกติกาต้องส่งไม่ได้ แต่ในเกมยังไม่ห้าม</span>'}`:'ไม่เกินงบสูงสุด → <b>100</b> (ถูกกว่านี้ไม่ได้เพิ่ม)'}</div></div>
+  <div class="box"><h3>เงินไปอยู่ที่ไหน</h3>${CATS.filter(c=>sel[c]).sort((a,b)=>byId[sel[b]].price-byId[sel[a]].price).map(c=>{const v=byId[sel[c]].price;return `<div class="ln"><div><span>${TH[c]}</span><span>${n0(v)}</span></div><div class="bar" style="height:6px;margin:0"><i class="n" style="width:${v/r.price*100}%"></i></div></div>`}).join('')}<small>${r.filled?`เครื่องกินไฟรวม ${k.watt} W`:'ยังไม่ได้ใส่ชิ้นส่วน'}</small></div>
+  ${k.list.length?`<div class="warn"><b>ชิ้นส่วนเข้ากันไม่ได้</b> ไม่หักคะแนน เพราะเกมยังไม่ตรวจ<ul>${k.list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}`;
+}
+function draw(){const id=document.activeElement?.id;
+  $('hide').setAttribute('aria-pressed',st.hide);$('demo').innerHTML=demos.map((d,i)=>`<button data-demo="${i}" id="dm${i}" aria-pressed="${st.demo===i}">${d[0]}</button>`).join('');
+  drawCus();drawPc();drawSc();save();if(id&&$(id))$(id).focus({preventScroll:true})}
+function forced(){newReq(DATA.sw.find(x=>x.id===st.sw),st.tier);st.demo=-1;draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.demo!=null)return runDemo(+d.demo);
+  if(d.cat){st.cat=d.cat;return draw()}
+  if(b.id==='send'){st.shown=true;return draw()}
+  if(d.diff){const q=req;st.diff=d.diff;st.hide?newReq():newReq(q.sw,q.tier)}
+  else if(d.part!=null){push();sel={...sel,[st.cat]:!d.part||sel[st.cat]===d.part?null:d.part}}
+  else if(d.spec){const[i,t]=d.spec.split('|');st.sw=DATA.sw[i].id;st.tier=t;st.hide=false;newReq(DATA.sw[i],t);scrollTo(0,0)}
+  else if(b.id==='new'){st.sw='';st.tier='';newReq()}
+  else if(b.id==='un')sel=JSON.parse(undo.pop());
+  else if(b.id==='clr'){push();sel={}}
+  else if(b.id==='ans'){push();sel={...req.ref.sel}}
+  else if(b.id==='hide'){st.hide=!st.hide;st.shown=false;if(st.hide){st.sw='';st.tier='';newReq();push();sel={}}}
+  else return;
+  st.demo=-1;draw()});
+document.addEventListener('change',e=>{if(e.target.id==='fsw')st.sw=e.target.value;else if(e.target.id==='fti')st.tier=e.target.value;else return;forced()});
+const cells=(a,h)=>'<tr>'+a.map((x,i)=>`<td data-l="${h[i]}">${x}</td>`).join('')+'</tr>';
+$('chg').innerHTML=[
+['คะแนนชิ้นส่วน','ตั้งเอง','ผลวัดของ PassMark เทียบกับตัวสูงสุดในร้าน','กรรมการถามที่มาได้ ต้องมีแหล่งตอบ'],
+['โปรแกรมในโจทย์','22 โปรแกรม สเปกตั้งเอง','6 เกมที่ผู้พัฒนาระบุรุ่น CPU และ GPU ครบ','โปรแกรมที่เหลือไม่มีสเปกทางการที่ระบุรุ่นครบ'],
+['สเปกที่ลูกค้าต้องการ','สุ่มค่าระหว่าง min กับ rec','Minimum หรือ Recommended ตรงๆ','ค่ากลางๆ ไม่มีผู้พัฒนาคนไหนประกาศ'],
+['ความยาก','ยิ่งยากสเปกยิ่งสูง','ยิ่งยากลูกค้าบอกน้อยลง และงบแคบลง','ยากที่การหาคำตอบ ไม่ใช่ที่ตัวเลข'],
+['ชิ้นส่วนใช้ได้เมื่อ','คะแนนห่างจากเป้าไม่เกิน ±20%','คะแนนถึงเป้าหรือมากกว่า','สเปกเกมคือค่าที่ต้องถึง แรงกว่าก็เล่นได้'],
+['แรมและไดรฟ์','เป็นคะแนน 0-100','ผ่านหรือไม่ผ่าน ดูความจุและ SSD','เกมระบุเป็น GB อยู่แล้ว ไม่ต้องแปลง'],
+['การ์ดจอออนบอร์ด','ไม่มีคะแนน และต้องใส่การ์ดจอเสมอ','มีคะแนนจริง ส่งเครื่องโดยไม่ใส่การ์ดจอได้','VALORANT ใช้ออนบอร์ดก็ถึงสเปก'],
+['งบลูกค้า','0.95 ถึง 1.30 / 1.20 / 1.10 เท่า','1.00 ถึง 1.30 / 1.20 / 1.10 เท่าของชุดถูกที่สุด','งบต้องพอซื้อชุดที่ตอบได้เสมอ'],
+['คะแนนรวม','Fit 50 + งบ 30 + สมดุล 20','Fit 62.5 + งบ 37.5','ตัดคะแนนสมดุลเพราะไม่มีแหล่ง และ Fit หักคอขวดอยู่แล้ว ส่วนที่เหลือคงสัดส่วน 50 : 30']
+].map(r=>cells(r.map((x,i)=>i?x:`<b>${x}</b>`),['เรื่อง','เดิม','ตอนนี้','ทำไม'])).join('');
+$('specs').innerHTML=DATA.sw.flatMap((w,i)=>['Minimum','Recommended'].map(t=>{const s=t==='Minimum'?w.minSpec:w.recommendedSpec;
+ return cells([`<b>${esc(w.name)}</b><br><small>${esc(w.real)}</small>`,t,s.CPU,s.GPU,s.ramGB+' GB',(s.storageGB?s.storageGB+' GB':'ไม่กำหนด')+(s.needsSSD?' SSD':''),`<small>${s.from.split(" / ").map(x=>esc(x.replace(/ ([0-9,]+)$/,(_,m)=>` (${m})`))).join("<br>")}</small>`,n0(refBuild(s).price),`<button data-spec="${i}|${t}">ลองโจทย์นี้</button>`],['เกม','ระดับ','CPU','GPU','แรม','ไดรฟ์','แปลงจากรุ่น','ชุดถูกที่สุด',''])})).join('');
+let old=null;try{old=JSON.parse(localStorage.getItem('scorelab'))}catch{}
+const os=old&&DATA.sw.find(x=>x.id===old.sw);
+if(os&&RULE.range[old.diff]&&/^(Minimum|Recommended)$/.test(old.tier)){st.diff=old.diff;req=makeRequest(os,old.tier,old.diff);req.say=old.say||talk(req);for(const c of CATS)if(old.sel?.[c]&&catOf[old.sel[c]]===c)sel[c]=old.sel[c];draw()}
+else{runDemo(1);undo=[];draw()}
+}</script></body></html>
