@@ -17,7 +17,7 @@ export type Difficulty = Enums.Difficulty
 	field ร่วมที่ชิ้นส่วนทุกหมวดต้องมี
 	- price   : ราคา (บาท) ใช้คิด BudgetScore
 	- watt    : กำลังไฟที่ "กิน" (วัตต์) — PSU ให้ใส่ 0 แล้วไปดู wattOutput แทน
-	- perfScore : คะแนนประสิทธิภาพ 0-100 ใช้คิด FitScore/BalanceScore
+	- perfScore : คะแนนประสิทธิภาพ 0-100 จากผลวัดจริง (ดู docs/CRITERIA.md) CPU กับ GPU ใช้คิด FitScore
 	- tier    : ระดับสินค้า 1-5 (1 = เริ่มต้น, 5 = เรือธง) ใช้จัดกลุ่มในร้าน
 ]]
 export type PartBase = {
@@ -44,6 +44,7 @@ export type CPU = {
 	threads: number,
 	boostClockGHz: number,
 	hasIGPU: boolean, -- ถ้า true ใช้งานได้โดยไม่ต้องมีการ์ดจอแยก
+	igpuScore: number, -- คะแนนการ์ดจอในตัว สเกลเดียวกับ GPU.perfScore (ไม่มี = 0)
 }
 
 export type Mainboard = {
@@ -149,23 +150,35 @@ export type Build = {
 }
 
 --[[
-	ความต้องการสเปกของซอฟต์แวร์ เขียนในหน่วยเดียวกับ perfScore ของชิ้นส่วน (0-100)
-	เทียบตรง ๆ ได้เลย เช่น build.CPU.perfScore >= req.minSpec.CPU
-	GPU = 0 หมายถึงการ์ดจอออนบอร์ด (hasIGPU) เพียงพอ ไม่ต้องมีการ์ดจอแยก
+	ความต้องการสเปกของซอฟต์แวร์ เก็บหน่วยเดียวกับที่ผู้พัฒนาประกาศให้มากที่สุด
+	- CPU / GPU : คะแนน 0-100 ของรุ่นที่ผู้พัฒนาระบุ เทียบกับ perfScore ได้ตรงๆ
+	              (GPU เทียบกับ igpuScore แทนเมื่อไม่ใส่การ์ดจอแยก)
+	- ramGB / storageGB / needsSSD : เงื่อนไขผ่าน / ไม่ผ่าน ไม่แปลงเป็นคะแนน
+	วิธีเทียบทั้งหมดอยู่ใน SpecRules.luau
 ]]
 export type SpecProfile = {
 	CPU: number,
 	GPU: number,
-	RAM: number,
-	Storage: number,
+	ramGB: number,
+	storageGB: number, -- 0 = ผู้พัฒนาไม่ได้ระบุ
+	needsSSD: boolean,
 }
+
+-- น้ำหนักของ CPU กับ GPU ตอนคิด FitScore รวมกันได้ 1.0
+export type FitWeights = {
+	CPU: number,
+	GPU: number,
+}
+
+-- ระดับที่ลูกค้าต้องการ ตรงกับสองระดับที่ผู้พัฒนาประกาศ
+export type SpecTier = "Minimum" | "Recommended"
 
 export type SoftwareRequirement = {
 	id: string,
 	name: string,
 	useCase: UseCase,
-	minSpec: SpecProfile,          -- ต่ำกว่านี้คือรันไม่ไหว
-	recommendedSpec: SpecProfile,  -- ระดับที่ลูกค้าพอใจเต็มคะแนน
+	minSpec: SpecProfile,          -- Minimum ที่ผู้พัฒนาประกาศ
+	recommendedSpec: SpecProfile,  -- Recommended ที่ผู้พัฒนาประกาศ
 }
 
 -- โจทย์ลูกค้า 1 ราย (server เท่านั้นที่เห็นครบ)
@@ -175,8 +188,9 @@ export type CustomerRequest = {
 	useCase: UseCase,
 	softwareId: string,      -- อ้างอิงกลับไป SoftwareRequirements
 	softwareName: string,
+	tier: SpecTier,          -- targetSpec มาจาก minSpec หรือ recommendedSpec
 	targetSpec: SpecProfile, -- เฉลย client ห้ามเห็น
-	weights: SpecProfile,    -- น้ำหนักตาม useCase ใช้ตอนคิด FitScore
+	weights: FitWeights,     -- น้ำหนักตาม useCase ใช้ตอนคิด FitScore
 	budgetMin: number,
 	budgetMax: number,
 }

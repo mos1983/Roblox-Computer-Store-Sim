@@ -10,14 +10,14 @@
 	(Studio cache โมดูลไว้ ถ้าแก้โค้ดแล้วอยากรันใหม่ ให้กด Stop/Play หรือ reconnect Rojo ก่อน)
 
 	สิ่งที่เทส:
-	1. สุ่มโจทย์ระดับละ 3 ราย รวม 9 ราย แล้ว debugPrint + ข้อความ dialogue
+	1. สุ่มโจทย์ระดับละ 10 ราย รวม 30 ราย แล้ว debugPrint + ข้อความ dialogue
 	2. ตรวจความถูกต้องของโจทย์ แล้ว warn เมื่อเจอปัญหา
 	3. รันซ้ำด้วย seed เดิม เทียบว่าผลลัพธ์เหมือนกันเป๊ะ (deterministic)
-	4. ตรวจ coverage ของหมวดใน SpecProfile (CPU/GPU/RAM/Storage) ช่วง target 10-90
+	4. ทุกเกมทุกระดับ: มีชุดที่ตอบได้ ชุดนั้นได้คะแนนเต็ม และงบซื้อไหวทุกระดับความยาก
 	5. ตรวจว่า id ไม่ซ้ำกันทั้ง 7 หมวด
 	6. ตรวจว่า perfScore ของทุกชิ้นอยู่ในช่วงของ tier ตัวเอง
 	7. ตรวจว่าทุก socket ประกอบ CPU + Mainboard + RAM + Case ได้จริงอย่างน้อย 1 ชุด
-	8. สุ่มโจทย์ 30 ราย แล้วรายงาน % ที่หาชิ้นส่วนได้ครบ + หมวดที่เป็นคอขวด
+	8. สูตรคะแนนและกติกาการ์ดจอออนบอร์ด เทียบกับตัวอย่างที่คำนวณไว้ใน docs/CRITERIA.md
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,20 +31,14 @@ local RequestGenerator = require(script.Parent.RequestGenerator)
 local RequestDialogue = require(script.Parent.RequestDialogue)
 local Components = require(Shared.Data.Components)
 local CatalogInspector = require(Shared.Data.CatalogInspector)
+local RequestConfig = require(Shared.Config.RequestConfig)
+local BuildRules = require(Shared.BuildRules)
+local ScoringService = require(script.Parent.ScoringService)
 
 local DEFAULT_SEED = 20260901
-local REQUESTS_PER_DIFFICULTY = 3
+local REQUESTS_PER_DIFFICULTY = 10
 local WEIGHT_TOLERANCE = 0.001 -- น้ำหนักรวมกันคลาดเคลื่อนได้เท่านี้ (float ปัดเศษ)
-local SPEC_KEYS: { string } = table.freeze({ "CPU", "GPU", "RAM", "Storage" })
-
--- ช่วง target ที่ใช้ตรวจ coverage ของแคตตาล็อก (เทส 4)
-local COVERAGE_FROM = 10
-local COVERAGE_TO = 90
-local COVERAGE_STEP = 5
-
--- เทส 8: สุ่มโจทย์ระดับละกี่ราย และเกณฑ์ % ที่ยอมรับได้
-local REQUESTS_PER_DIFFICULTY_SOLVABILITY = 10
-local SOLVABLE_TARGET_PERCENT = 90
+local SCORE_KEYS: { string } = table.freeze({ "CPU", "GPU" }) -- ช่องของ targetSpec ที่เป็นคะแนน 0-100
 
 -- ทำ index ของซอฟต์แวร์ไว้ล่วงหน้า จะได้เทียบ targetSpec กับ min/recommended ได้เร็ว
 local softwareById: { [string]: Types.SoftwareRequirement } = {}
@@ -57,7 +51,7 @@ local DevTest = {}
 -- นับปัญหาของการรันรอบปัจจุบัน รีเซ็ตทุกครั้งที่เรียก run()
 local issueCount = 0
 
--- warn ปัญหาที่ไม่ได้ผูกกับโจทย์ใบไหน (ใช้กับเทสแคตตาล็อก ข้อ 4-8)
+-- warn ปัญหาที่ไม่ได้ผูกกับโจทย์ใบไหน (ใช้กับเทสข้อ 4-8)
 local function fail(message: string)
 	issueCount += 1
 	warn(string.format("[DevTest] %s", message))
@@ -68,7 +62,7 @@ local function report(request: Types.CustomerRequest, message: string)
 	warn(string.format("[DevTest] %s (%s/%s) — %s", request.id, request.difficulty, request.useCase, message))
 end
 
--- SpecProfile มี key คงที่ 4 ตัว แต่ strict mode ไม่ยอมให้ index ด้วยตัวแปร เลยต้อง cast
+-- SpecProfile มี key คงที่ แต่ strict mode ไม่ยอมให้ index ด้วยตัวแปร เลยต้อง cast
 local function specValue(spec: Types.SpecProfile, key: string): number
 	return (spec :: any)[key]
 end
@@ -92,9 +86,9 @@ local function escapePattern(text: string): string
 	return escaped
 end
 
--- 2.1 targetSpec ต้องอยู่ในช่วง 0-100 ตามที่ Enums กำหนด
+-- 2.1 คะแนนใน targetSpec ต้องอยู่ในช่วง 0-100 ตามที่ Enums กำหนด
 local function checkSpecRange(request: Types.CustomerRequest)
-	for _, key in SPEC_KEYS do
+	for _, key in SCORE_KEYS do
 		local value = specValue(request.targetSpec, key)
 		if value < Enums.MIN_PERF_SCORE or value > Enums.MAX_PERF_SCORE then
 			report(request, string.format("targetSpec.%s = %.2f หลุดช่วง %d-%d",
@@ -103,8 +97,8 @@ local function checkSpecRange(request: Types.CustomerRequest)
 	end
 end
 
--- 2.2 targetSpec ต้องอยู่ระหว่าง minSpec กับ recommendedSpec ของซอฟต์แวร์ที่อ้างถึง
-local function checkSpecBounds(request: Types.CustomerRequest)
+-- 2.2 targetSpec ต้องเป็นสเปกทางการของเกมและระดับที่อ้างถึงทั้งชุด
+local function checkSpecSource(request: Types.CustomerRequest)
 	local software = softwareById[request.softwareId]
 	if software == nil then
 		report(request, string.format('ไม่พบ softwareId "%s" ใน SoftwareRequirements', request.softwareId))
@@ -115,21 +109,18 @@ local function checkSpecBounds(request: Types.CustomerRequest)
 		report(request, string.format('softwareName "%s" ไม่ตรงกับแคตตาล็อก ("%s")', request.softwareName, software.name))
 	end
 
-	for _, key in SPEC_KEYS do
-		local value = specValue(request.targetSpec, key)
-		local minValue = specValue(software.minSpec, key)
-		local maxValue = specValue(software.recommendedSpec, key)
-
-		if value < minValue then
-			report(request, string.format("targetSpec.%s = %.2f ต่ำกว่า minSpec (%.2f)", key, value, minValue))
-		elseif value > maxValue then
-			report(request, string.format("targetSpec.%s = %.2f สูงกว่า recommendedSpec (%.2f)", key, value, maxValue))
-		end
+	local expected = if request.tier == "Minimum" then software.minSpec else software.recommendedSpec
+	if request.targetSpec ~= expected then
+		report(request, string.format("targetSpec ไม่ใช่สเปกระดับ %s ของเกม", request.tier))
 	end
 end
 
 -- 2.3 ช่วงงบต้องกว้างจริง ไม่งั้นผู้เล่นไม่มีทางเลือก
 local function checkBudget(request: Types.CustomerRequest)
+	local build = CatalogInspector.findReferenceBuild(request.targetSpec)
+	if build ~= nil and request.budgetMin < build.totalPrice then
+		report(request, string.format("budgetMin (%d) ต่ำกว่าชุดที่ถูกที่สุด (%d)", request.budgetMin, build.totalPrice))
+	end
 	if request.budgetMin >= request.budgetMax then
 		report(request, string.format("budgetMin (%.2f) ต้องน้อยกว่า budgetMax (%.2f)", request.budgetMin, request.budgetMax))
 	end
@@ -137,10 +128,7 @@ end
 
 -- 2.4 น้ำหนักที่ใช้คิด FitScore ต้องรวมกันได้ 1.0
 local function checkWeights(request: Types.CustomerRequest)
-	local total = 0
-	for _, key in SPEC_KEYS do
-		total += specValue(request.weights, key)
-	end
+	local total = request.weights.CPU + request.weights.GPU
 
 	if math.abs(total - 1) > WEIGHT_TOLERANCE then
 		report(request, string.format("น้ำหนักรวม = %.4f ควรเป็น 1.0 (คลาดเคลื่อนได้ %.3f)", total, WEIGHT_TOLERANCE))
@@ -156,7 +144,8 @@ end
 	ตัดข้อความที่เปิดเผยได้ออกก่อนแล้วค่อยไล่หาเลขที่เหลือ:
 	- ช่วงงบ                      : ทุกระดับ
 	- ชื่อชิ้นส่วน + ความจุ        : ระดับ Easy (ชื่อรุ่นมีเลขปน เช่น "G7400" ไม่ใช่การรั่ว)
-	- ชื่อซอฟต์แวร์               : ระดับ Normal (เช่น "ManualCAD 2025")
+	- ชื่อเกม                     : ระดับ Normal (เช่น "Steampunk 1877")
+	ระดับ Hard ตรวจเพิ่มว่าไม่มีชื่อเกมหลุดมา
 ]]
 local function checkDialogueLeak(request: Types.CustomerRequest, dialogue: string)
 	local haystack = string.gsub(dialogue, escapePattern(formatMoney(request.budgetMin)), " ")
@@ -175,12 +164,16 @@ local function checkDialogueLeak(request: Types.CustomerRequest, dialogue: strin
 		end
 		-- ความจุที่ลูกค้าพูด เช่น "16GB" "2TB" ตัดออกด้วย ไม่งั้นจะถูกนับเป็นเลขที่รั่ว
 		haystack = string.gsub(haystack, "%d+%s*[GT]B", " ")
+	elseif request.difficulty == "Hard" then
+		if string.find(dialogue, request.softwareName, 1, true) ~= nil then
+			report(request, "ระดับ Hard บอกชื่อเกม (ยังไม่มีคำใบ้ใน RequestDialogue.SoftwareClues?)")
+		end
 	elseif request.difficulty == "Normal" then
 		haystack = string.gsub(haystack, escapePattern(request.softwareName), " ")
 	end
 
 	local targetTokens: { [string]: string } = {}
-	for _, key in SPEC_KEYS do
+	for _, key in SCORE_KEYS do
 		targetTokens[tostring(math.floor(specValue(request.targetSpec, key) + 0.5))] = key
 	end
 
@@ -194,7 +187,7 @@ end
 
 local function validate(request: Types.CustomerRequest, dialogue: string)
 	checkSpecRange(request)
-	checkSpecBounds(request)
+	checkSpecSource(request)
 	checkBudget(request)
 	checkWeights(request)
 	checkDialogueLeak(request, dialogue)
@@ -202,13 +195,15 @@ end
 
 -- ย่อโจทย์ + ข้อความ ให้เป็นบรรทัดเดียว ไว้เทียบผลสองรอบแบบตรงตัว
 local function fingerprint(request: Types.CustomerRequest, dialogue: string): string
-	return string.format("%s|%s|%s|%s|%.4f/%.4f/%.4f/%.4f|%.4f/%.4f/%.4f/%.4f|%.4f-%.4f|%s",
+	return string.format("%s|%s|%s|%s|%s|%.4f/%.4f/%d/%d/%s|%.4f/%.4f|%.4f-%.4f|%s",
 		request.id,
 		request.difficulty,
 		request.useCase,
 		request.softwareId,
-		request.targetSpec.CPU, request.targetSpec.GPU, request.targetSpec.RAM, request.targetSpec.Storage,
-		request.weights.CPU, request.weights.GPU, request.weights.RAM, request.weights.Storage,
+		request.tier,
+		request.targetSpec.CPU, request.targetSpec.GPU, request.targetSpec.ramGB, request.targetSpec.storageGB,
+		tostring(request.targetSpec.needsSSD),
+		request.weights.CPU, request.weights.GPU,
 		request.budgetMin, request.budgetMax,
 		dialogue)
 end
@@ -242,27 +237,75 @@ local function runSuite(seed: number, verbose: boolean): { string }
 	return fingerprints
 end
 
+-- id ของทุกชิ้นในชุดอ้างอิง รูปแบบเดียวกับที่ client ส่งมาตอน Submit
+local function selectionOf(build: CatalogInspector.ReferenceBuild): BuildRules.BuildSelection
+	local selection: BuildRules.BuildSelection = {
+		CPU = build.CPU.id,
+		Mainboard = build.Mainboard.id,
+		RAM = build.RAM.id,
+		Storage = build.Storage.id,
+		PSU = build.PSU.id,
+		Case = build.Case.id,
+	}
+	if build.GPU ~= nil then
+		selection.GPU = build.GPU.id
+	end
+	return selection
+end
+
+-- โจทย์จำลองของเกมกับระดับที่กำหนด (ไม่สุ่ม) ใช้ป้อน ScoringService
+local function fixedRequest(
+	software: Types.SoftwareRequirement,
+	tier: Types.SpecTier,
+	budgetMax: number
+): Types.CustomerRequest
+	return {
+		id = "req_test",
+		difficulty = "Easy",
+		useCase = software.useCase,
+		softwareId = software.id,
+		softwareName = software.name,
+		tier = tier,
+		targetSpec = if tier == "Minimum" then software.minSpec else software.recommendedSpec,
+		weights = RequestConfig.UseCaseWeights[software.useCase],
+		budgetMin = budgetMax,
+		budgetMax = budgetMax,
+	}
+end
+
 --[[
-	เทส 4 — ทุกหมวดที่อยู่ใน SpecProfile ต้องมีของขายครอบคลุมช่วง target 10-90 (ทีละ 5)
-	ถ้ามีช่วงว่าง แปลว่าโจทย์ที่สุ่มมาตกใส่ช่วงนั้นจะหาชิ้นส่วนมาตอบไม่ได้เลย
+	เทส 4 — ไล่ครบทุกเกม × ทุกระดับ (ไม่สุ่ม จึงครอบคลุมโจทย์ทุกแบบที่เกิดได้)
+	ต้องมีชุดในร้านที่ตอบได้ ส่งผ่าน BuildRules และได้คะแนนเต็ม 100
 ]]
-local function testSpecCoverage()
-	print("[DevTest] --- 4. coverage ของหมวดใน SpecProfile ---")
+local function testEverySpec()
+	print("[DevTest] --- 4. ทุกเกมทุกระดับมีชุดที่ตอบได้และได้คะแนนเต็ม ---")
 
-	local tolerancePercent = math.floor(CatalogInspector.DEFAULT_TOLERANCE * 100 + 0.5)
-	for _, category in CatalogInspector.SPEC_CATEGORIES do
-		local gaps = CatalogInspector.findCoverageGaps(category, COVERAGE_FROM, COVERAGE_TO, COVERAGE_STEP)
-
-		if #gaps == 0 then
-			print(string.format("[DevTest]   ✔ %s ครอบคลุมครบ target %d-%d",
-				category, COVERAGE_FROM, COVERAGE_TO))
-		else
-			local labels: { string } = {}
-			for _, target in gaps do
-				table.insert(labels, tostring(target))
+	for _, software in SoftwareRequirements do
+		if RequestConfig.UseCaseWeights[software.useCase] == nil then
+			fail(string.format("%s: useCase %s ไม่มีน้ำหนักใน RequestConfig", software.id, software.useCase))
+			continue
+		end
+		for _, tier in RequestConfig.SpecTiers do
+			local spec = if tier == "Minimum" then software.minSpec else software.recommendedSpec
+			local build = CatalogInspector.findReferenceBuild(spec)
+			if build == nil then
+				fail(string.format("%s (%s) ไม่มีชุดในร้านที่ตอบได้", software.id, tier))
+				continue
 			end
-			fail(string.format("%s ไม่มีชิ้นส่วนรองรับ target: %s (เกณฑ์ ±%d%%)",
-				category, table.concat(labels, ", "), tolerancePercent))
+
+			local selection, reason = BuildRules.validate(selectionOf(build))
+			if selection == nil then
+				fail(string.format("%s (%s) ชุดอ้างอิงส่งไม่ได้: %s", software.id, tier, tostring(reason)))
+				continue
+			end
+			local score = ScoringService.evaluate(fixedRequest(software, tier, build.totalPrice), selection)
+			if score == nil or math.abs(score.total - 100) > 0.001 or score.totalPrice ~= build.totalPrice then
+				fail(string.format("%s (%s) ชุดอ้างอิงได้คะแนน %s ควรเป็น 100",
+					software.id, tier, if score ~= nil then string.format("%.2f", score.total) else "nil"))
+				continue
+			end
+			print(string.format("[DevTest]   ✔ %s (%s) %d บาท: %s + %s + %s + %s", software.name, tier, build.totalPrice,
+				build.CPU.name, if build.GPU ~= nil then build.GPU.name else "ออนบอร์ด", build.RAM.name, build.Storage.name))
 		end
 	end
 end
@@ -405,72 +448,77 @@ local function testBuildablePerSocket()
 	end
 end
 
---[[
-	เทส 8 — สุ่มโจทย์ระดับละ REQUESTS_PER_DIFFICULTY_SOLVABILITY ราย
-	แล้วถาม CatalogInspector ว่าแต่ละใบมีชิ้นส่วนรองรับครบทั้ง 4 หมวดไหม
-	รายงานเป็น % และถ้าต่ำกว่าเกณฑ์ ให้บอกด้วยว่าหมวดไหนเป็นคอขวด
-]]
-local function testRequestSolvability(seed: number)
-	local perDifficulty = REQUESTS_PER_DIFFICULTY_SOLVABILITY
-	local expected = perDifficulty * #Enums.DifficultyList
-	print(string.format("[DevTest] --- 8. โจทย์ที่แก้ได้ครบทุกหมวด (%d ราย/ระดับ รวม %d ราย) ---",
-		perDifficulty, expected))
+local function expectNear(label: string, actual: number, expected: number, margin: number)
+	if math.abs(actual - expected) <= margin then
+		print(string.format("[DevTest]   ✔ %s = %.2f", label, actual))
+	else
+		fail(string.format("%s = %.4f ควรเป็น %.2f (±%.2f)", label, actual, expected, margin))
+	end
+end
 
-	local rng = Random.new(seed)
-	local total = 0
-	local solvable = 0
-	local missCount: { [string]: number } = {}
-	local missExample: { [string]: string } = {}
+local function expectTrue(label: string, condition: boolean)
+	if condition then
+		print(string.format("[DevTest]   ✔ %s", label))
+	else
+		fail(string.format("%s: ไม่เป็นจริง", label))
+	end
+end
 
-	for _, difficulty in Enums.DifficultyList do
-		for _ = 1, perDifficulty do
-			local request = RequestGenerator.generate(difficulty, rng)
-			local coverage = CatalogInspector.checkSpec(request.targetSpec)
-			total += 1
+-- เทส 8 — สูตรคะแนนและกติกาการ์ดจอออนบอร์ด เทียบกับค่าที่คำนวณด้วยมือ
+local function testScoring()
+	print("[DevTest] --- 8. สูตรคะแนน + การ์ดจอออนบอร์ด ---")
 
-			if coverage.ok then
-				solvable += 1
-			else
-				for _, category in coverage.missing do
-					missCount[category] = (missCount[category] or 0) + 1
-					-- เก็บตัวอย่างใบแรกของแต่ละหมวดไว้ จะได้เห็นว่าตันเพราะเลขอะไร
-					if missExample[category] == nil then
-						missExample[category] = string.format('%s (%s / "%s") ขอ %s = %d',
-							request.id, request.difficulty, request.softwareName,
-							category, specValue(request.targetSpec, category))
-					end
-				end
-			end
+	for _, cpu in Components.CPU do
+		if cpu.hasIGPU ~= (cpu.igpuScore > 0) then
+			fail(string.format("%s hasIGPU กับ igpuScore ไม่ตรงกัน", cpu.id))
 		end
 	end
 
-	local percent = if total > 0 then solvable / total * 100 else 0
-	print(string.format("[DevTest]   แก้ได้ครบ %d/%d ราย = %.1f%%", solvable, total, percent))
-
-	if percent >= SOLVABLE_TARGET_PERCENT then
-		print(string.format("[DevTest]   ✔ ผ่านเกณฑ์ %d%%", SOLVABLE_TARGET_PERCENT))
-		return
+	local bark = softwareById["sw_bark_extinction"]
+	local function fitOf(cpuId: string, gpuId: string?, ramId: string, storageId: string): number
+		return ScoringService.fitScore(
+			bark.recommendedSpec,
+			RequestConfig.UseCaseWeights.gaming,
+			Components.getById(cpuId) :: Types.CPU,
+			if gpuId ~= nil then Components.getById(gpuId) :: Types.GPU else nil,
+			Components.getById(ramId) :: Types.RAM,
+			Components.getById(storageId) :: Types.Storage
+		)
 	end
+	local ram32, sata = "ram_ddr4_32gb_3600", "sto_sata_480gb"
 
-	fail(string.format("โจทย์ที่แก้ได้ครบมีแค่ %.1f%% ต่ำกว่าเกณฑ์ %d%% — หมวดที่เป็นคอขวด:",
-		percent, SOLVABLE_TARGET_PERCENT))
+	-- BARK Recommended ต้องการ CPU 22 / GPU 64 / RAM 32GB / SSD 180GB
+	expectNear("Fit: 12400F + RX 7700 XT", fitOf("cpu_i5_12400f", "gpu_rx_7700xt", ram32, sata), 100, 0.01)
+	expectNear("Fit: 12100F + RX 6600", fitOf("cpu_i3_12100f", "gpu_rx_6600", ram32, sata), 71.76, 0.01)
+	expectNear("Fit: 9950X ออนบอร์ด", fitOf("cpu_r9_9950x", nil, "ram_ddr5_32gb_6000", sata), 9.07, 0.01)
+	expectNear("Fit: 12400F ไม่มีการ์ดจอเลย", fitOf("cpu_i5_12400f", nil, ram32, sata), 0, 0)
+	expectNear("Fit: แรม 16GB ไม่ถึง", fitOf("cpu_i5_12400f", "gpu_rx_7700xt", "ram_ddr4_16gb_3200", sata), 0, 0)
+	expectNear("Fit: HDD แต่ต้องเป็น SSD", fitOf("cpu_i5_12400f", "gpu_rx_7700xt", ram32, "sto_hdd_2tb"), 0, 0)
 
-	-- เรียงหมวดที่ตันบ่อยสุดขึ้นก่อน ถ้าเท่ากันใช้ชื่อหมวดตัดสิน ผลจะได้เหมือนเดิมทุกรอบ
-	local ranked: { string } = {}
-	for category in missCount do
-		table.insert(ranked, category)
-	end
-	table.sort(ranked, function(a: string, b: string): boolean
-		if missCount[a] == missCount[b] then
-			return a < b
-		end
-		return missCount[a] > missCount[b]
-	end)
+	expectNear("Budget: พอดีงบ", ScoringService.budgetScore(10000, 10000), 100, 0)
+	expectNear("Budget: เกิน 5%", ScoringService.budgetScore(10500, 10000), 50, 0.01)
+	expectNear("Budget: เกินเพดาน", ScoringService.budgetScore(11500, 10000), 0, 0)
 
-	for _, category in ranked do
-		warn(string.format("[DevTest]     %s ตัน %d/%d ราย (%.1f%%) เช่น %s",
-			category, missCount[category], total, missCount[category] / total * 100, missExample[category]))
-	end
+	local base: BuildRules.BuildSelection = {
+		CPU = "cpu_celeron_g6900",
+		Mainboard = "mb_h610m_ddr4",
+		RAM = "ram_ddr4_8gb_3200",
+		Storage = sata,
+		PSU = "psu_450w_std",
+		Case = Components.Case[1].id,
+	}
+	expectTrue("ออนบอร์ดส่งได้โดยไม่ใส่การ์ดจอ (6/6)",
+		BuildRules.isComplete(base) and BuildRules.requiredCount(base) == 6 and BuildRules.validate(base) ~= nil)
+	local noDisplay = table.clone(base)
+	noDisplay.CPU = "cpu_i3_12100f"
+	expectTrue("ซีพียูรหัส F ไม่ใส่การ์ดจอ = ส่งไม่ได้ (6/7)",
+		not BuildRules.isComplete(noDisplay) and BuildRules.requiredCount(noDisplay) == 7 and BuildRules.validate(noDisplay) == nil)
+	local withGpu = table.clone(base)
+	withGpu.GPU = "gpu_gtx_1650"
+	expectTrue("ออนบอร์ดแต่ใส่การ์ดจอเพิ่มก็ส่งได้ (7/7)",
+		BuildRules.requiredCount(withGpu) == 7 and BuildRules.validate(withGpu) ~= nil)
+	withGpu.GPU = "ไม่มีจริง"
+	expectTrue("id การ์ดจอผิด = ส่งไม่ได้แม้ซีพียูมีออนบอร์ด", BuildRules.validate(withGpu) == nil)
 end
 
 --[[
@@ -483,12 +531,12 @@ function DevTest.run(seed: number?): boolean
 
 	print(string.format("[DevTest] เริ่มเทสระบบสุ่มโจทย์ (seed = %d, %d ราย/ระดับ)", activeSeed, REQUESTS_PER_DIFFICULTY))
 
-	-- เทสแคตตาล็อก (ข้อ 4-7 ไม่ขึ้นกับ seed, ข้อ 8 ใช้ seed แยกจากชุดสุ่มโจทย์ด้านล่าง)
-	testSpecCoverage()
+	-- ข้อ 4-8 ไม่ขึ้นกับ seed
+	testEverySpec()
 	testUniqueIds()
 	testTierRanges()
 	testBuildablePerSocket()
-	testRequestSolvability(activeSeed + 2)
+	testScoring()
 
 	print("[DevTest] --- 1-3. ระบบสุ่มโจทย์ + determinism ---")
 	local firstRun = runSuite(activeSeed, true)

@@ -9,7 +9,7 @@
 		→ หัน → เดินไป Checkpoint2_2 → หันตามหน้าของ part → รอ DIALOGUE_DELAY
 		→ สุ่มโจทย์ แล้วส่ง DialoguePayload ทาง Remotes.DialogueShow
 		→ รอ client ส่ง Remotes.DialogueFinished (กด Continue ท่อนสุดท้าย)
-		→ รอ client ส่ง Remotes.SubmitBuild (ประกอบครบ 7 หมวดที่โต๊ะประกอบ ตรวจด้วย BuildRules)
+		→ รอ client ส่ง Remotes.SubmitBuild (ประกอบครบที่โต๊ะประกอบ ตรวจด้วย BuildRules)
 		  ถ้าส่งเครื่องมาก่อนคุยจบ จะเก็บไว้แล้วไปต่อทันทีหลังคุยจบ ไม่ต้องรอซ้ำ
 		→ ได้เงิน EconomyConfig.CUSTOMER_REWARD + นับ task "Talk to N Customer(s)" ของเควส → รอ LEAVE_DELAY
 		→ หัน → เดินกลับ Checkpoint1 → ลบ model → Idle → วนรอบใหม่
@@ -285,7 +285,7 @@ local function serveCustomer(world: World, player: Player): ()
 		customer.waitingFor = "Build"
 		coroutine.yield()
 	end
-	-- TODO: ตรวจ Compatibility + คิดคะแนนเทียบ customer.request ตรงนี้ (ตอนนี้ครบ 7 หมวด = ผ่าน)
+	-- TODO: ตรวจ Compatibility + เรียก ScoringService.evaluate(customer.request, customer.build) ตรงนี้ (ตอนนี้ใส่ครบ = ผ่าน)
 
 	-- ส่งเครื่องให้ลูกค้า 1 คน: ได้เงิน (แทนรายได้จากการขายเครื่องไปก่อน) และนับ task "Talk to N Customer(s)"
 	if EconomyConfig.CUSTOMER_REWARD > 0 then

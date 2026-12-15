@@ -11,7 +11,7 @@
 ## โครงสร้าง
 - src/server → ServerScriptService
 - src/client → StarterPlayerScripts
-- src/shared → ReplicatedStorage.Shared (Data, Config, Util, Types, NPCTypes, ShopTypes, ShopRules)
+- src/shared → ReplicatedStorage.Shared (Data, Config, Util, Types, NPCTypes, ShopTypes, ShopRules, SpecRules, BuildRules)
 - docs/PROGRESS.md → สถานะงานของทีม (ดูหัวข้อ "การทำงานเป็นทีม")
 
 ## กฎการเขียนโค้ด
@@ -22,9 +22,9 @@
 
 ## ระบบหลัก
 1. Customer System — สุ่มลูกค้า + โจทย์ 3 ระดับ (Easy/Normal/Hard)
-2. PC Building — เลือกและประกอบชิ้นส่วน 7 หมวด
+2. PC Building — เลือกและประกอบชิ้นส่วน 7 หมวด (ไม่ใส่ GPU ได้ถ้าซีพียูมีการ์ดจอในตัว)
 3. Compatibility — ตรวจ socket, ramType, watt, formFactor
-4. Scoring — FitScore 50% + BudgetScore 30% + BalanceScore 20%
+4. Scoring — FitScore 62.5% + BudgetScore 37.5% (ScoringService คิดได้แล้ว แต่ยังไม่ถูกเรียกตอนส่งเครื่อง)
 5. NPC System — ลูกค้าเดินตามเส้นทางคงที่ + dialogue ทีละท่อน (เกม singleplayer server จำกัด 1 คน)
 6. Shop System — เงิน + อัปเกรด 3 หมวด / Store Level + เควสตามลำดับ (demo ให้กรรมการเห็นภาพ)
 
@@ -33,8 +33,8 @@
   และ DialoguePayload (NPCTypes) ซึ่งมีแค่ท่อนข้อความจาก RequestDialogue
 - ระบบสุ่มทุกตัวต้องใช้ Random.new(seed) ห้ามใช้ math.random
 - งบประมาณคิดจากราคาจริงในแคตตาล็อกแล้ว: CatalogInspector.findReferenceBuild หาชุดที่ถูกที่สุด
-  ที่ตอบ targetSpec ได้และเข้ากันได้จริงครบ 7 หมวด แล้วคูณช่วงตาม RequestConfig.BudgetRange
-  (สูตรประมาณเดิมใน BudgetEstimate เหลือไว้เป็นทางสำรองเท่านั้น)
+  ที่ตอบ targetSpec ได้และประกอบเข้ากันได้จริง (ใช้การ์ดจอในตัวซีพียูแทน GPU ได้) แล้วคูณช่วงตาม RequestConfig.BudgetRange
+- ที่มาของคะแนนชิ้นส่วน สเปกเกม และสูตรทั้งหมดอยู่ใน docs/CRITERIA.md แก้ค่าในโค้ดแล้วต้องแก้ไฟล์นั้นด้วย
 - TODO: difficulty จะขึ้นกับจำนวนวันที่ผ่านไป (Day 60+ เจอ Hard บ่อยขึ้น) ยังไม่ทำในเทอมนี้
 
 ## Roblox Studio MCP
@@ -157,9 +157,9 @@ PlayerGui.GUI              ScreenGui  ใช้ .Enabled (เปิดค้า�
         Select                        TextButton โปร่งใสทับเต็มการ์ด (NoButtonEffect)
     Dock.Stats.StatTitle / StatName   TextLabel  รุ่นที่ชี้อยู่ หรือรุ่นที่เลือกของหมวดนั้น
     Dock.Stats.Perf / Power / Heat    .Label .Value .Unit (กล่อง Heat แสดง TIER)
-    Dock.Stats.BuildDraw / CpuTemp    TextLabel RichText (CpuTemp แสดง PARTS n/7)
+    Dock.Stats.BuildDraw / CpuTemp    TextLabel RichText (CpuTemp แสดง PARTS n/7 หรือ n/6 เมื่อใช้การ์ดจอในตัวซีพียู)
     Dock.Guidebook / Dock.Settings    ยังไม่ผูก
-    Submit                            GuiButton  ไม่มีลูกค้า "NO ORDER" / ไม่ครบ เทา กดไม่ได้ / ครบ 7 เขียว
+    Submit                            GuiButton  ไม่มีลูกค้า "NO ORDER" / ไม่ครบ เทา กดไม่ได้ / ครบ เขียว (ครบ = BuildRules.isComplete)
     CloseTable                        GuiButton  กลับหน้า Workshop
 PlayerGui.Loading          ScreenGui  (ยังไม่มีใน Studio) LoadingScreen สร้าง placeholder ด้วยโค้ดแทน
                                       ถ้าวางของจริงใน StarterGui จะใช้ตัวนั้นอัตโนมัติ
@@ -284,6 +284,7 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
   Systems/NPCService.luau              StoreState, spawn/เดิน/ลบ NPC, สุ่มโจทย์, ส่ง/รับ dialogue remote
   Systems/RequestGenerator.luau        สุ่มโจทย์ลูกค้า (CustomerRequest มี targetSpec)
   Systems/RequestDialogue.luau         ประโยคลูกค้า build / buildSections
+  Systems/ScoringService.luau          คิดคะแนนเครื่องเทียบ targetSpec + งบ (ยังไม่มีใครเรียก)
 
 ## ไฟล์ dev ที่ต้องลบก่อนส่ง
 - src/server/Systems/DevTest.luau (พิมพ์ targetSpec ลง Output)

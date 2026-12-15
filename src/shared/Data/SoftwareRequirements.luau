@@ -1,172 +1,84 @@
 --!strict
--- SoftwareRequirements.luau — ความต้องการสเปกของซอฟต์แวร์/เกม ใช้เป็นวัตถุดิบของโจทย์ลูกค้า
--- ตัวเลขทุกช่องเป็นหน่วยเดียวกับ perfScore ของชิ้นส่วน (0-100) เทียบกันได้ตรง ๆ
--- GPU = 0 คือการ์ดจอออนบอร์ดเอาอยู่ ไม่ต้องซื้อการ์ดจอแยก
--- ค่าพวกนี้ปรับสมดุลด้วยมือเพื่อให้เกมสนุก ไม่ได้ผูกกับ benchmark จริง
+--[[
+	SoftwareRequirements.luau — ความต้องการสเปกของเกม ใช้เป็นวัตถุดิบของโจทย์ลูกค้า
+
+	ตัวเลขทุกช่องมาจาก System Requirements ทางการของเกมจริงที่ชื่อในเกมล้อเลียน ห้ามปรับด้วยมือ
+	- CPU / GPU : รุ่นที่ผู้พัฒนาระบุ (ถ้าระบุหลายรุ่นใช้รุ่นที่คะแนนต่ำสุด เพราะรุ่นไหนก็พอ)
+	              แปลงด้วยสูตรเดียวกับชิ้นส่วน: 100 × CPU Mark / 65,678 และ 100 × G3D Mark / 34,219
+	- ramGB / storageGB / needsSSD : ตามที่ประกาศ ไม่แปลงหน่วย
+	ที่มาเต็มและรายชื่อโปรแกรมที่ตัดออกอยู่ใน docs/CRITERIA.md
+
+	เพิ่มเกมใหม่: ต้องมีแหล่งทางการที่ระบุรุ่น CPU และ GPU ครบทั้งสองระดับ
+	และเพิ่มคำใบ้ของเกมใน RequestDialogue.SoftwareClues ด้วย (ใช้กับโจทย์ระดับ Hard)
+]]
 
 local Types = require(script.Parent.Parent.Types)
 
 local SoftwareRequirements: { Types.SoftwareRequirement } = {
-	-- ===== office — งานเอกสาร/ประชุม =====
-	{
-		id = "sw_macrohard",
-		name = "Macrohard 365 (Letter / Table / PointPower)",
-		useCase = "office",
-		minSpec = { CPU = 8, GPU = 0, RAM = 10, Storage = 10 },
-		recommendedSpec = { CPU = 25, GPU = 0, RAM = 25, Storage = 35 },
-	},
-	{
-		id = "sw_boom_hd",
-		name = "Boom / Doodle Meet ประชุม HD",
-		useCase = "office",
-		minSpec = { CPU = 12, GPU = 0, RAM = 15, Storage = 10 },
-		recommendedSpec = { CPU = 30, GPU = 10, RAM = 30, Storage = 30 },
-	},
-	{
-		id = "sw_manualcad",
-		name = "ManualCAD 2025",
-		useCase = "office",
-		minSpec = { CPU = 30, GPU = 25, RAM = 35, Storage = 35 },
-		recommendedSpec = { CPU = 55, GPU = 50, RAM = 55, Storage = 60 },
-	},
-	{
-		id = "sw_titanium_browser",
-		name = "Titanium Browser (เปิดทีเดียว 100 Tab)",
-		useCase = "office",
-		minSpec = { CPU = 15, GPU = 0, RAM = 30, Storage = 15 },
-		recommendedSpec = { CPU = 35, GPU = 15, RAM = 60, Storage = 25 },
-	},
-
-	-- ===== gaming — เรียงจากเบาไปหนัก =====
-	{
-		id = "sw_roblox",
-		name = "Roblox",
-		useCase = "gaming",
-		minSpec = { CPU = 8, GPU = 0, RAM = 10, Storage = 10 },
-		recommendedSpec = { CPU = 25, GPU = 15, RAM = 25, Storage = 30 },
-	},
-	{
-		id = "sw_ourcraft",
-		name = "Ourcraft: Bedrock Edition",
-		useCase = "gaming",
-		minSpec = { CPU = 12, GPU = 0, RAM = 15, Storage = 10 },
-		recommendedSpec = { CPU = 35, GPU = 25, RAM = 40, Storage = 35 },
-	},
+	-- VALORANT: support.riotgames.com (Minimum / Recommended ไม่ระบุพื้นที่ว่าง)
 	{
 		id = "sw_valorant",
-		name = "VALORANT (1080p 144fps)",
+		name = "VALORANT",
 		useCase = "gaming",
-		minSpec = { CPU = 12, GPU = 5, RAM = 15, Storage = 15 },
-		recommendedSpec = { CPU = 35, GPU = 30, RAM = 35, Storage = 40 },
+		-- i3-540 1,566 / Radeon R5 220 149
+		minSpec = { CPU = 2, GPU = 0, ramGB = 4, storageGB = 0, needsSSD = false },
+		-- i3-4150 3,390 / GT 730 819
+		recommendedSpec = { CPU = 5, GPU = 2, ramGB = 4, storageGB = 0, needsSSD = false },
 	},
-	{
-		id = "sw_ptm5",
-		name = "Petty Theft Manual V (1080p High)",
-		useCase = "gaming",
-		minSpec = { CPU = 20, GPU = 18, RAM = 20, Storage = 25 },
-		recommendedSpec = { CPU = 45, GPU = 45, RAM = 40, Storage = 45 },
-	},
-	{
-		id = "sw_cs2",
-		name = "Counter-Strike 2 (1080p 240fps)",
-		useCase = "gaming",
-		minSpec = { CPU = 25, GPU = 20, RAM = 25, Storage = 30 },
-		recommendedSpec = { CPU = 55, GPU = 45, RAM = 45, Storage = 55 },
-	},
-	{
-		id = "sw_steampunk",
-		name = "Steampunk 1877 (1440p Ultra)",
-		useCase = "gaming",
-		minSpec = { CPU = 40, GPU = 40, RAM = 40, Storage = 45 },
-		recommendedSpec = { CPU = 70, GPU = 80, RAM = 60, Storage = 70 },
-	},
-	{
-		id = "sw_bark_extinction",
-		name = "BARK: Extinction Devolved (ลง Mod ไดโนเสาร์เต็มสูบ)",
-		useCase = "gaming",
-		minSpec = { CPU = 45, GPU = 50, RAM = 45, Storage = 60 },
-		recommendedSpec = { CPU = 75, GPU = 85, RAM = 75, Storage = 85 },
-	},
-	{
-		id = "sw_elderly_ring",
-		name = "Elderly Ring (Open World ปาจอยพัง)",
-		useCase = "gaming",
-		minSpec = { CPU = 35, GPU = 40, RAM = 35, Storage = 45 },
-		recommendedSpec = { CPU = 65, GPU = 70, RAM = 55, Storage = 60 },
-	},
-	{
-		id = "sw_gacha_bounce",
-		name = "Gacha Bounce (Open World Action RPG)",
-		useCase = "gaming",
-		minSpec = { CPU = 20, GPU = 20, RAM = 20, Storage = 35 },
-		recommendedSpec = { CPU = 45, GPU = 40, RAM = 40, Storage = 55 },
-	},
-	{
-		id = "sw_basemyths",
-		name = "Base Myths (Battle Royale เร็วทะลุนรก)",
-		useCase = "gaming",
-		minSpec = { CPU = 25, GPU = 25, RAM = 25, Storage = 30 },
-		recommendedSpec = { CPU = 50, GPU = 45, RAM = 45, Storage = 45 },
-	},
+
+	-- PUBG: store.steampowered.com/app/578080
 	{
 		id = "sw_peacegrounds",
 		name = "UnknownPlayer's Peacegrounds",
 		useCase = "gaming",
-		minSpec = { CPU = 25, GPU = 30, RAM = 30, Storage = 35 },
-		recommendedSpec = { CPU = 55, GPU = 55, RAM = 45, Storage = 50 },
+		-- FX-6300 4,236 / R7 370 4,478
+		minSpec = { CPU = 6, GPU = 13, ramGB = 8, storageGB = 40, needsSSD = false },
+		-- i5-6600K 6,311 / RX 580 8,780
+		recommendedSpec = { CPU = 10, GPU = 26, ramGB = 16, storageGB = 50, needsSSD = false },
 	},
 
-	-- ===== editing — งานภาพ/วิดีโอ/3D =====
+	-- GTA V Enhanced: store.steampowered.com/app/3240220
 	{
-		id = "sw_adobo_photochop",
-		name = "Adobo PhotoChop",
-		useCase = "editing",
-		minSpec = { CPU = 25, GPU = 20, RAM = 30, Storage = 30 },
-		recommendedSpec = { CPU = 55, GPU = 45, RAM = 55, Storage = 60 },
-	},
-	{
-		id = "sw_davinci_confuse",
-		name = "DaVinci Confuse (ตัดต่อ 1080p)",
-		useCase = "editing",
-		minSpec = { CPU = 35, GPU = 35, RAM = 40, Storage = 40 },
-		recommendedSpec = { CPU = 65, GPU = 60, RAM = 60, Storage = 65 },
-	},
-	{
-		id = "sw_adobo_finale_noob",
-		name = "Adobo Finale Noob (ตัดต่อ 4K)",
-		useCase = "editing",
-		minSpec = { CPU = 45, GPU = 40, RAM = 50, Storage = 50 },
-		recommendedSpec = { CPU = 80, GPU = 70, RAM = 75, Storage = 80 },
-	},
-	{
-		id = "sw_mixer_cycles",
-		name = "Mixer 3D (เรนเดอร์ Cycles ด้วย GPU)",
-		useCase = "editing",
-		minSpec = { CPU = 40, GPU = 45, RAM = 45, Storage = 40 },
-		recommendedSpec = { CPU = 75, GPU = 85, RAM = 70, Storage = 65 },
+		id = "sw_ptm5",
+		name = "Petty Theft Manual V",
+		useCase = "gaming",
+		-- FX-9590 6,836 / GTX 1630 4,966
+		minSpec = { CPU = 10, GPU = 15, ramGB = 8, storageGB = 105, needsSSD = true },
+		-- i5-9600K 10,654 / RTX 3060 8GB 15,260
+		recommendedSpec = { CPU = 16, GPU = 45, ramGB = 16, storageGB = 105, needsSSD = true },
 	},
 
-	-- ===== streaming — ไลฟ์สด =====
+	-- ELDEN RING: store.steampowered.com/app/1245620
 	{
-		id = "sw_cbs_1080p",
-		name = "CBS Studio สตรีมเกม 1080p60",
-		useCase = "streaming",
-		minSpec = { CPU = 35, GPU = 30, RAM = 35, Storage = 35 },
-		recommendedSpec = { CPU = 65, GPU = 60, RAM = 55, Storage = 60 },
+		id = "sw_elderly_ring",
+		name = "Elderly Ring (Open World ปาจอยพัง)",
+		useCase = "gaming",
+		-- i5-8400 9,235 / RX 580 8,780
+		minSpec = { CPU = 14, GPU = 26, ramGB = 12, storageGB = 60, needsSSD = false },
+		-- i7-8700K 13,553 / RX Vega 56 12,908
+		recommendedSpec = { CPU = 21, GPU = 38, ramGB = 16, storageGB = 60, needsSSD = false },
 	},
+
+	-- Cyberpunk 2077: cyberpunk.net/en/news/48271
 	{
-		id = "sw_cbs_1440p_dual",
-		name = "สตรีม 1440p60 พร้อมเล่นเกมหนักในเครื่องเดียว",
-		useCase = "streaming",
-		minSpec = { CPU = 55, GPU = 55, RAM = 50, Storage = 50 },
-		recommendedSpec = { CPU = 85, GPU = 80, RAM = 70, Storage = 70 },
+		id = "sw_steampunk",
+		name = "Steampunk 1877",
+		useCase = "gaming",
+		-- i7-6700 8,033 / Arc A380 6,347
+		minSpec = { CPU = 12, GPU = 19, ramGB = 12, storageGB = 70, needsSSD = true },
+		-- i7-12700 29,724 / Arc A770 13,389
+		recommendedSpec = { CPU = 45, GPU = 39, ramGB = 16, storageGB = 70, needsSSD = true },
 	},
+
+	-- ARK: Survival Ascended: store.steampowered.com/app/2399830
 	{
-		id = "sw_flinch_vtuber",
-		name = "Flinch Studio (รันโมเดล VTuber 3D Avatar)",
-		useCase = "streaming",
-		minSpec = { CPU = 45, GPU = 40, RAM = 45, Storage = 40 },
-		recommendedSpec = { CPU = 75, GPU = 70, RAM = 65, Storage = 60 },
+		id = "sw_bark_extinction",
+		name = "BARK: Extinction Devolved",
+		useCase = "gaming",
+		-- i7-6800K 10,691 / RX 5600 XT 13,365
+		minSpec = { CPU = 16, GPU = 39, ramGB = 16, storageGB = 180, needsSSD = true },
+		-- i5-10600K 14,236 / RX 6800 22,048
+		recommendedSpec = { CPU = 22, GPU = 64, ramGB = 32, storageGB = 180, needsSSD = true },
 	},
 }
 

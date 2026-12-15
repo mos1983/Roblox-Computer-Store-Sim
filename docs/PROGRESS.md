@@ -14,7 +14,7 @@
 
 | ระบบ | สถานะ | commit |
 |---|---|---|
-| แคตตาล็อกชิ้นส่วน 7 หมวด (46 ชิ้น) | เสร็จ | 5f32b9a, 9aa32bc, cd0b71c |
+| แคตตาล็อกชิ้นส่วน 7 หมวด (45 ชิ้น) | เสร็จ | 5f32b9a, 9aa32bc, cd0b71c |
 | Customer System: สุ่มโจทย์ + บทสนทนา + งบจาก CatalogInspector | เสร็จ (โจทย์แก้ได้ 100%) | 198ce67, cd0b71c |
 | UI หลัก 3 หน้า + กล้อง + InteractionService | เสร็จ | 4e1d607 |
 | NPC เดินตามเส้นทาง + Dialogue ทีละท่อน | เสร็จ (demo ข้ามการประกอบ PC) | 6e1ab5a |
@@ -32,7 +32,6 @@
 ### ต้องทำ / ดูแลระบบ
 - ลบไฟล์เก่า: `git rm src/client/Systems/FirstPersonCamera.luau src/shared/Hello.luau` (ยังอยู่)
 - ลบ LocalScript "OnClick" ใน Title.Buttons.Play ใน Studio ถ้ายังอยู่
-- รัน DevTest ใน Studio อีกรอบ ยืนยันบทสนทนา + งบ หลังแก้ RequestDialogue
 - ติดตั้ง luau-lsp เพื่อ typecheck (ยังไม่เคยผ่านตัวตรวจ)
 - RequestDialogue: Greetings / Intents มีประโยคซ้ำอย่างละ 1 ประโยค
 - ลบ src/server/Systems/DevTest.luau ก่อนส่งงาน (พิมพ์ targetSpec)
@@ -41,7 +40,10 @@
 - **PC Building ตัวจริง** — model จริง 7 หมวด, ตำแหน่งช่องจริง (ตอนนี้กริด 4x2 บนโต๊ะ), UI จริง (GUI.Assemble),
   ลำดับการประกอบ (เช่น ต้องมี Mainboard ก่อน CPU/RAM?) ยังไม่ได้ตัดสินใจ
 - **Compatibility** — ข้อมูลพร้อม (socket, ramType, ramSlots, formFactor, watt, GPU length)
-- **Scoring** — FitScore 50% + BudgetScore 30% + BalanceScore 20%
+- **Scoring** — มีตัวคิดคะแนนแล้ว (ScoringService: Fit 62.5% + Budget 37.5%) ยังไม่ได้เรียกตอนส่งเครื่อง
+  เหลือ: บังคับเพดานเกินงบ 10% ตอน Submit, หน้าแสดงผลคะแนน, ค่าบริการตามคะแนนแทน CUSTOMER_REWARD
+- **ที่ดูสเปกเกมในเกม** (Guidebook) — Normal / Hard ไม่บอกสเปก ผู้เล่นยังไม่มีที่เปิดดู System Requirements
+- **แหล่งข้อมูลที่ยังขาด** — ราคา, watt, ขนาด ของทุกชิ้น (docs/CRITERIA.md ข้อ 6)
 - flow เต็ม: รางวัลจากการขายจริง + ประโยคขอบคุณก่อนเดินออก
   (ตอนนี้ส่งเครื่องครบ 7 หมวดได้ CUSTOMER_REWARD คงที่ ลูกค้าเดินออกทันที)
 - ผลของอัปเกรดต่อเกม (ตอนนี้นับแค่จำนวน)
@@ -223,3 +225,31 @@ playtest ผ่าน: Tower + ATX + Intel + DDR5 (2 แท่ง) + GPU สั�
 - ขณะอยู่หน้า Assemble ชี้โดนตัวโต๊ะยังขึ้น Highlight ของโต๊ะ (พฤติกรรมเดิมของ UIController)
 - GPU ยาวในเคส Compact ปลายการ์ดชิดพัดลมหน้า / บอร์ด ATX ในเคส Compact ทับช่อง PSU — ไว้ให้ Compatibility เตือน
 ค้าง: Compatibility (tag FITS / NO FIT), ส่ง Model.Parts .rbxm ให้อีกคน
+
+### 2026-12-15 — how2egypt: เกณฑ์อ้างอิงจริง + สูตรสร้างโจทย์ / คิดคะแนนใหม่
+ที่มาของทุกตัวเลขอยู่ใน docs/CRITERIA.md (ฉบับที่ 4) แก้ค่าในโค้ดแล้วต้องแก้ไฟล์นั้นด้วย
+
+**⚠️ แก้ไฟล์จุดเชื่อม Types.luau** โค้ดที่ยังไม่ได้ push ของอีกคนที่ใช้ของเหล่านี้ต้องปรับตาม
+- `SpecProfile` จาก CPU / GPU / RAM / Storage (0-100) เป็น CPU / GPU (0-100) + `ramGB` + `storageGB` + `needsSSD`
+- `CPU.igpuScore` ใหม่ (คะแนนการ์ดจอในตัว, 0 = ไม่มี) / `CustomerRequest.tier` ใหม่ ("Minimum" | "Recommended")
+- `CustomerRequest.weights` เหลือ CPU / GPU (`FitWeights`)
+- `BuildRules.REQUIRED_COUNT` ถูกแทนด้วย `requiredCount(selection)` + `isComplete(selection)`
+- `CatalogInspector` เหลือแค่ `findReferenceBuild` ตัวเทียบ ±20% ออกหมดแล้ว
+
+เปลี่ยนอะไร
+- perfScore ของ CPU / GPU / RAM / Storage มาจาก PassMark ทั้งหมด (tier ขยับตาม)
+- เปลี่ยนรุ่น: RAM DDR5 16GB เป็น Kingston FURY Beast (id เดิม), DDR5 64GB เป็น 5600 (id ใหม่ `ram_ddr5_64gb_5600`),
+  HDD 2TB เป็น Seagate ST2000DM006 (id เดิม) / เอา `sto_hdd_4tb` ออก
+- SoftwareRequirements เหลือ 6 เกมที่มีสเปกทางการระบุรุ่น โจทย์ office / editing / streaming จึงไม่มีแล้ว
+- โจทย์ใช้สเปก Minimum หรือ Recommended ตรงๆ / ชิ้นส่วนผ่านเมื่อคะแนน ≥ ที่ต้องการ / งบ 1.00 ถึง 1.30 / 1.20 / 1.10 เท่าของชุดที่ถูกที่สุด
+- Normal บอกชื่อเกม + ระดับ, Hard บอกคำใบ้เกม + ระดับ
+- ส่งเครื่องโดยไม่ใส่ GPU ได้ถ้าซีพียูมีการ์ดจอในตัว (ตัวนับในหน้า Assemble เป็น n/6)
+
+ไฟล์ใหม่: src/shared/SpecRules.luau, src/shared/Config/ScoreConfig.luau, src/server/Systems/ScoringService.luau
+ไฟล์ที่แก้: Types, BuildRules, RequestConfig, CatalogInspector, SoftwareRequirements, Components/CPU GPU RAM Storage,
+RequestGenerator, RequestDialogue, NPCService (คอมเมนต์), DevTest, AssembleController
+อัปเดต CLAUDE.md ให้ตรงกับสูตรใหม่ (Scoring, งบประมาณ, ส่งเครื่องโดยไม่ใส่ GPU)
+ไม่ได้แก้ไฟล์ place / Remotes
+
+ทดสอบ: DevTest ผ่าน 6 seed (เกม 6 × ระดับ 2 มีชุดที่ตอบได้และได้ 100 ทุกอัน) / playtest ประกอบ G6900 ไม่ใส่การ์ดจอแล้ว Submit 6/6 ผ่าน
+และซีพียูรหัส F ที่ไม่มีการ์ดจอถูก server ปฏิเสธ ไม่มี error ใหม่ (เหลือ asset เสียง 4916510941 กับ 203785492 ที่โหลดไม่ได้อยู่เดิม)

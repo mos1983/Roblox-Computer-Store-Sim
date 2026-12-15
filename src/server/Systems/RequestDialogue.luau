@@ -11,7 +11,6 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local CatalogInspector = require(ReplicatedStorage.Shared.Data.CatalogInspector)
 
 type Difficulty = Types.Difficulty
-type UseCase = Types.UseCase
 
 -- คลังคำ: คำทักทายเปิดบทสนทนา (ใช้ได้กับทุกระดับความยาก)
 local Greetings: { string } = table.freeze({
@@ -59,8 +58,9 @@ local BudgetPhrases: { string } = table.freeze({
 	คลังคำ: รายละเอียดความต้องการ แยกตามระดับความยาก
 	- Easy   : บอกเป็นชิ้นส่วนจริง ({cpu} {gpu} = ชื่อรุ่น, {ram} {storage} = ความจุ)
 	           ไม่ใช่ตัวเลข perfScore เพราะ perfScore เป็นหน่วยภายในของเกม ลูกค้าไม่พูดแบบนั้น
-	- Normal : บอกแค่ชื่อซอฟต์แวร์ ({software}) ผู้เล่นต้องไปเปิดตารางสเปกเอง
-	- Hard   : บอกแค่ลักษณะการใช้งานกว้าง ๆ ({useCase}) ต้องเดาซอฟต์แวร์เอง
+	- Normal : บอกชื่อเกม ({software}) กับระดับ ({tier}) ผู้เล่นต้องไปเปิดตารางสเปกเอง
+	- Hard   : บอกแค่คำใบ้ของเกม ({clue}) กับระดับ ({tier}) ต้องเดาเองว่าเป็นเกมไหน
+	ทุกระดับให้ข้อมูลพอที่จะหาคำตอบได้ ยิ่งยากยิ่งต้องหาเองมากขึ้น
 ]]
 local DetailTemplates: { [Difficulty]: { string } } = table.freeze({
 	Easy = table.freeze({
@@ -73,79 +73,58 @@ local DetailTemplates: { [Difficulty]: { string } } = table.freeze({
 	}),
 
 	Normal = table.freeze({
-		"I mainly want to run {software} smoothly.",
-		"It has to handle {software} without stuttering.",
-		"I'll be using it for {software}, so please size it for that.",
-		"As long as {software} runs nicely, I'll be happy.",
-		"The main goal is to get {software} running flawlessly.",
-		"If it can run {software} at a decent frame rate, we're good.",
-		"I do a lot of work in {software}, so build it around that requirement.",
-		"Make sure it meets the recommended specs for {software}.",
-			
+		"I mainly want to run {software}. It should meet the {tier} requirements.",
+		"It has to handle {software} — go by the {tier} specs.",
+		"I'll be using it for {software}, so please size it for the {tier} requirements.",
+		"As long as it meets the {tier} specs for {software}, I'll be happy.",
+		"The main goal is getting {software} running at its {tier} requirements.",
+		"Make sure it meets the {tier} specs for {software}.",
 	}),
 
 	Hard = table.freeze({
-		"Mostly I just want something for {useCase}.",
-		"It's for {useCase}, nothing too fancy.",
-		"I'll be using it for {useCase} most of the time.",
-		"Honestly, {useCase} is all I care about — you know better than me what that needs.",
-		"I don't know much about parts, just make sure it's good for {useCase}.",
-		"Whatever works best for {useCase} is exactly what I want.",
-		"Can you build me a solid rig optimized for {useCase}?",
+		"I want to play {clue}. Can't remember the name, but the {tier} specs are what I need.",
+		"It's for {clue}. The {tier} requirements will do.",
+		"My friends keep inviting me to {clue}. Build me something that meets the {tier} specs.",
+		"Honestly, I only care about {clue}. Just hit the {tier} requirements.",
+		"I don't know much about parts, but I need the {tier} specs for {clue}.",
 	}),
 })
 
 --[[
-	คลังคำ: คำบรรยาย useCase แบบภาษาคน ใช้เติมช่อง {useCase} ของระดับ Hard
-	มีหลายแบบต่อ 1 useCase เพื่อไม่ให้โจทย์ระดับเดียวกันอ่านเหมือนกันทุกครั้ง
+	คลังคำ: คำใบ้ของเกมแต่ละตัว ใช้เติมช่อง {clue} ของระดับ Hard (key = id ใน SoftwareRequirements)
+	ต้องเจาะจงพอให้รู้ว่าเป็นเกมไหนในร้าน แต่ห้ามมีชื่อเกม เขียนเป็นวลีคำนามให้ต่อท้าย "play" ได้
 ]]
-local UseCaseDescriptions: { [UseCase]: { string } } = table.freeze({
-	gaming = table.freeze({
-		"gaming",
-		"playing games with my friends",
-		"some serious gaming",
-		"PC games, mostly the new ones",
-		"playing the latest AAA titles",
-		"chilling and playing games after work",
-		"running intense gaming sessions",
-		"competitive gaming and esports",
-		"grinding out some heavy PC games",
+local SoftwareClues: { [string]: { string } } = table.freeze({
+	sw_valorant = table.freeze({
+		"that five-on-five tactical shooter where every agent has special abilities",
+		"that team shooter where you plant the spike and use agent powers",
 	}),
+	sw_peacegrounds = table.freeze({
+		"that battle royale where a hundred players parachute onto an island",
+		"that last-one-standing shooter with the shrinking blue zone",
+	}),
+	sw_ptm5 = table.freeze({
+		"that open-world crime game where you steal cars all over a sunny city",
+		"that game with three criminals pulling off big heists",
+	}),
+	sw_elderly_ring = table.freeze({
+		"that brutally hard open-world fantasy game where giant bosses keep killing me",
+		"that fantasy game where everyone dies a hundred times and rides a ghostly horse",
+	}),
+	sw_steampunk = table.freeze({
+		"that open-world RPG in a neon city where people replace their body parts with machines",
+		"that futuristic RPG where you're a mercenary full of implants",
+	}),
+	sw_bark_extinction = table.freeze({
+		"that survival game where you tame and ride dinosaurs",
+		"that game where you wake up on a beach and build a base full of dinosaurs",
+	}),
+})
 
-	editing = table.freeze({
-		"video editing",
-		"editing the clips I shoot",
-		"photo and video work",
-		"putting videos together for my channel",
-		"color grading and 4K video editing",
-		"creative workloads like Photoshop and Premiere",
-		"rendering out massive project files",
-		"digital art and video production",
-	}),
-
-	office = table.freeze({
-		"office work",
-		"documents and spreadsheets",
-		"working from home — mail, docs, meetings",
-		"everyday paperwork",
-		"basic productivity tasks",
-		"handling tons of emails and heavy Excel sheets",
-		"daily remote work and Zoom calls",
-		"general web browsing and word processing",
-		"light administrative work",
-	}),
-
-	streaming = table.freeze({
-		"streaming",
-		"streaming my gameplay online",
-		"going live for my viewers",
-		"streaming and gaming at the same time",
-		"broadcasting my gameplay to Twitch",
-		"running a high-quality live broadcast",
-		"live streaming and chatting with my audience",
-		"pushing a smooth stream without dropping frames",
-		"VTubing and interacting with my chat",
-	}),
+-- คำเรียกระดับสเปกในประโยค
+local TierWords: { [Types.SpecTier]: string } = table.freeze({
+	Minimum = "minimum",
+	Recommended = "recommended",
 })
 
 --[[
@@ -258,19 +237,22 @@ local function buildDetail(request: Types.CustomerRequest, rng: Random): (string
 
 	local template = pick(DetailTemplates[request.difficulty], rng)
 
+	local tier = TierWords[request.tier]
 	if request.difficulty == "Normal" then
-		return fill(template, { software = request.softwareName }), nil
+		return fill(template, { software = request.softwareName, tier = tier }), nil
 	end
 
-	-- Hard: เหลือแค่คำบรรยายการใช้งานกว้าง ๆ ไม่บอกทั้งชื่อของและชื่อซอฟต์แวร์
-	return fill(template, { useCase = pick(UseCaseDescriptions[request.useCase], rng) }), nil
+	-- Hard: ไม่บอกชื่อเกม บอกแค่คำใบ้ (เกมที่ยังไม่มีคำใบ้บอกชื่อไปก่อน โจทย์จะได้แก้ได้ DevTest จะเตือน)
+	local clues: { string }? = SoftwareClues[request.softwareId]
+	local clue = if clues ~= nil then pick(clues, rng) else request.softwareName
+	return fill(template, { clue = clue, tier = tier }), nil
 end
 
 --[[
 	ประกอบข้อความที่ลูกค้าพูดจากโจทย์ 1 ราย แยกเป็นท่อนตามลำดับที่ dialogue GUI แสดง
 		Greetings → Intents → Details → (IntegratedGpuNote ถ้าใช้การ์ดจอออนบอร์ด) → BudgetPhrases
 	rng ตัวเดียวกัน + โจทย์เดียวกัน จะได้ข้อความเดิมเสมอ (deterministic)
-	หมายเหตุ: ตัวเลข targetSpec ถูกเปิดเผยผ่านข้อความเฉพาะระดับ Easy เท่านั้น
+	หมายเหตุ: ไม่มีระดับไหนบอกคะแนนใน targetSpec ตรงๆ (Easy บอกเป็นชื่อชิ้นส่วนและความจุ)
 ]]
 function RequestDialogue.buildSections(request: Types.CustomerRequest, rng: Random): { string }
 	-- ลำดับการเรียก rng ต้องคงเดิม (ทักทาย → เกริ่น → รายละเอียด → งบ) seed เดิมจะได้ข้อความเดิม

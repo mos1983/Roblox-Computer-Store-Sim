@@ -3,9 +3,9 @@
 	BuildRules.luau — กติกาของเครื่องที่ผู้เล่นประกอบ ใช้ร่วมกันทั้ง client และ server
 	(client ใช้เปิด/ปิดปุ่ม Submit, server ใช้ตรวจซ้ำก่อนรับเครื่องเสมอ ห้ามเชื่อ client)
 
-	เวอร์ชันเทส: เครื่องผ่านเมื่อใส่ครบ 7 หมวด หมวดละ 1 ชิ้น และ id มีอยู่จริงในแคตตาล็อกตรงหมวด
-	ยังไม่ตรวจ Compatibility (socket / ramType / watt / formFactor) และยังไม่คิดคะแนน
-	ระบบ Compatibility กับ Scoring จะมาเพิ่มในไฟล์ของตัวเองแล้วเรียกต่อจาก validate
+	เวอร์ชันเทส: เครื่องผ่านเมื่อใส่ครบทุกหมวด หมวดละ 1 ชิ้น และ id มีอยู่จริงในแคตตาล็อกตรงหมวด
+	ยกเว้น GPU: ไม่ใส่ก็ได้ถ้าซีพียูมีการ์ดจอในตัว (hasIGPU)
+	ยังไม่ตรวจ Compatibility (socket / ramType / watt / formFactor) การคิดคะแนนอยู่ที่ ScoringService ฝั่ง server
 ]]
 
 local Types = require(script.Parent.Types)
@@ -17,8 +17,20 @@ export type BuildSelection = { [Types.Category]: string }
 
 local BuildRules = {}
 
--- จำนวนหมวดที่ต้องใส่ให้ครบ
-BuildRules.REQUIRED_COUNT = #Enums.CategoryList
+-- ไม่ใส่การ์ดจอแยกได้ไหม (ซีพียูที่เลือกมีการ์ดจอในตัว)
+local function gpuOptional(selection: BuildSelection): boolean
+	local cpuId = selection.CPU
+	local cpu = if cpuId ~= nil then Components.getById(cpuId) else nil
+	return cpu ~= nil and cpu.category == "CPU" and (cpu :: Types.CPU).hasIGPU
+end
+
+-- จำนวนหมวดที่เครื่องนี้ต้องใส่ให้ครบ: 7 หรือ 6 เมื่อใช้การ์ดจอในตัวซีพียูและไม่ได้ใส่การ์ดแยก
+function BuildRules.requiredCount(selection: BuildSelection): number
+	if selection.GPU == nil and gpuOptional(selection) then
+		return #Enums.CategoryList - 1
+	end
+	return #Enums.CategoryList
+end
 
 -- นับว่าเลือกไปแล้วกี่หมวด (นับเฉพาะหมวดที่รู้จัก)
 function BuildRules.countFilled(selection: BuildSelection): number
@@ -29,6 +41,11 @@ function BuildRules.countFilled(selection: BuildSelection): number
 		end
 	end
 	return count
+end
+
+-- ใส่ครบพร้อมส่งหรือยัง
+function BuildRules.isComplete(selection: BuildSelection): boolean
+	return BuildRules.countFilled(selection) >= BuildRules.requiredCount(selection)
 end
 
 --[[
@@ -45,6 +62,10 @@ function BuildRules.validate(raw: unknown): (BuildSelection?, string?)
 	local selection: BuildSelection = {}
 	for _, category in Enums.CategoryList do
 		local id = input[category]
+		-- CPU มาก่อน GPU ใน CategoryList เสมอ ตรงนี้จึงรู้แล้วว่าซีพียูมีการ์ดจอในตัวไหม
+		if id == nil and category == "GPU" and gpuOptional(selection) then
+			continue
+		end
 		if typeof(id) ~= "string" then
 			return nil, `ยังไม่ได้เลือก {category}`
 		end

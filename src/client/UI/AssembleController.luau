@@ -10,7 +10,7 @@
 		   CPU, RAM, GPU, NVMe ลงบนเมนบอร์ด / PSU, SATA SSD (2.5"), HDD (3.5") ลงช่องในเคส
 	เปลี่ยนรุ่นหรือเอา Case / Mainboard ออกไม่ได้ถ้ายังมีชิ้นที่ต้องวางหลังมันอยู่ (ต้องเอาออกให้หมดก่อน)
 	คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออกจากโต๊ะ / คลิกชิ้นบนโต๊ะ = สลับไปแท็บหมวดนั้น
-	ครบ 7 หมวดแล้วกด Submit → ส่ง Remotes.SubmitBuild (npcId, BuildSelection) → server ตรวจซ้ำแล้วลูกค้าเดินออก
+	ครบแล้วกด Submit (ซีพียูมีการ์ดจอในตัว = ไม่ใส่ GPU ก็ได้) → ส่ง Remotes.SubmitBuild (npcId, BuildSelection) → server ตรวจซ้ำแล้วลูกค้าเดินออก
 
 	instance ที่ใช้ (อยู่ในไฟล์ place ไม่อยู่ใน git)
 		Workspace.Workshop.Furnitures.Assemble Table.Slots.Case  Part ล่องหน จุดวางเคส (ผิวบนของ part = พื้นเคส)
@@ -462,7 +462,7 @@ local function refreshTotals(): ()
 	current.buildDraw.Text = `BUILD DRAW <font color="{drawColor}">{draw}W</font> / {capText}`
 
 	local filled = BuildRules.countFilled(selection)
-	current.partsCount.Text = `PARTS <font color="{WHITE_HEX}">{filled}/{BuildRules.REQUIRED_COUNT}</font>`
+	current.partsCount.Text = `PARTS <font color="{WHITE_HEX}">{filled}/{BuildRules.requiredCount(selection)}</font>`
 end
 
 local function refreshSubmit(): ()
@@ -471,10 +471,10 @@ local function refreshSubmit(): ()
 		return
 	end
 	local filled = BuildRules.countFilled(selection)
-	local ready = orderNpcId ~= nil and filled == BuildRules.REQUIRED_COUNT
+	local ready = orderNpcId ~= nil and BuildRules.isComplete(selection)
 	current.submitLabel.Text = if orderNpcId == nil
 		then "NO ORDER"
-		else `SUBMIT ({filled}/{BuildRules.REQUIRED_COUNT})`
+		else `SUBMIT ({filled}/{BuildRules.requiredCount(selection)})`
 	-- Interactable = false: ButtonEffect ไม่ขยายและไม่มีเสียง
 	current.submit.Interactable = ready
 	current.submit.BackgroundColor3 = if ready then GREEN else GRAY
@@ -1155,7 +1155,7 @@ end
 local function submit(): ()
 	local npcId = orderNpcId
 	local remote = submitRemote
-	if npcId == nil or remote == nil or BuildRules.countFilled(selection) < BuildRules.REQUIRED_COUNT then
+	if npcId == nil or remote == nil or not BuildRules.isComplete(selection) then
 		return
 	end
 	cancelDrag()
