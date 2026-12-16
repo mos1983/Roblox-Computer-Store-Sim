@@ -7,8 +7,8 @@
 --   เคส mATX     -> mATX, Mini-ITX (2 ขนาด)
 --   เคส Mini-ITX -> Mini-ITX อย่างเดียว
 --
--- GPU ที่ยาวที่สุดในแคตตาล็อกคือ RTX 4080 SUPER 330mm
--- -> case_atx_mid (340mm) และ case_atx_full (400mm) ใส่ได้ ที่เหลือใส่ไม่ได้
+-- GPU ที่ยาวที่สุดในแคตตาล็อกคือ RX 9070 XT 320mm
+-- -> ใส่ไม่ได้แค่ case_itx_sff (285mm) ส่วน case_matx_budget (320mm) พอดีเป๊ะ
 -- ถ้าเพิ่มการ์ดจอที่ยาวกว่านี้ ต้องกลับมาเช็ค maxGpuLengthMM ที่นี่
 --
 -- ราคาเป็นบาท อ้างอิงราคาตลาดไทยโดยประมาณ (JIB/Advice) ไว้ปรับได้ที่นี่ที่เดียว
@@ -55,7 +55,7 @@ local Cases: { Types.Case } = {
 		perfScore = 52,
 		tier = 3,
 		supportedFormFactors = { "Mini-ITX" },
-		maxGpuLengthMM = 285, -- เคสเล็กใส่การ์ดเรือธง 330mm ไม่ได้
+		maxGpuLengthMM = 285, -- เคสเล็กใส่การ์ดเรือธง (303-320mm) ไม่ได้
 		fanSlots = 2,
 	},
 

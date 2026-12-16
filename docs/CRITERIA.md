@@ -1,6 +1,8 @@
-# เกณฑ์อ้างอิงคะแนน (ฉบับที่ 4 ตรงกับโค้ดแล้ว)
+# เกณฑ์อ้างอิงคะแนน (ฉบับที่ 5 ตรงกับโค้ดแล้ว)
 
 > **ตัวเลขและสูตรในไฟล์นี้อยู่ในโค้ดแล้ว** (อนุมัติสูตร 2026-12-15) ถ้าแก้ค่าใดในโค้ดต้องแก้ไฟล์นี้ด้วย
+> ฉบับที่ 5 (2026-12-16): เปลี่ยนรายการ CPU / GPU ใหม่ทั้งชุด GPU ที่ได้ 100 คะแนนเปลี่ยนเป็น RTX 5070 Ti
+> คะแนน GPU ที่เกมต้องการจึงคำนวณใหม่ทั้งหมด และเพิ่มกติกาความเข้ากันได้ (ข้อ 2.9)
 > คอลัมน์ "เดิม" คือค่าก่อนเปลี่ยน เก็บไว้เทียบเฉยๆ
 > เข้าถึงแหล่งข้อมูล 2026-12-14 ถึง 2026-12-15 (PassMark ระบุว่าอัปเดต 14 ธ.ค. 2026 และตัวเลขขยับทุกวัน
 > ในเล่มต้องยึดวันที่เข้าถึงวันเดียว)
@@ -33,8 +35,8 @@
 
 | หมวด | ผลวัดที่ใช้ | 100 คะแนน = |
 |---|---|---|
-| CPU | PassMark CPU Mark | Ryzen 9 9950X 65,678 |
-| GPU | PassMark G3D Mark | RTX 4080 SUPER 34,219 |
+| CPU | PassMark CPU Mark | Ryzen 9 9950X 65,679 |
+| GPU | PassMark G3D Mark | RTX 5070 Ti 32,339 |
 | RAM | PassMark Memory Threaded (MB/s) | Corsair CMK64GX5M4B5600C36 71,399 |
 | Storage | PassMark Disk Mark | Samsung 9100 PRO 2TB 83,682 |
 
@@ -91,14 +93,14 @@
 - 📐 ตัด S ที่ 1: แรงเกินความต้องการไม่ได้คะแนนเพิ่ม
 - 📐 แรมหรือไดรฟ์ไม่ผ่าน = 0 ทั้งก้อน เพราะผู้พัฒนาระบุเป็นค่าขั้นต่ำที่ต้องมี
 
-ตัวอย่าง ARK Recommended (CPU 22, GPU 64, แรม 32 GB, SSD 180 GB):
+ตัวอย่าง ARK Recommended (CPU 22, GPU 68, แรม 32 GB, SSD 180 GB):
 
 | เครื่อง | Fit |
 |---|---|
-| i5-12400F + RX 7700 XT | 100 |
-| i3-12100F + RX 6600 | 71.76 |
-| Ryzen 9 9950X ใช้ออนบอร์ด | 9.07 |
-| i5-12400F + RX 7700 XT แต่แรม 16 GB | 0 |
+| i5-14400 + RX 9070 | 100 |
+| i3-12100F + RX 7600 | 77.49 |
+| Ryzen 9 9950X ใช้ออนบอร์ด | 8.54 |
+| i5-14400 + RX 9070 แต่แรม 16 GB | 0 |
 
 ### 2.6 BudgetScore: อยู่ในงบไหม 📐
 
@@ -108,52 +110,81 @@
 
 ### 2.7 คะแนนรวม 📐
 
-`รวม = Fit × 0.625 + Budget × 0.375` เช่น Fit 71.76 และอยู่ในงบ = 82.35
+`รวม = Fit × 0.625 + Budget × 0.375` เช่น Fit 77.49 และอยู่ในงบ = 85.93
 
 - ตัด BalanceScore (20%) ออก เพราะไม่มีแหล่งของเกณฑ์ "CPU กับ GPU สมดุลกัน" และ Fit แบบฮาร์มอนิกหักคะแนนคอขวดอยู่แล้ว
 - ส่วนที่เหลือคงสัดส่วนเดิม 50 : 30 → 50/80 = 0.625 และ 30/80 = 0.375
 - สัดส่วน 50 : 30 เองยังไม่มีแหล่ง (ข้อ 6)
 
+### 2.8 เกรด 📐
+
+ปัดคะแนนรวมเป็นจำนวนเต็มก่อนแล้วเทียบ: A ≥ 90 / B ≥ 80 / C ≥ 70 / D ≥ 60 / F ต่ำกว่า 60 (`ScoreConfig.GRADES`)
+
+- เส้นตัดตั้งเอง ยังไม่มีแหล่งอ้างอิง
+- ผลที่ตามมา: เครื่องที่อยู่ในงบแต่ Fit = 0 ได้ 37.5 = F เสมอ / เครื่องตรงโจทย์แต่เกินงบถึงเพดานได้ 62.5 = D
+
+### 2.9 ความเข้ากันได้ (`src/shared/CompatibilityRules.luau`)
+
+| กติกา | แบบ |
+|---|---|
+| ซ็อกเก็ต CPU = ซ็อกเก็ตเมนบอร์ด | ใส่ไม่ได้ |
+| วัตต์ CPU ≤ ที่ผู้ผลิตบอร์ดระบุ (`maxCpuWatt`) | ใส่ไม่ได้ |
+| ชนิดแรมตรงกับเมนบอร์ด / จำนวนแถว ≤ สล็อต / ความจุ ≤ ที่บอร์ดรับได้ | ใส่ไม่ได้ |
+| ขนาดเมนบอร์ดอยู่ในขนาดที่เคสรองรับ | ใส่ไม่ได้ |
+| ความยาวการ์ดจอ ≤ ที่เคสรับได้ | ใส่ไม่ได้ |
+| ไดรฟ์ NVMe ต้องใช้บอร์ดที่มีช่อง M.2 | ใส่ไม่ได้ |
+| วัตต์ PSU ≥ ค่ามากกว่าระหว่าง (กำลังไฟรวม × 1.2) กับ (PSU ที่ผู้ผลิตการ์ดจอแนะนำ) | ใส่ได้ แต่ส่งเครื่องไม่ได้ |
+
+- 📐 การแบ่งว่า "ใส่ไม่ได้" กับ "ส่งไม่ได้" เป็นกติกาของเรา อิงจากของจริงที่ PSU เล็กเกินก็ยังเสียบได้
+- กำลังไฟ CPU: Intel ใช้ Maximum Turbo Power, AMD ใช้ Default TDP ซึ่งนิยามไม่เหมือนกัน ต้องเขียนเป็นข้อจำกัดในเล่ม
+- `maxCpuWatt` มีแค่ A620M-K = 120W ✅ ([ASUS](https://www.asus.com/motherboards-components/motherboards/prime/prime-a620m-k/techspec/)) จึงใส่ Ryzen 9 9950X (170W) ไม่ได้
+  บอร์ดอื่นยังไม่พบเพดานที่ผู้ผลิตระบุ เว้นว่างไว้ = ไม่ตรวจ
+
 ## 3. ฝั่งชิ้นส่วน
 
 ### CPU ✅ ([ตาราง Intel](https://www.cpubenchmark.net/cpu-list/) / [ตาราง AMD](https://www.cpubenchmark.net/cpu-list/amd))
-| รุ่น | CPU Mark | ใหม่ | เดิม |
-|---|---|---|---|
-| Intel Celeron G6900 | 4,471 | 7 | 9 |
-| Intel Pentium Gold G7400 | 6,700 | 10 | 14 |
-| Intel Core i3-12100F | 13,948 | 21 | 21 |
-| Intel Core i5-12400F | 19,510 | 30 | 32 |
-| AMD Ryzen 5 7500F | 26,485 | 40 | 45 |
-| AMD Ryzen 5 7600 | 26,961 | 41 | 52 |
-| AMD Ryzen 7 9700X | 36,906 | 56 | 76 |
-| Intel Core i5-14600KF | 38,188 | 58 | 72 |
-| AMD Ryzen 7 9800X3D | 39,914 | 61 | 92 |
-| AMD Ryzen 9 9950X | 65,678 | 100 | 97 |
+| รุ่น | ซ็อกเก็ต | CPU Mark | คะแนน | USD | บาทในเกม | วัตต์ |
+|---|---|---|---|---|---|---|
+| Intel 300 | LGA1700 | 7,231 | 11 | 109.99 | 3,740 | 46 |
+| Intel Core i3-12100F | LGA1700 | 13,948 | 21 | 145.99 | 4,960 | 89 🔎 |
+| AMD Ryzen 5 5600 | AM4 | 21,490 | 33 | 123.56 | 4,200 | 65 |
+| Intel Core i5-14400 | LGA1700 | 24,899 | 38 | 169.97 | 5,770 | 148 |
+| AMD Ryzen 5 7500F | AM5 | 26,487 | 40 | 114.21 | 3,880 | 65 |
+| AMD Ryzen 5 7600 | AM5 | 26,961 | 41 | 310.73 | 10,560 | 65 |
+| AMD Ryzen 7 5800X3D | AM4 | 28,294 | 43 | 369.99 | 12,570 | 105 |
+| AMD Ryzen 7 7800X3D | AM5 | 34,283 | 52 | 339.00 | 11,520 | 120 |
+| Intel Core i5-14600KF | LGA1700 | 38,188 | 58 | 229.63 | 7,800 | 181 |
+| Intel Core i7-14700F | LGA1700 | 41,239 | 63 | 304.99 | 10,360 | 219 |
+| Intel Core i9-14900F | LGA1700 | 46,412 | 71 | 544.00 | 18,480 | 219 |
+| AMD Ryzen 9 9950X | AM5 | 65,679 | 100 | 489.00 | 16,610 | 170 |
 
+- ราคา: Pangoly (ร้านในสหรัฐฯ) วันที่ 3 ธ.ค. 2026 × 33.973 บาท ([อัตราอ้างอิง ธปท.](https://app.bot.or.th/BTWS_STAT/statistics/BOTWEBSTAT.aspx?reportID=123&language=eng) วันเดียวกัน 🔎) ปัดเป็นหลักสิบ
+- i3-12100F 89W ยังไม่ได้เปิดหน้า Intel ยืนยัน
+- [i7-14700F](https://www.intel.com/content/www/us/en/products/sku/236854/intel-core-i7-processor-14700f-33m-cache-up-to-5-40-ghz/specifications.html) / [i5-14400](https://www.intel.com/content/www/us/en/products/sku/236788/intel-core-i5-processor-14400-20m-cache-up-to-4-70-ghz/specifications.html) / [5800X3D](https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-7-5800x3d.html) / [7800X3D](https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800x3d.html) 🔎 ที่เหลือดู docs/parts-list.txt
 CPU Mark เป็นค่าเฉลี่ยของการทดสอบ 8 แบบ ([วิธีวัด](https://www.cpubenchmark.net/cpu_test_info.html)) ไม่ได้วัดเกม
-**ข้อจำกัดที่ต้องเขียนในเล่ม:** Ryzen 7 9800X3D เป็น CPU สำหรับเกม แต่ได้แค่ 61
+**ข้อจำกัดที่ต้องเขียนในเล่ม:** Ryzen 7 7800X3D และ 5800X3D เป็น CPU สำหรับเกม แต่ได้แค่ 52 และ 43
 
 ### GPU ✅ ([ตารางรวม](https://www.videocardbenchmark.net/gpu_list.php))
-| รุ่น | G3D Mark | ใหม่ | เดิม |
-|---|---|---|---|
-| Intel Arc A380 | 6,347 | 19 | 20 |
-| GeForce GTX 1650 | 7,860 | 23 | 13 |
-| Radeon RX 6500 XT | 9,621 | 28 | 28 |
-| Radeon RX 6600 | 15,027 | 44 | 38 |
-| Intel Arc B580 | 16,097 | 47 | 48 |
-| Radeon RX 7700 XT | 22,800 | 67 | 60 |
-| GeForce RTX 5070 | 28,688 | 84 | 72 |
-| GeForce RTX 5070 Ti | 32,338 | 95 | 80 |
-| GeForce RTX 4080 SUPER | 34,219 | 100 | 96 |
-| ออนบอร์ด Intel UHD 710 (G6900, G7400) | 1,044 | 3 | ถือเป็น 0 |
-| ออนบอร์ด Ryzen 5 7600 | 1,662 | 5 | ถือเป็น 0 |
-| ออนบอร์ด Ryzen 7 9700X | 2,250 | 7 | ถือเป็น 0 |
-| ออนบอร์ด Ryzen 7 9800X3D | 1,830 | 5 | ถือเป็น 0 |
-| ออนบอร์ด Ryzen 9 9950X | 1,770 | 5 | ถือเป็น 0 |
+| รุ่น | G3D Mark | คะแนน | USD | บาทในเกม | วัตต์ | ยาว (มม.) | PSU ที่แนะนำ | สเปกอ้างอิงจาก 🔎 |
+|---|---|---|---|---|---|---|---|---|
+| Intel Arc A380 | 6,348 | 20 | 189.99 | 6,450 | 75 | 190 ❌ | 500 | [ASRock Challenger ITX](https://www.pccasegear.com/products/74315/asrock-intel-arc-a380-challenger-oc-gddr6-6gb) |
+| GeForce RTX 3050 6GB | 10,739 | 33 | 278.88 | 9,470 | 70 | 189 | 300 | [MSI VENTUS 2X](https://www.msi.com/Graphics-Card/GeForce-RTX-3050-VENTUS-2X-6G-OC/Specification) |
+| GeForce GTX 1660 | 11,612 | 36 | 199.00 | 6,760 | 120 | 216 | 450 | [ZOTAC Twin Fan](https://www.zotac.com/download/mediadrivers/External/GraphicsCard/1660/Brochure/ZT-T16600M-10M-brochure.pdf) |
+| Radeon RX 7600 | 16,431 | 51 | 455.68 | 15,480 | 165 | 240 | 550 | [AMD](https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600.html) / [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-7600-8g-gddr6) |
+| GeForce RTX 3060 12GB | 16,692 | 52 | 480.99 | 16,340 | 170 | 235 | 550 | [MSI VENTUS 2X](https://www.msi.com/Graphics-Card/GeForce-RTX-3060-VENTUS-2X-12G-OC/Specification) |
+| Radeon RX 9060 XT 16GB | 20,150 | 62 | 796.57 | 27,060 | 160 | 240 | 450 | [AMD](https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt.html) / [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9060-xt-16g-gddr6) |
+| GeForce RTX 5060 | 20,569 | 64 | 516.66 | 17,550 | 145 | 197 | 550 | [NVIDIA](https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-family/) / [MSI VENTUS 2X](https://www.msi.com/Graphics-Card/GeForce-RTX-5060-8G-VENTUS-2X-OC/Specification) |
+| Radeon RX 9070 | 25,382 | 78 | 860.56 | 29,240 | 220 | 280 | 650 | [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-16g-gddr6) |
+| Radeon RX 9070 XT | 26,933 | 83 | 1,067.24 | 36,260 | 304 | 320 | 750 | [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-xt-16g-gddr6) |
+| GeForce RTX 5070 Ti | 32,339 | 100 | 1,463.97 | 49,740 | 300 | 303 | 750 | [MSI VENTUS 3X](https://www.msi.com/Graphics-Card/GeForce-RTX-5070-Ti-16G-VENTUS-3X-OC/Specification) |
+| ออนบอร์ด Intel UHD 710 (Intel 300) | 1,044 | 3 | | | | | | |
+| ออนบอร์ด Intel UHD 730 (i5-14400) | 1,545 | 5 | | | | | | |
+| ออนบอร์ด Ryzen 5 7600 | 1,662 | 5 | | | | | | |
+| ออนบอร์ด Ryzen 7 7800X3D | 1,758 | 5 | | | | | | |
+| ออนบอร์ด Ryzen 9 9950X | 1,770 | 5 | | | | | | |
 
-- ในร้าน GTX 1650 ถูกกว่า A380 แต่ได้คะแนนสูงกว่า ลำดับเดิมในโค้ดกลับกัน (แก้แล้ว)
-- ในโค้ดใช้ชื่อ "RX 6500 XT 8GB" แต่ PassMark มีค่าเดียวไม่แยกขนาดแรม
-
+- ความยาวการ์ดต่างกันตามยี่ห้อ ค่านี้คือรุ่นย่อยที่อ้างอิงเท่านั้น (A380 ยาว 190 เป็นค่าเดิมในเกม ยังไม่มีแหล่ง)
+- ราคาคิดแบบเดียวกับ CPU ราคาเป็นค่าเฉลี่ยทุกยี่ห้อ จึงไม่ใช่ราคาของรุ่นย่อยในคอลัมน์ขวา
 ### RAM ✅ ([DDR4](https://www.memorybenchmark.net/threaded_ddr4.html) / [DDR5](https://www.memorybenchmark.net/threaded_ddr5.html) PassMark วัดและแสดงผลรายรุ่นของโมดูล)
 | ชุดในร้าน | รุ่นใน PassMark | Threaded MB/s | จำนวนผล | ใหม่ | เดิม |
 |---|---|---|---|---|---|
@@ -197,18 +228,18 @@ CPU Mark เป็นค่าเฉลี่ยของการทดสอ�
 
 | ในเกม → ของจริง | tier | CPU | GPU | แรม | ไดรฟ์ |
 |---|---|---|---|---|---|
-| Elderly Ring → [ELDEN RING](https://store.steampowered.com/app/1245620/) | min | i5-8400 9,235 → **14** (R3 3300X) | RX 580 8,780 → **26** (GTX 1060 3GB) | 12 GB | 60 GB |
-| | rec | i7-8700K 13,553 → **21** (R5 3600X) | RX Vega 56 12,908 → **38** (GTX 1070) | 16 GB | 60 GB |
-| UnknownPlayer's Peacegrounds → [PUBG](https://store.steampowered.com/app/578080/) | min | FX-6300 4,236 → **6** (i5-4430) | R7 370 4,478 → **13** (GTX 960) | 8 GB | 40 GB |
-| | rec | i5-6600K 6,311 → **10** (R5 1600) | RX 580 8,780 → **26** (GTX 1060 3GB) | 16 GB | 50 GB |
+| Elderly Ring → [ELDEN RING](https://store.steampowered.com/app/1245620/) | min | i5-8400 9,235 → **14** (R3 3300X) | RX 580 8,780 → **27** (GTX 1060 3GB) | 12 GB | 60 GB |
+| | rec | i7-8700K 13,553 → **21** (R5 3600X) | RX Vega 56 12,908 → **40** (GTX 1070) | 16 GB | 60 GB |
+| UnknownPlayer's Peacegrounds → [PUBG](https://store.steampowered.com/app/578080/) | min | FX-6300 4,236 → **6** (i5-4430) | R7 370 4,478 → **14** (GTX 960) | 8 GB | 40 GB |
+| | rec | i5-6600K 6,311 → **10** (R5 1600) | RX 580 8,780 → **27** (GTX 1060 3GB) | 16 GB | 50 GB |
 | Petty Theft Manual V → [GTA V Enhanced](https://store.steampowered.com/app/3240220/) | min | FX-9590 6,836 → **10** (i7-4770) | GTX 1630 4,966 → **15** (RX 6400) | 8 GB | SSD 105 GB |
-| | rec | i5-9600K 10,654 → **16** (R5 3600) | RTX 3060 8GB 15,260 → **45** (RX 6600 XT) | 16 GB | SSD 105 GB |
+| | rec | i5-9600K 10,654 → **16** (R5 3600) | RTX 3060 8GB 15,260 → **47** (RX 6600 XT) | 16 GB | SSD 105 GB |
 | VALORANT → [VALORANT](https://support.riotgames.com/en-us/valorant/support-tools/minimum-recommended-pc-specs) | min | i3-540 1,566 → **2** (Athlon 200GE) | R5 220 149 → **0** (HD 4000) | 4 GB | ไม่ได้ใช้ |
-| | rec | i3-4150 3,390 → **5** (R3 1200) | GT 730 819 → **2** (R7 240) | 4 GB | ไม่ได้ใช้ |
-| BARK → [ARK: Survival Ascended](https://store.steampowered.com/app/2399830/) | min | i7-6800K 10,691 → **16** (R5 2600X) | RX 5600 XT 13,365 → **39** (GTX 1080) | 16 GB | SSD 180 GB |
-| | rec | i5-10600K 14,236 → **22** (R5 3600X) | RX 6800 22,048 → **64** (RTX 3080) | 32 GB | SSD 180 GB |
-| Steampunk 1877 → [Cyberpunk 2077](https://www.cyberpunk.net/en/news/48271/update-to-pc-system-requirements) | min | i7-6700 8,033 → **12** (R5 1600) | Arc A380 6,347 → **19** (RX 580, GTX 1060) | 12 GB | SSD 70 GB |
-| | rec | i7-12700 29,724 → **45** (R7 7800X3D) | Arc A770 13,389 → **39** (RX 5700 XT, RTX 2060 SUPER) | 16 GB | SSD 70 GB |
+| | rec | i3-4150 3,390 → **5** (R3 1200) | GT 730 819 → **3** (R7 240) | 4 GB | ไม่ได้ใช้ |
+| BARK → [ARK: Survival Ascended](https://store.steampowered.com/app/2399830/) | min | i7-6800K 10,691 → **16** (R5 2600X) | RX 5600 XT 13,365 → **41** (GTX 1080) | 16 GB | SSD 180 GB |
+| | rec | i5-10600K 14,236 → **22** (R5 3600X) | RX 6800 22,048 → **68** (RTX 3080) | 32 GB | SSD 180 GB |
+| Steampunk 1877 → [Cyberpunk 2077](https://www.cyberpunk.net/en/news/48271/update-to-pc-system-requirements) | min | i7-6700 8,033 → **12** (R5 1600) | Arc A380 6,348 → **20** (RX 580, GTX 1060) | 12 GB | SSD 70 GB |
+| | rec | i7-12700 29,724 → **45** (R7 7800X3D) | Arc A770 13,389 → **41** (RX 5700 XT, RTX 2060 SUPER) | 16 GB | SSD 70 GB |
 
 หมายเหตุการเลือกแหล่ง:
 - **Cyberpunk 2077 กลับเข้ามา** เพราะเจอตารางทางการที่ระบุรุ่นครบ
@@ -224,23 +255,21 @@ CPU Mark เป็นค่าเฉลี่ยของการทดสอ�
 
 | เกม | ระดับ | CPU | GPU | แรม | ราคา |
 |---|---|---|---|---|---|
-| VALORANT | min, rec | G6900 | ออนบอร์ด | 8 GB | 7,940 |
-| PUBG | min | G6900 | GTX 1650 | 8 GB | 11,730 |
-| | rec | G7400 | RX 6500 XT | 16 GB | 14,530 |
-| GTA V | min | G7400 | GTX 1650 | 8 GB | 12,230 |
-| | rec | i3-12100F | Arc B580 | 16 GB | 20,340 |
-| ELDEN RING | min | i3-12100F | RX 6500 XT | 16 GB | 15,030 |
-| | rec | i3-12100F | RX 6600 | 16 GB | 16,730 |
-| Cyberpunk 2077 | min | i3-12100F | GTX 1650 | 16 GB | 13,230 |
-| | rec | i5-14600KF | RX 6600 | 16 GB | 23,630 |
-| ARK | min | i3-12100F | RX 6600 | 16 GB | 16,730 |
-| | rec | i5-12400F | RX 7700 XT | 32 GB | 27,140 |
+| VALORANT | min, rec | Intel 300 | ออนบอร์ด | 8 GB | 10,350 |
+| PUBG | min | Intel 300 | Arc A380 | 8 GB | 16,800 |
+| | rec | Intel 300 | GTX 1660 | 16 GB | 17,610 |
+| GTA V | min | Intel 300 | Arc A380 | 8 GB | 16,800 |
+| | rec | Ryzen 5 5600 | RX 7600 | 16 GB | 27,530 |
+| ELDEN RING | min | Ryzen 5 5600 | GTX 1660 | 16 GB | 18,670 |
+| | rec | Ryzen 5 5600 | RX 7600 | 16 GB | 27,530 |
+| Cyberpunk 2077 | min | Ryzen 5 5600 | Arc A380 | 16 GB | 18,360 |
+| | rec | i5-14600KF | RX 7600 | 16 GB | 30,530 |
+| ARK | min | Ryzen 5 5600 | RX 7600 | 16 GB | 27,530 |
+| | rec | Ryzen 5 5600 | RX 9070 | 32 GB | 43,190 |
 
-- i3-12100F เป็นคำตอบ 5 จาก 12 โจทย์ (42%)
+- Ryzen 5 5600 เป็นคำตอบ 6 จาก 12 โจทย์ (50%) และ Intel 300 อีก 5 โจทย์
 - **VALORANT Minimum กับ Recommended ได้ชุดเดียวกัน** เพราะชิ้นที่อ่อนที่สุดในร้านเกินทั้งสองระดับ
-- **ไม่เคยเป็นคำตอบที่ถูกที่สุด:** CPU ฝั่ง AMD ทั้ง 5 ตัว, Arc A380, RTX 5070, RTX 5070 Ti, RTX 4080 SUPER, แรม 64 GB และไดรฟ์อื่นนอกจาก A400
-  ผู้เล่นยังซื้อได้ แต่จะเกินความต้องการของลูกค้า
-
+- CPU AM5 ทุกตัวไม่เคยเป็นคำตอบที่ถูกที่สุด เพราะบอร์ดและแรม DDR5 แพงกว่า ผู้เล่นยังใช้ได้ถ้างบถึง
 นี่เป็นผลของการใช้ค่าตามจริง ไม่ใช่ข้อผิดพลาดของสูตร
 
 ## 5. โปรแกรมที่ตัดออก (16 ตัว)
@@ -269,14 +298,19 @@ CPU Mark เป็นค่าเฉลี่ยของการทดสอ�
 | งบต่ำสุด | × 1.00 | 📐 | ให้ซื้อชุดที่ตอบได้ไหวเสมอ |
 | งบสูงสุด Easy / Normal / Hard | × 1.30 / 1.20 / 1.10 | 📐 | ปรับจากผลทดสอบกับผู้เล่น |
 | เพดานเกินงบ | 10% | 📐 | เหมือนข้อบน |
-| ราคาชิ้นส่วน | "ราคาตลาดไทยโดยประมาณ" | ❌ | จดราคาจากร้านจริงพร้อม URL และวันที่ ทุกรุ่น |
-| watt, ขนาดการ์ด, ซ็อกเก็ต, ขนาดเคส, PSU ที่การ์ดจอแนะนำ | ไม่มี URL | ❌ | เก็บจาก spec sheet ผู้ผลิตทุกรุ่น |
+| เส้นตัดเกรด A / B / C / D | 90 / 80 / 70 / 60 | 📐 | ข้อ 2.8 ปรับจากผลทดสอบกับผู้เล่น |
+| ราคา CPU / GPU | USD 3 ธ.ค. 2026 × 33.973 | ✅ / 🔎 | Pangoly ✅ อัตราแลกเปลี่ยน ธปท. 🔎 เป็นราคาสหรัฐฯ ไม่ใช่ราคาไทย |
+| ราคาหมวดอื่น | "ราคาตลาดไทยโดยประมาณ" | ❌ | จดราคาจากร้านจริงพร้อม URL และวันที่ (3 รุ่นที่เพิ่มใหม่มาจากหน้าร้าน JIB / BNN แต่คนละวันที่) |
+| วัตต์ของบอร์ด AM4 สองรุ่น | 40 / 46 | ❌ | ประมาณเทียบบอร์ดรุ่นใกล้กัน |
+| watt ของหมวดอื่น, ขนาดเคส | ไม่มี URL | ❌ | เก็บจาก spec sheet ผู้ผลิตทุกรุ่น |
 | perfScore ของ Mainboard / PSU / Case | ตั้งเอง | ❌ | ไม่ได้ใช้คิดคะแนน แต่หน้า Assemble ยังแสดงอยู่ |
 
 AHP คือวิธีหาน้ำหนักของ Saaty ให้ผู้เชี่ยวชาญเทียบความสำคัญทีละคู่
 และมีค่า consistency ratio (เกณฑ์ไม่เกิน 0.1) บอกว่าคำตอบขัดกันเองไหม 🔎 ยังต้องหาเอกสารต้นฉบับมาอ้างในเล่ม
 
 ## 7. เทียบกับ ranking อีกเจ้า
+
+> ⚠️ ตารางนี้คิดจากรายการ CPU / GPU ชุดเก่า (ฉบับที่ 4) ต้องคำนวณใหม่กับรายการปัจจุบันก่อนใส่ในเล่ม
 
 เทียบลำดับของ PassMark กับ 3DMark ของ UL ซึ่งใช้ค่ามัธยฐานจากผลที่ผู้ใช้ส่งเข้ามา ✅
 

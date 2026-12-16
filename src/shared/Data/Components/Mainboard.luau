@@ -1,8 +1,9 @@
 --!strict
--- Mainboard.luau — แคตตาล็อกเมนบอร์ด 6 รุ่น (AM5 3 รุ่น / LGA1700 3 รุ่น)
+-- Mainboard.luau — แคตตาล็อกเมนบอร์ด 8 รุ่น (LGA1700 3 รุ่น / AM5 3 รุ่น / AM4 2 รุ่น)
 -- socket ต้องครอบคลุมทุกค่าที่มีใน CPU.luau และมีอย่างน้อย 2 รุ่นต่อ socket
 -- เพื่อให้ผู้เล่นมีทางเลือกเสมอ ไม่ว่าโจทย์จะบังคับซีพียูตัวไหน
 -- ราคาเป็นบาท อ้างอิงราคาตลาดไทยโดยประมาณ (JIB/Advice) ไว้ปรับได้ที่นี่ที่เดียว
+-- maxRamGB ตามหน้าสเปกผู้ผลิต (ที่มาอยู่ใน docs/parts-list.txt) / บอร์ด AM4: PRO-VDH จาก JIB (ต.ค. 2026), TOMAHAWK จาก BNN
 -- perfScore ต้องอยู่ในช่วงของ tier: t1=0-20, t2=21-40, t3=41-60, t4=61-80, t5=81-100
 
 local Types = require(script.Parent.Parent.Parent.Types)
@@ -38,9 +39,25 @@ local Mainboards: { Types.Mainboard } = {
 		ramSlots = 2,
 		maxRamGB = 96, -- DDR5 แถวละ 48GB × 2 แถว
 		m2Slots = 1,
+		maxCpuWatt = 120, -- หน้าสเปก ASUS ระบุว่ารองรับซีพียู AMD ถึง 120W (9950X 170W ใส่ไม่ได้)
 	},
 
 	-- tier 2 — บอร์ดงานทั่วไป เริ่มมีสล็อตแรมครบ 4
+	{
+		id = "mb_b550m_ddr4",
+		name = "MSI B550M PRO-VDH WIFI",
+		category = "Mainboard",
+		price = 2890,
+		watt = 40, -- ประมาณเอง ผู้ผลิตไม่ระบุ
+		perfScore = 30, -- ตั้งเอง ไม่ใช้คิดคะแนน
+		tier = 2,
+		socket = "AM4",
+		ramType = "DDR4", -- AM4 รองรับ DDR4 อย่างเดียว
+		formFactor = "mATX",
+		ramSlots = 4,
+		maxRamGB = 128,
+		m2Slots = 2,
+	},
 	{
 		id = "mb_b760m_ddr5",
 		name = "MSI PRO B760M-A WIFI",
@@ -53,11 +70,26 @@ local Mainboards: { Types.Mainboard } = {
 		ramType = "DDR5",
 		formFactor = "mATX",
 		ramSlots = 4,
-		maxRamGB = 192, -- DDR5 แถวละ 48GB × 4 แถว
+		maxRamGB = 256,
 		m2Slots = 2,
 	},
 
 	-- tier 3 — บอร์ดเกมมิ่งขนาดเต็ม อัปเกรดได้ยาว
+	{
+		id = "mb_b550_atx",
+		name = "MSI MAG B550 TOMAHAWK",
+		category = "Mainboard",
+		price = 5390,
+		watt = 46, -- ประมาณเอง ผู้ผลิตไม่ระบุ
+		perfScore = 50, -- ตั้งเอง ไม่ใช้คิดคะแนน
+		tier = 3,
+		socket = "AM4",
+		ramType = "DDR4",
+		formFactor = "ATX",
+		ramSlots = 4,
+		maxRamGB = 128,
+		m2Slots = 2,
+	},
 	{
 		id = "mb_b650_atx",
 		name = "GIGABYTE B650 EAGLE AX",
@@ -70,7 +102,7 @@ local Mainboards: { Types.Mainboard } = {
 		ramType = "DDR5",
 		formFactor = "ATX",
 		ramSlots = 4,
-		maxRamGB = 192,
+		maxRamGB = 256,
 		m2Slots = 3,
 	},
 
@@ -87,7 +119,7 @@ local Mainboards: { Types.Mainboard } = {
 		ramType = "DDR5",
 		formFactor = "Mini-ITX",
 		ramSlots = 2, -- Mini-ITX มีที่ว่างแค่ 2 แถวเสมอ
-		maxRamGB = 96,
+		maxRamGB = 128,
 		m2Slots = 2,
 	},
 
@@ -104,7 +136,7 @@ local Mainboards: { Types.Mainboard } = {
 		ramType = "DDR5",
 		formFactor = "ATX",
 		ramSlots = 4,
-		maxRamGB = 192,
+		maxRamGB = 256,
 		m2Slots = 4,
 	},
 }

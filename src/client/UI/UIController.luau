@@ -26,10 +26,13 @@ local BalanceController = require(script.Parent.BalanceController)
 local QuestController = require(script.Parent.QuestController)
 local UpgradeController = require(script.Parent.UpgradeController)
 local AssembleController = require(script.Parent.AssembleController)
+local OrderController = require(script.Parent.OrderController)
+local BudgetController = require(script.Parent.BudgetController)
+local ResultController = require(script.Parent.ResultController)
 local CameraController = require(script.Parent.Parent.Camera.CameraController)
 local InteractionService = require(script.Parent.Parent.Interaction.InteractionService)
 
-export type ScreenName = "Title" | "Store" | "Upgrade" | "Workshop" | "Assemble"
+export type ScreenName = "Title" | "Store" | "Upgrade" | "Workshop" | "Assemble" | "Result"
 
 type ScreenState = {
 	title: boolean, -- PlayerGui.Title.Enabled
@@ -38,6 +41,7 @@ type ScreenState = {
 	workshop: boolean, -- GUI.Workshop.Visible
 	workshopHud: boolean, -- GUI.WorkshopHUD.Visible (Day + Require ใช้ร่วมกันหน้า Workshop / Assemble)
 	assemble: boolean, -- GUI.AssembleDock (AssembleController คุม)
+	result: boolean, -- GUI.Result หน้าคะแนน (ResultController คุม)
 	blur: boolean, -- เบลอฉากหลัง (BlurEffect "UIBlur" ใน Lighting)
 	camera: CameraController.CameraMode,
 	look: boolean, -- เอียงกล้องตามเคอร์เซอร์
@@ -56,30 +60,36 @@ type ScreenState = {
 	  GUI.Workshop ซ่อน (Balance / ปุ่ม / ข้อความ hint ไม่บังโต๊ะ) เหลือ WorkshopHUD กับ UI ของ AssembleController
 	  เปิดการคลิก 3D ไว้ให้คลิกช่องบนโต๊ะ (Slots) สลับหมวดใน AssembleDock (AssembleController)
 	  กด Q หรือปุ่ม CloseTable ของ GUI.AssembleDock กลับหน้า Workshop / Submit แล้วกลับ Store
+	- Result  : หน้าคะแนน แสดงหลังคุยส่งมอบเครื่องจบ Main ซ่อน (ลูกค้าคนใหม่ที่มาถึงจะรอใน Main เหมือนหน้า Upgrade)
+	  กด Continue กลับ Store
 	- Main.SettingButton ยังไม่มีหน้า Setting ปล่อยไว้ไม่ผูกอะไร
 ]]
 local SCREENS: { [ScreenName]: ScreenState } = {
 	Title = {
-		title = true, main = false, upgrade = false, workshop = false, workshopHud = false, assemble = false, blur = false,
+		title = true, main = false, upgrade = false, workshop = false, workshopHud = false, assemble = false, result = false, blur = false,
 		camera = "Store", look = false, interact = false,
 	},
 	Store = {
-		title = false, main = true, upgrade = false, workshop = false, workshopHud = false, assemble = false, blur = false,
+		title = false, main = true, upgrade = false, workshop = false, workshopHud = false, assemble = false, result = false, blur = false,
 		camera = "Store", look = true, interact = true,
 		loadingText = "กำลังกลับสู่หน้าร้าน",
 	},
 	Upgrade = {
-		title = false, main = false, upgrade = true, workshop = false, workshopHud = false, assemble = false, blur = true,
+		title = false, main = false, upgrade = true, workshop = false, workshopHud = false, assemble = false, result = false, blur = true,
 		camera = "Store", look = false, interact = false,
 	},
 	Workshop = {
-		title = false, main = false, upgrade = false, workshop = true, workshopHud = true, assemble = false, blur = false,
+		title = false, main = false, upgrade = false, workshop = true, workshopHud = true, assemble = false, result = false, blur = false,
 		camera = "Workshop", look = true, interact = true,
 		loadingText = "กำลังเข้าสู่ห้องประกอบ",
 	},
 	Assemble = {
-		title = false, main = false, upgrade = false, workshop = false, workshopHud = true, assemble = true, blur = false,
+		title = false, main = false, upgrade = false, workshop = false, workshopHud = true, assemble = true, result = false, blur = false,
 		camera = "Assemble", look = true, interact = true,
+	},
+	Result = {
+		title = false, main = false, upgrade = false, workshop = false, workshopHud = false, assemble = false, result = true, blur = true,
+		camera = "Store", look = false, interact = false,
 	},
 }
 
@@ -137,6 +147,7 @@ local function applyScreen(state: ScreenState, instant: boolean?): ()
 	setFrameShown(workshopFrame, state.workshop, WORKSHOP_EDGE, instant)
 	setFrameShown(workshopHudFrame, state.workshopHud, WORKSHOP_HUD_EDGE, instant)
 	AssembleController.setShown(state.assemble, instant)
+	ResultController.setShown(state.result, instant)
 	if state.blur then
 		UIAnimator.blurIn(instant)
 	else
@@ -272,7 +283,7 @@ end
 	เริ่มระบบ UI เรียกครั้งเดียวจาก init.client.luau หลัง CameraController และ InteractionService
 	ลำดับ: เริ่มหาเสียง UI → หา ScreenGui/frame หลัก → เตรียมจอโหลด → เข้าหน้า Title ทันที → ผูกปุ่ม
 	→ ใส่เอฟเฟกต์ปุ่ม → ลงทะเบียน Computer / Assemble Table → ปุ่ม Q
-	→ เริ่ม DialogueController / BalanceController / QuestController / UpgradeController
+	→ เริ่ม DialogueController / BalanceController / QuestController / UpgradeController / OrderController
 	ปุ่ม Play ส่ง Remotes.GameStarted ให้ server เริ่มส่งลูกค้าและส่งข้อมูลร้าน (เงิน / อัปเกรด / เควส)
 ]]
 function UIController.init(): ()
@@ -331,11 +342,21 @@ function UIController.init(): ()
 	task.spawn(registerClickable, "Store.Furnitures.Computer", "Upgrade")
 	task.spawn(registerClickable, "Workshop.Furnitures.Assemble Table", "Assemble")
 	UserInputService.InputBegan:Connect(onInputBegan)
-	task.spawn(DialogueController.init, mainFrame)
+	task.spawn(ResultController.init, gui, function(): ()
+		UIController.goTo("Store")
+	end)
+	-- คุยจบแล้วมีผลคะแนน (= เพิ่งคุยส่งมอบเครื่อง) ไปหน้าคะแนนก่อน / คุยรับออเดอร์จบ = อยู่หน้าร้านต่อ
+	task.spawn(DialogueController.init, mainFrame, function(npcId: string): ()
+		if ResultController.prepare(npcId) then
+			UIController.goTo("Result")
+		end
+	end)
 	local assembleDock = if gui ~= nil then SafeFind.path(gui, "AssembleDock", "GuiObject", CHILD_TIMEOUT) :: GuiObject? else nil
 	task.spawn(BalanceController.init, mainFrame, upgradeFrame, workshopFrame, assembleDock)
 	task.spawn(QuestController.init, mainFrame)
 	task.spawn(UpgradeController.init, upgradeFrame)
+	task.spawn(OrderController.init, workshopHudFrame)
+	task.spawn(BudgetController.init, workshopHudFrame)
 	task.spawn(AssembleController.init, gui, {
 		onOpenTable = function(): ()
 			UIController.goTo("Assemble")
@@ -344,8 +365,11 @@ function UIController.init(): ()
 			UIController.goTo("Workshop")
 		end,
 		onSubmitted = function(): ()
+			OrderController.clear()
+			BudgetController.clear()
 			UIController.goTo("Store")
 		end,
+		onSpentChanged = BudgetController.setSpent,
 		-- ระหว่างลากชิ้นส่วนปิดการเอียงกล้อง ปล่อยแล้วกลับเป็นค่าของหน้าที่อยู่ตอนนี้
 		setCameraLook = function(enabled: boolean): ()
 			local screen = current

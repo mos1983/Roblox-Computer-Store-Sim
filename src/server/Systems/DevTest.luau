@@ -18,6 +18,7 @@
 	6. ตรวจว่า perfScore ของทุกชิ้นอยู่ในช่วงของ tier ตัวเอง
 	7. ตรวจว่าทุก socket ประกอบ CPU + Mainboard + RAM + Case ได้จริงอย่างน้อย 1 ชุด
 	8. สูตรคะแนนและกติกาการ์ดจอออนบอร์ด เทียบกับตัวอย่างที่คำนวณไว้ใน docs/CRITERIA.md
+	9. กติกาความเข้ากันได้ (CompatibilityRules) ครบทุกข้อ ทั้งกรณีผ่านและไม่ผ่าน
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +34,7 @@ local Components = require(Shared.Data.Components)
 local CatalogInspector = require(Shared.Data.CatalogInspector)
 local RequestConfig = require(Shared.Config.RequestConfig)
 local BuildRules = require(Shared.BuildRules)
+local CompatibilityRules = require(Shared.CompatibilityRules)
 local ScoringService = require(script.Parent.ScoringService)
 
 local DEFAULT_SEED = 20260901
@@ -51,7 +53,7 @@ local DevTest = {}
 -- นับปัญหาของการรันรอบปัจจุบัน รีเซ็ตทุกครั้งที่เรียก run()
 local issueCount = 0
 
--- warn ปัญหาที่ไม่ได้ผูกกับโจทย์ใบไหน (ใช้กับเทสข้อ 4-8)
+-- warn ปัญหาที่ไม่ได้ผูกกับโจทย์ใบไหน (ใช้กับเทสข้อ 4-9)
 local function fail(message: string)
 	issueCount += 1
 	warn(string.format("[DevTest] %s", message))
@@ -487,24 +489,29 @@ local function testScoring()
 	end
 	local ram32, sata = "ram_ddr4_32gb_3600", "sto_sata_480gb"
 
-	-- BARK Recommended ต้องการ CPU 22 / GPU 64 / RAM 32GB / SSD 180GB
-	expectNear("Fit: 12400F + RX 7700 XT", fitOf("cpu_i5_12400f", "gpu_rx_7700xt", ram32, sata), 100, 0.01)
-	expectNear("Fit: 12100F + RX 6600", fitOf("cpu_i3_12100f", "gpu_rx_6600", ram32, sata), 71.76, 0.01)
-	expectNear("Fit: 9950X ออนบอร์ด", fitOf("cpu_r9_9950x", nil, "ram_ddr5_32gb_6000", sata), 9.07, 0.01)
-	expectNear("Fit: 12400F ไม่มีการ์ดจอเลย", fitOf("cpu_i5_12400f", nil, ram32, sata), 0, 0)
-	expectNear("Fit: แรม 16GB ไม่ถึง", fitOf("cpu_i5_12400f", "gpu_rx_7700xt", "ram_ddr4_16gb_3200", sata), 0, 0)
-	expectNear("Fit: HDD แต่ต้องเป็น SSD", fitOf("cpu_i5_12400f", "gpu_rx_7700xt", ram32, "sto_hdd_2tb"), 0, 0)
+	-- BARK Recommended ต้องการ CPU 22 / GPU 68 / RAM 32GB / SSD 180GB
+	expectNear("Fit: 14400 + RX 9070", fitOf("cpu_i5_14400", "gpu_rx_9070", ram32, sata), 100, 0.01)
+	expectNear("Fit: 12100F + RX 7600", fitOf("cpu_i3_12100f", "gpu_rx_7600", ram32, sata), 77.49, 0.01)
+	expectNear("Fit: 9950X ออนบอร์ด", fitOf("cpu_r9_9950x", nil, "ram_ddr5_32gb_6000", sata), 8.54, 0.01)
+	expectNear("Fit: 12100F ไม่มีการ์ดจอเลย", fitOf("cpu_i3_12100f", nil, ram32, sata), 0, 0)
+	expectNear("Fit: แรม 16GB ไม่ถึง", fitOf("cpu_i5_14400", "gpu_rx_9070", "ram_ddr4_16gb_3200", sata), 0, 0)
+	expectNear("Fit: HDD แต่ต้องเป็น SSD", fitOf("cpu_i5_14400", "gpu_rx_9070", ram32, "sto_hdd_2tb"), 0, 0)
 
 	expectNear("Budget: พอดีงบ", ScoringService.budgetScore(10000, 10000), 100, 0)
 	expectNear("Budget: เกิน 5%", ScoringService.budgetScore(10500, 10000), 50, 0.01)
 	expectNear("Budget: เกินเพดาน", ScoringService.budgetScore(11500, 10000), 0, 0)
 
+	for _, case in { { 100, "A" }, { 90, "A" }, { 89.5, "A" }, { 89.4, "B" }, { 80, "B" }, { 79, "C" }, { 69, "D" }, { 60, "D" }, { 59, "F" }, { 0, "F" } } do
+		local total, grade = case[1] :: number, case[2] :: string
+		expectTrue(string.format("เกรด: %.1f = %s", total, grade), ScoringService.gradeOf(total) == grade)
+	end
+
 	local base: BuildRules.BuildSelection = {
-		CPU = "cpu_celeron_g6900",
+		CPU = "cpu_intel_300",
 		Mainboard = "mb_h610m_ddr4",
 		RAM = "ram_ddr4_8gb_3200",
 		Storage = sata,
-		PSU = "psu_450w_std",
+		PSU = "psu_500w_std",
 		Case = Components.Case[1].id,
 	}
 	expectTrue("ออนบอร์ดส่งได้โดยไม่ใส่การ์ดจอ (6/6)",
@@ -514,11 +521,83 @@ local function testScoring()
 	expectTrue("ซีพียูรหัส F ไม่ใส่การ์ดจอ = ส่งไม่ได้ (6/7)",
 		not BuildRules.isComplete(noDisplay) and BuildRules.requiredCount(noDisplay) == 7 and BuildRules.validate(noDisplay) == nil)
 	local withGpu = table.clone(base)
-	withGpu.GPU = "gpu_gtx_1650"
+	withGpu.GPU = "gpu_arc_a380"
 	expectTrue("ออนบอร์ดแต่ใส่การ์ดจอเพิ่มก็ส่งได้ (7/7)",
 		BuildRules.requiredCount(withGpu) == 7 and BuildRules.validate(withGpu) ~= nil)
 	withGpu.GPU = "ไม่มีจริง"
 	expectTrue("id การ์ดจอผิด = ส่งไม่ได้แม้ซีพียูมีออนบอร์ด", BuildRules.validate(withGpu) == nil)
+end
+
+-- เทส 9 — กติกาความเข้ากันได้ทีละข้อ: เปลี่ยนชิ้นเดียวจากเครื่องที่ผ่าน แล้วดูว่าเจอปัญหาที่ควรเจอ (หรือไม่เจอ)
+local function testCompatibility()
+	print("[DevTest] --- 9. ความเข้ากันได้ ---")
+
+	local am5: BuildRules.BuildSelection = {
+		CPU = "cpu_r5_7600",
+		Mainboard = "mb_b650_atx",
+		RAM = "ram_ddr5_32gb_6000",
+		GPU = "gpu_rx_9070xt",
+		Storage = "sto_nvme_1tb_gen4",
+		PSU = "psu_750w_gold",
+		Case = "case_atx_mid",
+	}
+	-- expected = ข้อความปัญหาแรก (nil = ต้องไม่มีปัญหา)
+	local function expectIssue(label: string, changes: BuildRules.BuildSelection, expected: string?): ()
+		local selection = table.clone(am5)
+		for category, id in changes do
+			selection[category] = id
+		end
+		local issue = BuildRules.issues(selection)[1]
+		local actual = if issue ~= nil then issue.message else nil
+		local accepted = BuildRules.validate(selection) ~= nil
+		if actual == expected and accepted == (expected == nil) then
+			print(string.format("[DevTest]   ✔ %s → %s", label, actual or "เข้ากันได้"))
+		else
+			fail(string.format("%s ได้ %s (server รับ = %s) ควรเป็น %s", label, tostring(actual), tostring(accepted), tostring(expected)))
+		end
+	end
+
+	expectIssue("เครื่องตั้งต้น", {}, nil)
+	expectIssue("ซีพียู LGA1700 บนบอร์ด AM5", { CPU = "cpu_i5_14400" }, "LGA1700 CPU won't fit AM5 board")
+	expectIssue("ซีพียู AM4 บนบอร์ด AM5", { CPU = "cpu_r5_5600" }, "AM4 CPU won't fit AM5 board")
+	expectIssue("9950X (170W) บนบอร์ดที่รับ 120W", { CPU = "cpu_r9_9950x", Mainboard = "mb_a620m_ddr5" }, "CPU is 170W, board max is 120W")
+	expectIssue("7800X3D (120W) บนบอร์ดที่รับ 120W (พอดี)", { CPU = "cpu_r7_7800x3d", Mainboard = "mb_a620m_ddr5" }, nil)
+	expectIssue("9950X บนบอร์ดที่ไม่ระบุเพดาน", { CPU = "cpu_r9_9950x" }, nil)
+	expectIssue("แรม DDR4 บนบอร์ด DDR5", { RAM = "ram_ddr4_16gb_3200" }, "DDR4 RAM won't fit DDR5 board")
+	expectIssue("แรม 4 แถวบนบอร์ด 2 สล็อต", { RAM = "ram_ddr5_64gb_5600", Mainboard = "mb_a620m_ddr5" }, "4 sticks, board has 2 slots")
+	expectIssue("แรม 4 แถวบนบอร์ด 4 สล็อต", { RAM = "ram_ddr5_64gb_5600" }, nil)
+	expectIssue("บอร์ด ATX ในเคส mATX", { Case = "case_matx_budget" }, "ATX board won't fit this case")
+	expectIssue("การ์ดจอ 320mm ในเคส 320mm (พอดี)", { Case = "case_matx_budget", Mainboard = "mb_a620m_ddr5" }, nil)
+	expectIssue("การ์ดจอยาวเกินเคส", { Case = "case_itx_sff", Mainboard = "mb_b650i_itx" }, "GPU is 320mm, case fits 285mm")
+	expectIssue("PSU ต่ำกว่าที่การ์ดจอแนะนำ", { PSU = "psu_550w_bronze" }, "Needs 750W PSU, has 550W")
+	expectIssue("AM4 + DDR4", { CPU = "cpu_r7_5800x3d", Mainboard = "mb_b550_atx", RAM = "ram_ddr4_32gb_3600" }, nil)
+	-- กำลังไฟรวม × 1.2 มากกว่าค่าที่การ์ดแนะนำ: 219+65+10+160+6 = 460W × 1.2 = 552W (การ์ดแนะนำแค่ 450W)
+	expectIssue("PSU ไม่พอตามกำลังไฟรวม",
+		{ CPU = "cpu_i9_14900f", Mainboard = "mb_z790_atx", GPU = "gpu_rx_9060xt", PSU = "psu_550w_bronze" }, "Needs 552W PSU, has 550W")
+
+	-- ไม่มีบอร์ดในร้านที่ไม่มี M.2 หรือรับแรมได้น้อยกว่า 64GB จึงเทสสองข้อนี้ด้วยบอร์ดจำลอง
+	local smallBoard = table.clone(Components.getById("mb_a620m_ddr5") :: any) :: Types.Mainboard
+	smallBoard.m2Slots = 0
+	smallBoard.maxRamGB = 16
+	expectTrue("บอร์ดไม่มี M.2 ใส่ NVMe ไม่ได้ แต่ใส่ SATA ได้",
+		not CompatibilityRules.storageFitsBoard(Components.getById("sto_nvme_1tb_gen4") :: Types.Storage, smallBoard)
+			and CompatibilityRules.storageFitsBoard(Components.getById("sto_sata_1tb") :: Types.Storage, smallBoard))
+	expectTrue("แรมเกินความจุที่บอร์ดรับได้",
+		not CompatibilityRules.ramFitsBoard(Components.getById("ram_ddr5_32gb_6000") :: Types.RAM, smallBoard))
+
+	-- ทุกชิ้นในร้านต้องมีเครื่องที่ใส่ได้ ไม่งั้นเป็นของตายในร้าน
+	for _, cpu in Components.CPU do
+		for _, gpu in Components.GPU do
+			local strongest = 0
+			for _, psu in Components.PSU do
+				strongest = math.max(strongest, psu.wattOutput)
+			end
+			local needed = CompatibilityRules.requiredPsuWatt(cpu.watt + gpu.watt + 65 + 14 + 9, gpu)
+			if needed > strongest then
+				fail(string.format("%s + %s ต้องใช้ PSU %dW แต่ร้านมีแค่ %dW", cpu.name, gpu.name, needed, strongest))
+			end
+		end
+	end
 end
 
 --[[
@@ -531,12 +610,13 @@ function DevTest.run(seed: number?): boolean
 
 	print(string.format("[DevTest] เริ่มเทสระบบสุ่มโจทย์ (seed = %d, %d ราย/ระดับ)", activeSeed, REQUESTS_PER_DIFFICULTY))
 
-	-- ข้อ 4-8 ไม่ขึ้นกับ seed
+	-- ข้อ 4-9 ไม่ขึ้นกับ seed
 	testEverySpec()
 	testUniqueIds()
 	testTierRanges()
 	testBuildablePerSocket()
 	testScoring()
+	testCompatibility()
 
 	print("[DevTest] --- 1-3. ระบบสุ่มโจทย์ + determinism ---")
 	local firstRun = runSuite(activeSeed, true)

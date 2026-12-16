@@ -16,7 +16,7 @@
 
 	ที่มาของสูตรอยู่ใน docs/CRITERIA.md ข้อ 2.5-2.7
 	⚠️ ใช้ targetSpec (เฉลย) ต้องอยู่ฝั่ง server เท่านั้น
-	ยังไม่ผูกกับเงินรางวัลและยังไม่ตรวจ Compatibility (สองระบบนั้นยังไม่ได้ทำ)
+	ยังไม่ผูกกับเงินรางวัล / ไม่ตรวจความเข้ากันได้ที่นี่ BuildRules.validate ตรวจก่อนแล้ว
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,6 +30,7 @@ local Components = require(Shared.Data.Components)
 
 export type ScoreResult = {
 	total: number, -- 0-100
+	grade: ScoreConfig.Grade, -- A-F จาก total (ScoreConfig.GRADES)
 	fit: number, -- 0-100
 	budget: number, -- 0-100
 	totalPrice: number, -- ราคารวมของเครื่อง
@@ -76,6 +77,17 @@ function ScoringService.budgetScore(totalPrice: number, budgetMax: number): numb
 	return 100 * math.clamp(1 - overspend / ScoreConfig.OVERSPEND_CAP, 0, 1)
 end
 
+-- เกรดของคะแนนรวม ปัดเป็นจำนวนเต็มก่อนเทียบ เกรดจึงตรงกับตัวเลขที่ผู้เล่นเห็นเสมอ
+function ScoringService.gradeOf(total: number): ScoreConfig.Grade
+	local rounded = math.round(total)
+	for _, step in ScoreConfig.GRADES do
+		if rounded >= step.min then
+			return step.grade
+		end
+	end
+	return "F"
+end
+
 --[[
 	คิดคะแนนของเครื่องที่ผ่าน BuildRules.validate แล้ว (id ทุกตัวมีจริงและตรงหมวด)
 	คืน nil เมื่อ selection ขาดหมวดที่ต้องใช้คิดคะแนน
@@ -105,8 +117,11 @@ function ScoringService.evaluate(request: Types.CustomerRequest, selection: Buil
 		request.targetSpec, request.weights, cpu, partOf("GPU") :: Types.GPU?, ram, storage)
 	local budget = ScoringService.budgetScore(totalPrice, request.budgetMax)
 
+	local total = fit * ScoreConfig.FIT_WEIGHT + budget * ScoreConfig.BUDGET_WEIGHT
+
 	return {
-		total = fit * ScoreConfig.FIT_WEIGHT + budget * ScoreConfig.BUDGET_WEIGHT,
+		total = total,
+		grade = ScoringService.gradeOf(total),
 		fit = fit,
 		budget = budget,
 		totalPrice = totalPrice,

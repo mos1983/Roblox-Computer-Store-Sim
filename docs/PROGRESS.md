@@ -14,7 +14,7 @@
 
 | ระบบ | สถานะ | commit |
 |---|---|---|
-| แคตตาล็อกชิ้นส่วน 7 หมวด (45 ชิ้น) | เสร็จ | 5f32b9a, 9aa32bc, cd0b71c |
+| แคตตาล็อกชิ้นส่วน 7 หมวด (50 ชิ้น) | เสร็จ | 5f32b9a, 9aa32bc, cd0b71c |
 | Customer System: สุ่มโจทย์ + บทสนทนา + งบจาก CatalogInspector | เสร็จ (โจทย์แก้ได้ 100%) | 198ce67, cd0b71c |
 | UI หลัก 3 หน้า + กล้อง + InteractionService | เสร็จ | 4e1d607 |
 | NPC เดินตามเส้นทาง + Dialogue ทีละท่อน | เสร็จ (demo ข้ามการประกอบ PC) | 6e1ab5a |
@@ -39,11 +39,14 @@
 ### ระบบหลักที่ยังไม่ได้ทำ
 - **PC Building ตัวจริง** — model จริง 7 หมวด, ตำแหน่งช่องจริง (ตอนนี้กริด 4x2 บนโต๊ะ), UI จริง (GUI.Assemble),
   ลำดับการประกอบ (เช่น ต้องมี Mainboard ก่อน CPU/RAM?) ยังไม่ได้ตัดสินใจ
-- **Compatibility** — ข้อมูลพร้อม (socket, ramType, ramSlots, formFactor, watt, GPU length)
-- **Scoring** — มีตัวคิดคะแนนแล้ว (ScoringService: Fit 62.5% + Budget 37.5%) ยังไม่ได้เรียกตอนส่งเครื่อง
-  เหลือ: บังคับเพดานเกินงบ 10% ตอน Submit, หน้าแสดงผลคะแนน, ค่าบริการตามคะแนนแทน CUSTOMER_REWARD
+- **Compatibility** — เสร็จ (CompatibilityRules)
+- **Scoring** — คิดคะแนนตอนส่งเครื่อง + หน้าเกรด A-F แล้ว (หน้าคะแนนเป็น mockup สร้างด้วยโค้ด)
+  เหลือ: บังคับเพดานเกินงบ 10% ตอน Submit, UI จริงของหน้าคะแนน, ค่าบริการตามคะแนนแทน CUSTOMER_REWARD
+- **เงินของออเดอร์ (งบลูกค้า)** — แผน: ได้โจทย์แล้ว งบสูงสุดของลูกค้ากลายเป็นเงินก้อนแยกจากเงินร้าน
+  ใช้หักค่าชิ้นส่วนระหว่างทำออเดอร์นั้น (วาง = หัก / เอาออก = คืนเต็ม / เปลี่ยนรุ่น = ส่วนต่าง) ส่งเครื่องแล้วหมดไป ไม่เข้าร้าน
+  ทำแล้ว: หัก/คืน + แผง BUDGET LEFT (mockup) เหลือ: UI จริง, บังคับเพดานเกินงบ 10%
 - **ที่ดูสเปกเกมในเกม** (Guidebook) — Normal / Hard ไม่บอกสเปก ผู้เล่นยังไม่มีที่เปิดดู System Requirements
-- **แหล่งข้อมูลที่ยังขาด** — ราคา, watt, ขนาด ของทุกชิ้น (docs/CRITERIA.md ข้อ 6)
+- **แหล่งข้อมูลที่ยังขาด** — ราคาของ Mainboard / RAM / PSU / Storage / Case, ขนาดเคส (docs/CRITERIA.md ข้อ 6)
 - flow เต็ม: รางวัลจากการขายจริง + ประโยคขอบคุณก่อนเดินออก
   (ตอนนี้ส่งเครื่องครบ 7 หมวดได้ CUSTOMER_REWARD คงที่ ลูกค้าเดินออกทันที)
 - ผลของอัปเกรดต่อเกม (ตอนนี้นับแค่จำนวน)
@@ -71,7 +74,7 @@
 | Workspace.Workshop.Furnitures.Assemble Table.Slots.Case (Part ล่องหน 2.4×0.05×2.8 + SurfaceGui "Label") เหลือช่องเดียวตั้งแต่ V.4 | Part | AssembleController |
 | StarterGui.GUI.AssembleDock (Frame ทั้งก้อน ดูบันทึก 2026-12-10 "UI Side Dock" + "ผูก AssembleDock") | Frame | AssembleController, BalanceController (ไม่มี = หน้า Assemble ไม่มี UI) |
 | StarterGui.GUI.WorkshopHUD (Frame โปร่งใส ขนาด/ตำแหน่งเท่า GUI.Workshop) มี Day + Require ที่ย้ายออกมาจาก GUI.Workshop | Frame | UIController (SCREENS.workshopHud) |
-| StarterGui.GUI.WorkshopHUD.Require (แทน Workshop.Require ตัวเดิมทั้งก้อน ลูกเปลี่ยนชื่อหมด ดูบันทึก "UI Side Dock") | Frame | ยังไม่มีโค้ดใส่ข้อมูล |
+| StarterGui.GUI.WorkshopHUD.Require (แทน Workshop.Require ตัวเดิมทั้งก้อน ลูกเปลี่ยนชื่อหมด ดูบันทึก "UI Side Dock") | Frame | OrderController |
 
 ## บันทึกเซสชัน
 
@@ -260,3 +263,74 @@ RequestGenerator, RequestDialogue, NPCService (คอมเมนต์), DevTes
 - เทียบกับโค้ดจริงใน Studio แล้ว 3,600 เครื่อง คะแนนตรงกันทั้งหมด
 - ข้อมูลในหน้านี้คัดจาก commit 9b8458b ไม่ได้ดึงจากเกมสดๆ แก้ราคา / คะแนน / สูตรในโค้ดแล้วต้องสร้างหน้านี้ใหม่
 - ไฟล์นี้มีเฉลย (targetSpec) ใช้ในทีมเท่านั้น
+
+### 2026-12-16 — SRCS: เกม loop รับลูกค้า → ประกอบ → ส่ง → ลูกค้าใหม่
+- src/client/UI/OrderController.luau (ไฟล์ใหม่) คุมแผง CUSTOMER NEEDS (GUI.WorkshopHUD.Require)
+  เดิมเป็นข้อมูลตัวอย่าง ("Nok", $1,200) ตอนนี้แสดงโจทย์ + งบของลูกค้าจริงจาก DialoguePayload และรางวัล CUSTOMER_REWARD
+  ส่งเครื่องแล้ว = "NO ORDER" จนกว่าลูกค้าคนใหม่จะมา
+- src/client/UI/UIController.luau — เริ่ม OrderController และเคลียร์แผงตอน Submit
+- ไม่ได้แก้ไฟล์ place / Remotes / ไฟล์จุดเชื่อม (label "Needs" สร้างด้วยโค้ด, Req1-4 กับแถว Budget ถูกซ่อนตอนรัน)
+playtest ผ่าน: ลูกค้า 2 คนติดกัน (คุย → ประกอบ 7/7 → Submit → +100 → คนถัดไปมาเอง) คนที่ 3 มาถึงพร้อมโจทย์ใหม่
+  ปุ่ม CloseTable ใช้ได้ ไม่มี error ใหม่ (เหลือ asset ที่โหลดไม่ได้อยู่เดิม)
+เว้นไว้ก่อน
+- เครื่องแบบไหนก็ได้เงิน 100 เท่ากัน (ยังไม่เรียก ScoringService / ไม่ตรวจ Compatibility / ไม่มีหน้าผลคะแนน)
+- ช่อง CPU / GPU / RAM / SSD แยกกล่องในแผง ต้องเพิ่ม field ใน NPCTypes.DialoguePayload (ไฟล์จุดเชื่อม) ก่อน
+- ราคาชิ้นส่วนยังไม่หักเงินผู้เล่น
+
+### 2026-12-16 (ต่อ) — SRCS: บทสนทนาส่งมอบเครื่อง (mockup)
+ลำดับใหม่: Submit → กลับหน้าร้าน → คุยส่งมอบ 4 ท่อน (เรา ↔ ลูกค้า) → กด Continue จบ → ได้เงิน + นับเควส → ลูกค้าเดินออก
+- src/server/Systems/HandoverDialogue.luau (ไฟล์ใหม่) บทตายตัว 3 ชุด สุ่ม 1 ชุด **ยังไม่ขึ้นกับคุณภาพเครื่อง**
+- src/server/Systems/NPCService.luau — ส่งบทผ่าน DialogueShow เดิม (npcId เดิม) แล้วรอ DialogueFinished รอบสอง
+- src/shared/Config/NPCConfig.luau — HANDOVER_DELAY, PLAYER_LINE_PREFIX (ท่อนที่ขึ้นต้น "YOU: " = ผู้เล่นพูด)
+- src/client/UI/DialogueController.luau — สลับ Nametag.Name / NpcType เป็น "You" / "SHOP OWNER" ตอนผู้เล่นพูด
+- src/client/UI/OrderController.luau, AssembleController.luau — DialogueShow ของ npcId เดิม = บทส่งมอบ ไม่นับเป็นออเดอร์ใหม่
+- ไม่ได้เพิ่ม Remote / ไม่ได้แก้ NPCTypes / ไม่ได้แก้ไฟล์ place
+playtest ผ่าน: ส่งปกติผ่านหน้า Assemble และส่งเครื่องก่อนคุยจบ (จำลองยิง SubmitBuild) ลูกค้าคนถัดไปมาต่อ ไม่มี error ใหม่
+ค้าง: รูป NPCPfp ยังเป็นรูปเดิมตอนเราพูด, ชื่อลูกค้ายังเป็น "NPC Name"
+
+### 2026-12-16 (ต่อ) — SRCS: หน้าคะแนนเกรด A-F (mockup)
+คุยส่งมอบจบ → หน้า Result (เกรด / คะแนนรวม / PERFORMANCE / BUDGET / REWARD) → Continue → หน้าร้าน
+- src/client/UI/ResultController.luau (ไฟล์ใหม่) สร้าง Frame "Result" ด้วยโค้ด คะแนนเป็นของจริงจาก ScoringService
+  **ทำ UI จริงเสร็จแล้ววาง Frame ชื่อ `Result` ไว้ใน StarterGui.GUI โค้ดจะใช้ตัวนั้นแทนเอง** ชื่อลูกที่ต้องมีอยู่หัวไฟล์
+- src/client/UI/UIController.luau — หน้า "Result" ในตาราง SCREENS / DialogueController.init รับ callback ตอนคุยจบ
+- src/server/Systems/NPCService.luau — เรียก ScoringService.evaluate ตอนรับเครื่อง แล้วติดผลเป็น Attribute บน model ลูกค้า
+  (ScoreGrade, ScoreTotal, ScoreFit, ScoreBudget, ScorePrice) ไม่มี targetSpec จึงไม่ต้องเพิ่ม Remote
+- src/shared/Config/ScoreConfig.luau — GRADES (90/80/70/60), ATTRIBUTES / ScoringService.gradeOf + ช่อง grade ในผลลัพธ์
+- DevTest เพิ่มเทสเส้นตัดเกรด ผ่านทั้งชุด / docs/CRITERIA.md ข้อ 2.8
+- ไม่ได้แก้ไฟล์ place / Remote / ไฟล์จุดเชื่อม
+playtest: เห็นเกรด A (100), C (79), F (8) โดยยิง SubmitBuild จำลอง ลูกค้าคนถัดไปรอหลังหน้าคะแนนได้ ไม่มี error ใหม่
+ค้าง: เงินยังได้ 100 ทุกเกรด, บทส่งมอบยังไม่เปลี่ยนตามเกรด, ไม่ตรวจ Compatibility
+
+### 2026-12-16 (ต่อ) — SRCS: งบลูกค้าเป็นเงินของออเดอร์ (BUDGET LEFT)
+- src/client/UI/BudgetController.luau (ไฟล์ใหม่) คงเหลือ = งบสูงสุด − ราคาชิ้นส่วนบนโต๊ะ เกินงบ = ติดลบสีแดง
+  แผงใต้ CUSTOMER NEEDS สร้างด้วยโค้ด เห็นทั้งหน้า Workshop และ Assemble
+  **ทำ UI จริงเสร็จแล้ววาง Frame ชื่อ `OrderBudget` ไว้ใน GUI.WorkshopHUD** ชื่อลูกที่ต้องมีอยู่หัวไฟล์
+- src/server/Systems/NPCService.luau — ติด Attribute `OrderBudgetMax` บน model ลูกค้าก่อนส่ง DialogueShow (ชื่ออยู่ใน ScoreConfig.ATTRIBUTES)
+- src/client/UI/AssembleController.luau — callback onSpentChanged / ซ่อน Dock.BalanceBox.Spent (อยู่ในกล่องเงินร้าน ชวนเข้าใจผิด)
+- src/client/UI/UIController.luau — ต่อ BudgetController
+- client คิดยอดเพื่อแสดงผลอย่างเดียว server คิดราคารวมเองตอนให้คะแนน / ไม่ได้แก้ไฟล์ place, Remote, ไฟล์จุดเชื่อม
+playtest (ลากประกอบจริง 7/7 + กด Submit): หัก / คืน / เปลี่ยนการ์ดจอ / ติดลบ ถูกต้อง ยอดตรงกับที่ server คิดในหน้าคะแนน
+ลูกค้าคนที่ 2 ได้งบก้อนใหม่ เงินร้านไม่ถูกหัก ไม่มี error ใหม่
+- ภาพ 3D บนการ์ดหน้า Assemble หมุนรอบตัวช้าๆ (AssembleController, PREVIEW_SPIN_TIME = 12 วินาทีต่อรอบ) หยุดเมื่อออกจากหน้านี้
+หมายเหตุ: Rojo เคยส่งไฟล์เข้า Studio ไม่ครบตอนแก้รัวๆ ถ้าโค้ดใน Studio ไม่ตรงกับดิสก์ ให้แก้ไฟล์นั้นแล้วเซฟอีกรอบ
+
+### 2026-12-16 (ต่อ) — SRCS: รายการชิ้นส่วนใหม่ + ระบบความเข้ากันได้
+แคตตาล็อก (ที่มาอยู่ใน docs/parts-list.txt และ docs/CRITERIA.md ฉบับที่ 5)
+- CPU 12 รุ่น, GPU 10 รุ่น เปลี่ยนใหม่ทั้งชุด / เมนบอร์ด AM4 เพิ่ม 2 รุ่น (`mb_b550m_ddr4`, `mb_b550_atx`)
+  / `psu_450w_std` → `psu_500w_std` (Elite 500) **id เก่าที่ถูกเอาออกใช้ไม่ได้แล้ว**
+- ราคายังเป็นบาททั้งเกม: CPU / GPU = USD 3 ธ.ค. 2026 × 33.973 หมวดอื่นเป็นราคาบาทเดิม
+- GPU ที่ได้ 100 คะแนนเป็น RTX 5070 Ti คะแนน GPU ใน SoftwareRequirements จึงคำนวณใหม่ทั้งหมด งบลูกค้าสูงขึ้นตามราคา
+
+ความเข้ากันได้
+- src/shared/CompatibilityRules.luau (ไฟล์ใหม่) กติกาเดียวใช้ทั้งหน้า Assemble, server และ CatalogInspector
+- ใส่ไม่ลง (ซ็อกเก็ต / แรม / ขนาดบอร์ด / ความยาวการ์ดจอ / M.2) = ป้าย NO FIT วางไม่ได้ บอกเหตุผลใน Models.Hint
+- ไฟไม่พอ = ป้าย LOW PSU วางได้ แต่ปุ่ม Submit เป็น "CHECK PSU" กดไม่ได้จนกว่าจะแก้
+- server ตรวจซ้ำใน BuildRules.validate (เพิ่ม toBuild / issues) ไม่ผ่าน = warn แล้วไม่รับเครื่อง
+- ไฟล์ที่แก้: BuildRules, CatalogInspector, AssembleController, NPCService + ScoringService (คอมเมนต์), DevTest (เทสข้อ 9)
+- **⚠️ แก้ไฟล์จุดเชื่อม Types.luau:** เพิ่ม `Mainboard.maxCpuWatt: number?` (ไม่ใส่ก็ได้ = ไม่ตรวจ โค้ดเดิมของอีกคนไม่พัง)
+  ใช้กัน 9950X (170W) ออกจาก A620M-K (รับ 120W)
+- ไม่ได้แก้ไฟล์ place / Remote
+
+ทดสอบ: DevTest ผ่าน 3 seed / playtest: ป้าย NO FIT, ลาก CPU ผิดซ็อกเก็ตไม่ขึ้น, RX 7600 กับ PSU 500W = CHECK PSU,
+เอาการ์ดจอออกแล้ว Submit 6/6 ได้เกรด A, ยิง SubmitBuild เครื่องที่เข้ากันไม่ได้ server ไม่รับ ไม่มี error ใหม่
+ค้าง: docs/score-simulator.html ยังเป็นข้อมูลชุดเก่า / CRITERIA ข้อ 7 ต้องคำนวณใหม่

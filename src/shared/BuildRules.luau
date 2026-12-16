@@ -3,14 +3,17 @@
 	BuildRules.luau — กติกาของเครื่องที่ผู้เล่นประกอบ ใช้ร่วมกันทั้ง client และ server
 	(client ใช้เปิด/ปิดปุ่ม Submit, server ใช้ตรวจซ้ำก่อนรับเครื่องเสมอ ห้ามเชื่อ client)
 
-	เวอร์ชันเทส: เครื่องผ่านเมื่อใส่ครบทุกหมวด หมวดละ 1 ชิ้น และ id มีอยู่จริงในแคตตาล็อกตรงหมวด
-	ยกเว้น GPU: ไม่ใส่ก็ได้ถ้าซีพียูมีการ์ดจอในตัว (hasIGPU)
-	ยังไม่ตรวจ Compatibility (socket / ramType / watt / formFactor) การคิดคะแนนอยู่ที่ ScoringService ฝั่ง server
+	เครื่องผ่านเมื่อ
+		1. ใส่ครบทุกหมวด หมวดละ 1 ชิ้น และ id มีอยู่จริงในแคตตาล็อกตรงหมวด
+		   ยกเว้น GPU: ไม่ใส่ก็ได้ถ้าซีพียูมีการ์ดจอในตัว (hasIGPU)
+		2. ทุกชิ้นเข้ากันได้ตาม CompatibilityRules
+	การคิดคะแนนอยู่ที่ ScoringService ฝั่ง server
 ]]
 
 local Types = require(script.Parent.Types)
 local Enums = require(script.Parent.Data.Enums)
 local Components = require(script.Parent.Data.Components)
+local CompatibilityRules = require(script.Parent.CompatibilityRules)
 
 -- หมวด → id ชิ้นส่วนที่เลือก (หมวดที่ยังไม่เลือกไม่มี key) ส่งจาก client ทาง Remotes.SubmitBuild
 export type BuildSelection = { [Types.Category]: string }
@@ -43,7 +46,25 @@ function BuildRules.countFilled(selection: BuildSelection): number
 	return count
 end
 
--- ใส่ครบพร้อมส่งหรือยัง
+-- เปลี่ยน id ที่เลือกเป็นข้อมูลชิ้นส่วนจริง (id ที่ไม่รู้จักถูกข้าม)
+function BuildRules.toBuild(selection: BuildSelection): Types.Build
+	local build: { [string]: Types.AnyPart } = {}
+	for _, category in Enums.CategoryList do
+		local id = selection[category]
+		local part = if id ~= nil then Components.getById(id) else nil
+		if part ~= nil and part.category == category then
+			build[category] = part
+		end
+	end
+	return (build :: any) :: Types.Build
+end
+
+-- ปัญหาความเข้ากันได้ของชิ้นที่เลือกไว้ (ตารางว่าง = ไม่มีปัญหา)
+function BuildRules.issues(selection: BuildSelection): { CompatibilityRules.Issue }
+	return CompatibilityRules.check(BuildRules.toBuild(selection))
+end
+
+-- ใส่ครบทุกหมวดหรือยัง (ไม่ดูความเข้ากันได้ ใช้คู่กับ issues)
 function BuildRules.isComplete(selection: BuildSelection): boolean
 	return BuildRules.countFilled(selection) >= BuildRules.requiredCount(selection)
 end
@@ -74,6 +95,10 @@ function BuildRules.validate(raw: unknown): (BuildSelection?, string?)
 			return nil, `id "{id}" ไม่ใช่ชิ้นส่วนหมวด {category} ในแคตตาล็อก`
 		end
 		selection[category] = id
+	end
+	local issue = BuildRules.issues(selection)[1]
+	if issue ~= nil then
+		return nil, `ชิ้นส่วนเข้ากันไม่ได้: {issue.message}`
 	end
 	return selection, nil
 end

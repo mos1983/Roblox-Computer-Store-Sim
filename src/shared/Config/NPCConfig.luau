@@ -8,6 +8,7 @@
 		ร้าน Idle ครบ SPAWN_INTERVAL → spawn ที่ Checkpoint1 (ตำแหน่งและทิศเดียวกับ part)
 		→ เดินไป Checkpoint2_1 → หยุด PAUSE_AT_CP2_1 → ก้าวเข้าเคาน์เตอร์ที่ Checkpoint2_2
 		→ รอ DIALOGUE_DELAY → dialogue ขึ้นทีละท่อน (กด Continue ไปท่อนถัดไป)
+		→ กด Continue ท่อนสุดท้าย → รอเครื่องจากผู้เล่น → รอ HANDOVER_DELAY → บทสนทนาส่งมอบ
 		→ กด Continue ท่อนสุดท้าย → รอ LEAVE_DELAY → เดินกลับ Checkpoint1 → ลบ model → ร้านกลับเป็น Idle
 	ก่อนเดินแต่ละช่วงจะหันไปทางจุดหมายอยู่กับที่ก่อน (TURN_SPEED) ถึง Checkpoint2_2 แล้วหันตามหน้าของ part
 
@@ -21,6 +22,8 @@ export type NPCConfig = {
 	DIALOGUE_DELAY: number,
 	LEAVE_DELAY: number,
 	PAUSE_AT_CP2_1: number,
+	HANDOVER_DELAY: number,
+	PLAYER_LINE_PREFIX: string,
 }
 
 local NPCConfig: NPCConfig = table.freeze({
@@ -30,6 +33,9 @@ local NPCConfig: NPCConfig = table.freeze({
 	DIALOGUE_DELAY = 1.5, -- หน่วงหลังถึงเคาน์เตอร์ก่อนเด้ง dialogue
 	LEAVE_DELAY = 0.3, -- หน่วงหลังกด Continue ท่อนสุดท้ายก่อนเดินออก
 	PAUSE_AT_CP2_1 = 0.2, -- หยุดแวะสั้นๆ ที่ Checkpoint2_1 ก่อนก้าวเข้าเคาน์เตอร์
+	HANDOVER_DELAY = 0.5, -- หน่วงหลังได้รับเครื่องก่อนเด้งบทสนทนาส่งมอบ
+	-- ท่อน dialogue ที่ขึ้นต้นด้วยคำนี้ = ผู้เล่นเป็นคนพูด (client ตัดออกก่อนแสดง)
+	PLAYER_LINE_PREFIX = "YOU: ",
 })
 
 return NPCConfig

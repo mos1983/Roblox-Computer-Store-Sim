@@ -62,6 +62,7 @@ export type Mainboard = {
 	ramSlots: number,
 	maxRamGB: number,
 	m2Slots: number,
+	maxCpuWatt: number?, -- กำลังไฟซีพียูสูงสุดที่ผู้ผลิตบอร์ดระบุ (nil = ไม่ได้ระบุเพดาน ไม่ตรวจ)
 }
 
 export type RAM = {

@@ -8,7 +8,9 @@
 	  (เริ่มพิมพ์หลังกล่องเลื่อนขึ้นเสร็จ หยุดนานขึ้นหลังเครื่องหมายวรรคตอน ช่องว่างไม่มีเสียง)
 	- กด ContinueButton ระหว่างพิมพ์: แสดงข้อความเต็มทันที / พิมพ์จบแล้ว: ไปท่อนถัดไป
 	- กดท่อนสุดท้าย: ปิดกล่อง แล้วส่ง npcId กลับทาง Remotes.DialogueFinished ให้ NPC เดินออก
-	- NpcType แสดง payload.npcType ส่วน Nametag.Name กับ NPCPfp ยังข้ามไว้ก่อน
+	- NpcType แสดง payload.npcType ส่วน NPCPfp ยังข้ามไว้ก่อน
+	- ท่อนที่ขึ้นต้นด้วย NPCConfig.PLAYER_LINE_PREFIX = ผู้เล่นพูด (บทส่งมอบเครื่อง): ตัดคำนั้นออก
+	  แล้วเปลี่ยน Nametag.Name / NpcType เป็นของผู้เล่น ท่อนของลูกค้าใช้ข้อความเดิมใน Studio
 
 	Dialogue อยู่ใน Main: ถ้าลูกค้ามาตอนผู้เล่นอยู่หน้า Upgrade/Workshop กล่องจะรออยู่ใน Main ที่ซ่อนอยู่
 	แล้วโผล่เองตอนกลับมาหน้าร้าน ระหว่างนั้นการพิมพ์และเสียงหยุดพักไว้ กลับมาแล้วค่อยพิมพ์ต่อ
@@ -23,6 +25,7 @@ local UIAnimator = require(script.Parent.UIAnimator)
 local UISound = require(script.Parent.UISound)
 local ButtonEffect = require(script.Parent.ButtonEffect)
 local NPCTypes = require(Shared:WaitForChild("NPCTypes"))
+local NPCConfig = require(Shared:WaitForChild("Config"):WaitForChild("NPCConfig"))
 
 type DialoguePayload = NPCTypes.DialoguePayload
 
@@ -43,6 +46,9 @@ local PUNCTUATION_PAUSES: { [string]: number } = {
 	["!"] = 0.25,
 	["?"] = 0.25,
 }
+local PLAYER_NAME: string = "You"
+local PLAYER_TYPE: string = "SHOP OWNER"
+
 local HIDDEN_POLL_INTERVAL: number = 0.1 -- เช็คว่า Main กลับมาแสดงหรือยัง ระหว่างพักการพิมพ์
 
 local DialogueController = {}
@@ -52,8 +58,11 @@ local mainFrame: GuiObject? = nil
 local dialogueFrame: GuiObject? = nil
 local infoLabel: TextLabel? = nil
 local npcTypeLabel: TextLabel? = nil
+local nameLabel: TextLabel? = nil
+local customerName: string = "" -- ข้อความเดิมของ Nametag.Name ใน Studio จดไว้ตอน init
 local hiddenButtons: { GuiObject } = {}
 local finishedRemote: RemoteEvent? = nil
+local onFinished: ((npcId: string) -> ())? = nil
 
 local active: DialoguePayload? = nil -- บทสนทนาที่กำลังแสดง (nil = ไม่มีลูกค้าคุยอยู่)
 local sectionIndex: number = 0
@@ -158,6 +167,21 @@ local function finishTyping(): ()
 	end
 end
 
+-- เปลี่ยนชื่อคนพูดตามท่อนนี้ คืนข้อความที่ตัด prefix ของผู้เล่นออกแล้ว
+local function applySpeaker(payload: DialoguePayload, section: string): string
+	local prefix = NPCConfig.PLAYER_LINE_PREFIX
+	local isPlayer = string.sub(section, 1, #prefix) == prefix
+	local name = nameLabel
+	if name ~= nil then
+		name.Text = if isPlayer then PLAYER_NAME else customerName
+	end
+	local typeLabel = npcTypeLabel
+	if typeLabel ~= nil then
+		typeLabel.Text = if isPlayer then PLAYER_TYPE else payload.npcType
+	end
+	return if isPlayer then string.sub(section, #prefix + 1) else section
+end
+
 -- แสดงท่อนที่ index โดยเริ่มพิมพ์ใหม่ทีละตัว (slideTween = รอกล่องเลื่อนขึ้นเสร็จก่อน)
 local function showSection(payload: DialoguePayload, index: number, slideTween: Tween?): ()
 	finishTyping()
@@ -165,7 +189,7 @@ local function showSection(payload: DialoguePayload, index: number, slideTween: 
 	if label == nil then
 		return
 	end
-	local text = payload.info[index]
+	local text = applySpeaker(payload, payload.info[index])
 	label.Text = text
 	label.MaxVisibleGraphemes = 0
 
@@ -185,10 +209,6 @@ local function onDialogueShow(value: any): ()
 
 	active = payload
 	sectionIndex = 1
-	local typeLabel = npcTypeLabel
-	if typeLabel ~= nil then
-		typeLabel.Text = payload.npcType
-	end
 
 	-- ปุ่มที่กำลังจะหลบอาจค้างขนาด hover อยู่ (เคอร์เซอร์ชี้ค้างตอนกล่องเด้ง)
 	local main = mainFrame
@@ -229,17 +249,23 @@ local function onContinue(): ()
 	if remote ~= nil then
 		remote:FireServer(payload.npcId)
 	end
+	local callback = onFinished
+	if callback ~= nil then
+		callback(payload.npcId)
+	end
 end
 
 --[[
 	เริ่มระบบ เรียกครั้งเดียวจาก UIController.init ผ่าน task.spawn (SafeFind อาจรอ ไม่ให้หน่วง UI)
 	main = GUI.Main ที่ UIController หาไว้แล้ว (nil = หาไม่เจอ warn ไปแล้ว ข้ามทั้งระบบ)
+	finished = เรียกทุกครั้งที่กด Continue ท่อนสุดท้าย (ทั้งตอนรับออเดอร์และตอนส่งมอบเครื่อง)
 ]]
-function DialogueController.init(main: GuiObject?): ()
+function DialogueController.init(main: GuiObject?, finished: ((npcId: string) -> ())?): ()
 	if initialized then
 		return
 	end
 	initialized = true
+	onFinished = finished
 	if main == nil then
 		return
 	end
@@ -252,6 +278,10 @@ function DialogueController.init(main: GuiObject?): ()
 	dialogueFrame = frame
 	infoLabel = SafeFind.path(frame, "Info", "TextLabel", CHILD_TIMEOUT) :: TextLabel?
 	npcTypeLabel = SafeFind.path(frame, "NpcType", "TextLabel", CHILD_TIMEOUT) :: TextLabel?
+	nameLabel = SafeFind.path(frame, "Nametag.Name", "TextLabel", CHILD_TIMEOUT) :: TextLabel?
+	if nameLabel ~= nil then
+		customerName = nameLabel.Text
+	end
 	for _, name in HIDDEN_BUTTON_NAMES do
 		local button = SafeFind.path(main, name, "GuiObject", CHILD_TIMEOUT) :: GuiObject?
 		if button ~= nil then

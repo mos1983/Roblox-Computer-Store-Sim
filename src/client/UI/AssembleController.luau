@@ -10,6 +10,8 @@
 		   CPU, RAM, GPU, NVMe ลงบนเมนบอร์ด / PSU, SATA SSD (2.5"), HDD (3.5") ลงช่องในเคส
 	เปลี่ยนรุ่นหรือเอา Case / Mainboard ออกไม่ได้ถ้ายังมีชิ้นที่ต้องวางหลังมันอยู่ (ต้องเอาออกให้หมดก่อน)
 	คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออกจากโต๊ะ / คลิกชิ้นบนโต๊ะ = สลับไปแท็บหมวดนั้น
+	ความเข้ากันได้ (CompatibilityRules): การ์ดที่ใส่กับของบนโต๊ะไม่ได้ขึ้นป้าย NO FIT วางไม่ได้ (ชี้หรือกดเพื่อดูเหตุผลใน Hint)
+		ไฟไม่พอขึ้นป้าย LOW PSU วางได้ แต่ Submit ไม่ได้จนกว่าจะแก้ ("CHECK PSU")
 	ครบแล้วกด Submit (ซีพียูมีการ์ดจอในตัว = ไม่ใส่ GPU ก็ได้) → ส่ง Remotes.SubmitBuild (npcId, BuildSelection) → server ตรวจซ้ำแล้วลูกค้าเดินออก
 
 	instance ที่ใช้ (อยู่ในไฟล์ place ไม่อยู่ใน git)
@@ -27,7 +29,7 @@
 
 	ชื่อที่ต้องมีใน GUI.AssembleDock (หาไม่เจอ = warn แล้วหน้า Assemble ไม่มี UI แต่เกมไม่พัง)
 		Dock.Models.Hint                            TextLabel  คำแนะนำขั้นปัจจุบัน / ข้อความเตือนตอนทำผิดลำดับ
-		Dock.BalanceBox.Spent                       TextLabel  ผลรวมราคาชิ้นส่วนบนโต๊ะ (ยอดเงินคุมโดย BalanceController)
+		Dock.BalanceBox.Spent                       TextLabel  ซ่อนไว้ ราคารวมชิ้นส่วนไปแสดงในแผงงบลูกค้าแทน (BudgetController)
 		Dock.Hardware.Tabs.Tab_<หมวด>               GuiButton ×7 มี Label (TextLabel) ข้างใน
 		Dock.Models.TypeTitle                       TextLabel  ชื่อหมวดที่เลือก
 		Dock.Models.List                            ScrollingFrame + UIGridLayout
@@ -37,7 +39,7 @@
 		Dock.Stats.Perf|Power|Heat .Label .Value .Unit  (กล่อง Heat แสดง TIER เพราะแคตตาล็อกไม่มีข้อมูลความร้อน)
 		Submit (GuiButton มี Label) / CloseTable (GuiButton)
 
-	ยังไม่ทำ: ตรวจ Compatibility (tag FITS / NO FIT), ปุ่ม Guidebook / Settings, กล่อง PC Case ตรงกลางจอ
+	ยังไม่ทำ: ปุ่ม Guidebook / Settings, กล่อง PC Case ตรงกลางจอ
 	model ชิ้นส่วนที่วางบนโต๊ะสร้างฝั่ง client อย่างเดียว (เกม singleplayer) server รู้แค่ id ที่ส่งไปตอน Submit
 ]]
 
@@ -51,6 +53,7 @@ local Types = require(Shared:WaitForChild("Types"))
 local Enums = require(Shared:WaitForChild("Data"):WaitForChild("Enums"))
 local Components = require(Shared:WaitForChild("Data"):WaitForChild("Components"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CompatibilityRules = require(Shared:WaitForChild("CompatibilityRules"))
 local UIAnimator = require(script.Parent.UIAnimator)
 local InteractionService = require(script.Parent.Parent.Interaction.InteractionService)
 local Format = require(script.Parent.Parent.Util.Format)
@@ -63,6 +66,7 @@ export type Callbacks = {
 	onOpenTable: () -> (), -- คลิกช่องบนโต๊ะตอนยังไม่อยู่หน้า Assemble (ช่องบังโต๊ะอยู่ จึงต้องพาเข้าหน้า Assemble แทน)
 	onBack: () -> (), -- ปุ่ม CloseTable (กลับหน้า Workshop)
 	onSubmitted: () -> (), -- ส่งเครื่องแล้ว (กลับหน้าร้านไปดูลูกค้าเดินออก)
+	onSpentChanged: (spent: number) -> (), -- ราคารวมชิ้นส่วนบนโต๊ะ (BudgetController เอาไปหักจากงบลูกค้า) เรียกซ้ำด้วยค่าเดิมได้
 	setCameraLook: (enabled: boolean) -> (), -- ปิดการเอียงกล้องระหว่างลาก ไม่ให้โต๊ะเลื่อนหนีเคอร์เซอร์
 }
 
@@ -128,6 +132,7 @@ local DRAG_BIND_NAME: string = "AssembleDrag"
 local HINT_FLASH_TIME: number = 2 -- วินาทีที่ข้อความเตือนค้างก่อนกลับเป็นคำแนะนำปกติ
 local HINT_COLOR: Color3 = Color3.fromRGB(141, 141, 141)
 local WARN_COLOR: Color3 = Color3.fromRGB(226, 72, 61) -- e2483d
+local LOW_COLOR: Color3 = Color3.fromRGB(245, 181, 68) -- f5b544 ไฟไม่พอ (วางได้แต่ส่งไม่ได้)
 
 -- สีชุดเดียวกับ GUI.Main / Workshop / Upgrade
 local GREEN: Color3 = Color3.fromRGB(63, 224, 122) -- 3fe07a
@@ -140,6 +145,8 @@ local WHITE_HEX: string = "#FFFFFF"
 local RED_HEX: string = "#E2483D"
 local TAB_SHADOW_OFFSET: number = 5
 local CARD_STROKE: number = 2
+local PREVIEW_SPIN_TIME: number = 12 -- วินาทีต่อการหมุนครบ 360 องศา (มากขึ้น = ช้าลง)
+local PREVIEW_DIRECTION: Vector3 = Vector3.new(1, 0.8, 1).Unit -- มุมกล้องเริ่มต้นเทียบกับกลาง model
 
 local AssembleController = {}
 
@@ -156,6 +163,7 @@ local placedFolder: Instance? = nil
 local warnedModels: { [string]: boolean } = {} -- warn model ที่หาไม่เจอครั้งเดียวพอ
 local selection: BuildSelection = {}
 local orderNpcId: string? = nil -- ลูกค้าที่กำลังรอเครื่อง (ได้จาก DialogueShow)
+local lastOrderNpcId: string? = nil -- ลูกค้าคนล่าสุดที่รับออเดอร์ไปแล้ว (ส่งเครื่องแล้วก็ยังจำไว้)
 local submitRemote: RemoteEvent? = nil
 
 local currentCategory: Category = "Case"
@@ -301,6 +309,14 @@ local function selectedPart(category: Category): AnyPart?
 	return if id ~= nil then Components.getById(id) else nil
 end
 
+-- ===== ความเข้ากันได้ =====
+
+-- ปัญหาถ้าใส่รุ่นนี้กับของที่อยู่บนโต๊ะตอนนี้: (ใส่ไม่ลง, ไฟไม่พอ) nil = ไม่มีปัญหา
+local function partIssues(part: AnyPart): (CompatibilityRules.Issue?, CompatibilityRules.Issue?)
+	local issues = CompatibilityRules.checkPart(BuildRules.toBuild(selection), part)
+	return CompatibilityRules.firstOf(issues, "Fit"), CompatibilityRules.firstOf(issues, "Power")
+end
+
 -- ===== ลำดับการประกอบ =====
 
 -- หมวดแรกที่ต้องมีก่อนแต่ยังไม่มีบนโต๊ะ (nil = เลือกหมวดนี้ได้แล้ว)
@@ -370,7 +386,22 @@ local function refreshHint(): ()
 	end
 	hintVersion += 1
 	label.TextColor3 = hintColor
-	if not isUnlocked(currentCategory) then
+	-- ชี้การ์ดที่มีปัญหา = บอกเหตุผล / ไม่ได้ชี้ = ปัญหาของเครื่องบนโต๊ะ (ถ้ามี) หรือคำแนะนำปกติ
+	local hovered = hoveredPart
+	if hovered ~= nil then
+		local fitIssue, powerIssue = partIssues(hovered)
+		local issue = fitIssue or powerIssue
+		if issue ~= nil then
+			label.Text = issue.message
+			label.TextColor3 = if fitIssue ~= nil then WARN_COLOR else LOW_COLOR
+			return
+		end
+	end
+	local buildIssue = BuildRules.issues(selection)[1]
+	if buildIssue ~= nil then
+		label.Text = buildIssue.message
+		label.TextColor3 = if buildIssue.kind == "Fit" then WARN_COLOR else LOW_COLOR
+	elseif not isUnlocked(currentCategory) then
 		label.Text = lockedMessage(currentCategory)
 	elseif CLICK_CATEGORIES[currentCategory] then
 		label.Text = "Click a card to place it"
@@ -443,23 +474,28 @@ local function refreshTotals(): ()
 		return
 	end
 	local spent = 0
-	local draw = 0
 	for _, category in Enums.CategoryList do
 		local part = selectedPart(category)
 		if part ~= nil then
 			spent += part.price
-			if part.category ~= "PSU" then
-				draw += part.watt
-			end
 		end
 	end
-	current.spent.Text = `−{Format.number(spent)}`
+	local build = BuildRules.toBuild(selection)
+	local draw = CompatibilityRules.totalWatt(build)
+	local cb = callbacks
+	if cb ~= nil then
+		cb.onSpentChanged(spent)
+	end
 
 	local psu = selectedPart("PSU")
 	local capacity = if psu ~= nil then (psu :: Types.PSU).wattOutput else nil
-	local drawColor = if capacity ~= nil and draw > capacity then RED_HEX else WHITE_HEX
-	local capText = if capacity ~= nil then `{capacity}W` else "no PSU"
-	current.buildDraw.Text = `BUILD DRAW <font color="{drawColor}">{draw}W</font> / {capText}`
+	local lowPower = capacity ~= nil and capacity < CompatibilityRules.requiredPsuWatt(draw, build.GPU)
+	-- ไฟไม่พอ = วัตต์ของ PSU เป็นสีแดง (เทียบกับค่าที่ต้องใช้ ไม่ใช่ draw ตรงๆ ตัวเลขที่ต้องใช้อยู่ใน Hint)
+	local capText = if capacity == nil
+		then "no PSU"
+		elseif lowPower then `<font color="{RED_HEX}">PSU {capacity}W</font>`
+		else `{capacity}W`
+	current.buildDraw.Text = `BUILD DRAW <font color="{WHITE_HEX}">{draw}W</font> / {capText}`
 
 	local filled = BuildRules.countFilled(selection)
 	current.partsCount.Text = `PARTS <font color="{WHITE_HEX}">{filled}/{BuildRules.requiredCount(selection)}</font>`
@@ -471,9 +507,12 @@ local function refreshSubmit(): ()
 		return
 	end
 	local filled = BuildRules.countFilled(selection)
-	local ready = orderNpcId ~= nil and BuildRules.isComplete(selection)
+	local issue = BuildRules.issues(selection)[1]
+	local complete = BuildRules.isComplete(selection)
+	local ready = orderNpcId ~= nil and complete and issue == nil
 	current.submitLabel.Text = if orderNpcId == nil
 		then "NO ORDER"
+		elseif complete and issue ~= nil then (if issue.kind == "Power" then "CHECK PSU" else "PARTS DON'T FIT")
 		else `SUBMIT ({filled}/{BuildRules.requiredCount(selection)})`
 	-- Interactable = false: ButtonEffect ไม่ขยายและไม่มีเสียง
 	current.submit.Interactable = ready
@@ -604,7 +643,7 @@ local function boardRamSlots(): number
 end
 
 -- สร้าง model ของรุ่นนี้ (pivot = จุดเสียบ) RAM = หลายแท่งตาม sticks เรียงตามสล็อตบนบอร์ด
--- RAM เกินจำนวนสล็อตวางเท่าที่ลง (ชุดนี้ใส่บอร์ดนี้ไม่ได้ ให้ระบบ Compatibility เตือนทีหลัง)
+-- RAM เกินจำนวนสล็อตวางเท่าที่ลง (ปกติไม่เกิด เพราะ CompatibilityRules ไม่ให้วางตั้งแต่แรก)
 local function buildModel(part: AnyPart): Model?
 	local template = partTemplate(part)
 	if template == nil then
@@ -689,6 +728,19 @@ end
 
 -- ===== การ์ดรุ่น =====
 
+-- ภาพบนการ์ดหมุนรอบตัว: หมุนกล้องพร้อมทิศแสงรอบ model แทนการหมุน model (ผลที่เห็นเหมือนกัน แต่ไม่ต้องขยับทุก part ทุกเฟรม)
+type PreviewSpin = { viewport: ViewportFrame, camera: Camera, center: Vector3, distance: number, light: Vector3 }
+local previews: { PreviewSpin } = {} -- ของการ์ดที่แสดงอยู่ ล้างพร้อม cards
+local previewAngle: number = 0 -- radian ใช้ร่วมกันทุกการ์ด เปลี่ยนหมวดแล้วหมุนต่อจากเดิม
+local previewConnection: RBXScriptConnection? = nil
+
+local function aimPreview(spin: PreviewSpin): ()
+	local rotation = CFrame.Angles(0, -previewAngle, 0)
+	local direction = rotation * PREVIEW_DIRECTION
+	spin.camera.CFrame = CFrame.lookAt(spin.center + direction * spin.distance, spin.center)
+	spin.viewport.LightDirection = rotation * spin.light
+end
+
 -- ใส่ model ของหมวดลงใน ViewportFrame แล้วตั้งกล้องให้เห็นทั้งชิ้น
 local function fillPreview(preview: Instance?, part: AnyPart): ()
 	if preview == nil or not preview:IsA("ViewportFrame") then
@@ -711,8 +763,33 @@ local function fillPreview(preview: Instance?, part: AnyPart): ()
 	local boxCFrame, boxSize = model:GetBoundingBox()
 	local radius = boxSize.Magnitude / 2
 	local distance = radius / math.tan(math.rad(camera.FieldOfView / 2))
-	local direction = Vector3.new(1, 0.8, 1).Unit
-	camera.CFrame = CFrame.lookAt(boxCFrame.Position + direction * distance, boxCFrame.Position)
+	local spin: PreviewSpin = {
+		viewport = preview,
+		camera = camera,
+		center = boxCFrame.Position,
+		distance = distance,
+		light = preview.LightDirection,
+	}
+	table.insert(previews, spin)
+	aimPreview(spin)
+end
+
+local function updatePreviews(deltaTime: number): ()
+	previewAngle = (previewAngle + deltaTime * 2 * math.pi / PREVIEW_SPIN_TIME) % (2 * math.pi)
+	for _, spin in previews do
+		aimPreview(spin)
+	end
+end
+
+-- หมุนเฉพาะตอนหน้า Assemble เปิดอยู่
+local function setPreviewsSpinning(enabled: boolean): ()
+	local connection = previewConnection
+	if enabled and connection == nil then
+		previewConnection = RunService.Heartbeat:Connect(updatePreviews)
+	elseif not enabled and connection ~= nil then
+		previewConnection = nil
+		connection:Disconnect()
+	end
 end
 
 local function setCardSelected(card: GuiObject, selected: boolean): ()
@@ -729,9 +806,20 @@ local function setCardSelected(card: GuiObject, selected: boolean): ()
 	local tag = card:FindFirstChild("Tag")
 	local part = Components.getById(card.Name)
 	if tag ~= nil and tag:IsA("TextLabel") and part ~= nil then
-		tag.Text = if selected then "PICKED" else tagText(part)
-		tag.BackgroundColor3 = if selected then GREEN else GRAY
-		tag.TextColor3 = if selected then BLACK else WHITE
+		local fitIssue, powerIssue = partIssues(part)
+		if fitIssue ~= nil then
+			tag.Text = "NO FIT"
+			tag.BackgroundColor3 = WARN_COLOR
+			tag.TextColor3 = WHITE
+		elseif powerIssue ~= nil then
+			tag.Text = "LOW PSU"
+			tag.BackgroundColor3 = LOW_COLOR
+			tag.TextColor3 = BLACK
+		else
+			tag.Text = if selected then "PICKED" else tagText(part)
+			tag.BackgroundColor3 = if selected then GREEN else GRAY
+			tag.TextColor3 = if selected then BLACK else WHITE
+		end
 	end
 end
 
@@ -790,6 +878,12 @@ local function toggle(category: Category, id: string): ()
 	local blocked = if selection[category] ~= nil then dependentsMessage(category) else nil
 	if blocked ~= nil then
 		flashHint(blocked)
+		return
+	end
+	local part = Components.getById(id)
+	local fitIssue = if part ~= nil then partIssues(part) else nil
+	if fitIssue ~= nil then
+		flashHint(fitIssue.message)
 		return
 	end
 	place(category, id)
@@ -953,6 +1047,12 @@ local function beginDrag(part: AnyPart, fromTable: boolean): ()
 	if drag ~= nil or not shown or CLICK_CATEGORIES[part.category] or not isUnlocked(part.category) then
 		return
 	end
+	-- ใส่กับของบนโต๊ะไม่ได้ = ลากไม่ขึ้น บอกเหตุผลแทน (ชิ้นที่วางอยู่แล้วลากออกได้เสมอ)
+	local fitIssue = if fromTable then nil else (partIssues(part))
+	if fitIssue ~= nil then
+		flashHint(fitIssue.message)
+		return
+	end
 	drag = {
 		part = part,
 		fromTable = fromTable,
@@ -1030,7 +1130,7 @@ local function makeCard(current: Ui, part: AnyPart, order: number): ()
 				return -- เพิ่งลากเสร็จแล้วปล่อยบนการ์ด ไม่นับเป็นคลิก
 			elseif selection[part.category] == part.id then
 				toggle(part.category, part.id) -- คลิกรุ่นที่วางอยู่ซ้ำ = เอาออก
-			else
+			elseif partIssues(part) == nil then -- ใส่ไม่ได้ = beginDrag บอกเหตุผลไปแล้ว
 				flashHint("Drag the card onto the table")
 			end
 		end)
@@ -1045,11 +1145,13 @@ local function makeCard(current: Ui, part: AnyPart, order: number): ()
 		selectButton.MouseEnter:Connect(function(): ()
 			hoveredPart = part
 			refreshStats()
+			refreshHint()
 		end)
 		selectButton.MouseLeave:Connect(function(): ()
 			if hoveredPart == part then
 				hoveredPart = nil
 				refreshStats()
+				refreshHint()
 			end
 		end)
 	else
@@ -1103,6 +1205,7 @@ function showCategory(category: Category): ()
 		card:Destroy()
 	end
 	table.clear(cards)
+	table.clear(previews)
 	for index, part in Components.getByCategory(category) do
 		makeCard(current, part, index)
 	end
@@ -1155,7 +1258,7 @@ end
 local function submit(): ()
 	local npcId = orderNpcId
 	local remote = submitRemote
-	if npcId == nil or remote == nil or not BuildRules.isComplete(selection) then
+	if npcId == nil or remote == nil or not BuildRules.isComplete(selection) or #BuildRules.issues(selection) > 0 then
 		return
 	end
 	cancelDrag()
@@ -1228,7 +1331,9 @@ local function listenOrders(): ()
 		return
 	end
 	dialogueShow.OnClientEvent:Connect(function(payload: any): ()
-		if typeof(payload) == "table" and typeof(payload.npcId) == "string" then
+		-- ลูกค้าคนเดิมคุยรอบสอง = บทสนทนาส่งมอบเครื่อง ไม่ใช่ออเดอร์ใหม่
+		if typeof(payload) == "table" and typeof(payload.npcId) == "string" and payload.npcId ~= lastOrderNpcId then
+			lastOrderNpcId = payload.npcId
 			orderNpcId = payload.npcId
 			refreshSubmit()
 		end
@@ -1244,6 +1349,7 @@ function AssembleController.setShown(value: boolean, instant: boolean?): ()
 	if current == nil then
 		return
 	end
+	setPreviewsSpinning(value)
 	if value then
 		-- หมวดที่เปิดค้างไว้ถูกล็อก (เช่น โต๊ะเพิ่งถูกเคลียร์) พาไปขั้นที่ต้องทำ
 		if not isUnlocked(currentCategory) then
@@ -1281,6 +1387,7 @@ function AssembleController.init(gui: Instance?, cb: Callbacks): ()
 	end
 	ui = loaded
 	loaded.root.Visible = false
+	loaded.spent.Visible = false -- ค่าชิ้นส่วนหักจากงบลูกค้า ไม่ใช่เงินร้านในกล่องนี้ (ดู BudgetController)
 	if loaded.hint ~= nil then
 		hintColor = loaded.hint.TextColor3
 	end

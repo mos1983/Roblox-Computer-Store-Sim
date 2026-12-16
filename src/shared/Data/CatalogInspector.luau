@@ -3,15 +3,13 @@
 	CatalogInspector.luau — หาชุดคอมพิวเตอร์ที่ถูกที่สุดในร้านที่ตอบสเปกของลูกค้าได้จริง
 
 	ชิ้นส่วน "ตอบโจทย์" ตามกติกาใน SpecRules (คะแนนหรือความจุต้องถึงค่าที่กำหนด)
-	และต้องเข้ากันได้จริงทั้งเครื่อง: socket / ramType / จำนวนสล็อต / ขนาดเคส / กำลังไฟ
+	และต้องเข้ากันได้จริงทั้งเครื่องตาม CompatibilityRules (กติกาเดียวกับที่ตรวจเครื่องของผู้เล่น)
 ]]
 
 local Types = require(script.Parent.Parent.Types)
 local SpecRules = require(script.Parent.Parent.SpecRules)
+local CompatibilityRules = require(script.Parent.Parent.CompatibilityRules)
 local Components = require(script.Parent.Components)
-
--- PSU ต้องจ่ายไฟได้อย่างน้อยกี่เท่าของที่ชุดนั้นกินจริง (Seasonic แนะนำให้เผื่อ 20-30%)
-local PSU_HEADROOM = 1.2
 
 -- ชุดคอมพิวเตอร์ที่ถูกที่สุดที่ตอบโจทย์ได้ครบ (GPU = nil คือใช้การ์ดจอออนบอร์ด)
 export type ReferenceBuild = {
@@ -38,36 +36,28 @@ local function cheapestStorage(spec: Types.SpecProfile): Types.Storage?
 	return best
 end
 
-local function caseFits(case: Types.Case, formFactor: Types.FormFactor, gpu: Types.GPU?): boolean
-	local supportsBoard = false
-	for _, supported in case.supportedFormFactors do
-		if supported == formFactor then
-			supportsBoard = true
-			break
-		end
-	end
-	if not supportsBoard then
-		return false
-	end
-	return gpu == nil or case.maxGpuLengthMM >= gpu.lengthMM
+local function caseFits(case: Types.Case, board: Types.Mainboard, gpu: Types.GPU?): boolean
+	return CompatibilityRules.boardFitsCase(board, case)
+		and (gpu == nil or CompatibilityRules.gpuFitsCase(gpu, case))
 end
 
 -- เคสที่ถูกที่สุดที่ใส่เมนบอร์ดและการ์ดจอนี้ได้
-local function cheapestCase(formFactor: Types.FormFactor, gpu: Types.GPU?): Types.Case?
+local function cheapestCase(board: Types.Mainboard, gpu: Types.GPU?): Types.Case?
 	local best: Types.Case? = nil
 	for _, case in Components.Case do
-		if caseFits(case, formFactor, gpu) and (best == nil or case.price < best.price) then
+		if caseFits(case, board, gpu) and (best == nil or case.price < best.price) then
 			best = case
 		end
 	end
 	return best
 end
 
--- PSU ที่ถูกที่สุดที่จ่ายไฟพอ รวมส่วนที่เผื่อไว้
-local function cheapestPsu(totalWatt: number): Types.PSU?
+-- PSU ที่ถูกที่สุดที่จ่ายไฟพอ รวมส่วนที่เผื่อไว้และค่าที่ผู้ผลิตการ์ดจอแนะนำ
+local function cheapestPsu(totalWatt: number, gpu: Types.GPU?): Types.PSU?
+	local required = CompatibilityRules.requiredPsuWatt(totalWatt, gpu)
 	local best: Types.PSU? = nil
 	for _, psu in Components.PSU do
-		if psu.wattOutput >= totalWatt * PSU_HEADROOM and (best == nil or psu.price < best.price) then
+		if psu.wattOutput >= required and (best == nil or psu.price < best.price) then
 			best = psu
 		end
 	end
@@ -90,23 +80,22 @@ local function solveWithGpu(spec: Types.SpecProfile, storage: Types.Storage, gpu
 			continue
 		end
 		for _, board in Components.Mainboard do
-			if board.socket ~= cpu.socket then
+			if not CompatibilityRules.cpuFitsBoard(cpu, board)
+				or not CompatibilityRules.cpuPowerFits(cpu, board)
+				or not CompatibilityRules.storageFitsBoard(storage, board) then
 				continue
 			end
-			local case = cheapestCase(board.formFactor, gpu)
+			local case = cheapestCase(board, gpu)
 			if case == nil then
 				continue
 			end
 			for _, ram in Components.RAM do
-				if not SpecRules.ramMeets(ram, spec)
-					or ram.ramType ~= board.ramType
-					or ram.sticks > board.ramSlots
-					or ram.sizeGB > board.maxRamGB then
+				if not SpecRules.ramMeets(ram, spec) or not CompatibilityRules.ramFitsBoard(ram, board) then
 					continue
 				end
 
 				local psu = cheapestPsu(cpu.watt + board.watt + ram.watt + storage.watt
-					+ (if gpu ~= nil then gpu.watt else 0))
+					+ (if gpu ~= nil then gpu.watt else 0), gpu)
 				if psu == nil then
 					continue
 				end

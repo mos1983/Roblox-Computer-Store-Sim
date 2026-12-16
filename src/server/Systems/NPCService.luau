@@ -9,8 +9,10 @@
 		→ หัน → เดินไป Checkpoint2_2 → หันตามหน้าของ part → รอ DIALOGUE_DELAY
 		→ สุ่มโจทย์ แล้วส่ง DialoguePayload ทาง Remotes.DialogueShow
 		→ รอ client ส่ง Remotes.DialogueFinished (กด Continue ท่อนสุดท้าย)
-		→ รอ client ส่ง Remotes.SubmitBuild (ประกอบครบที่โต๊ะประกอบ ตรวจด้วย BuildRules)
+		→ รอ client ส่ง Remotes.SubmitBuild (ประกอบครบและเข้ากันได้ ตรวจด้วย BuildRules)
 		  ถ้าส่งเครื่องมาก่อนคุยจบ จะเก็บไว้แล้วไปต่อทันทีหลังคุยจบ ไม่ต้องรอซ้ำ
+		→ คิดคะแนน (ScoringService) ติดเป็น Attribute บน model ลูกค้าให้หน้าคะแนนฝั่ง client
+		→ รอ HANDOVER_DELAY → บทสนทนาส่งมอบ (HandoverDialogue) ทาง DialogueShow → รอ DialogueFinished อีกรอบ
 		→ ได้เงิน EconomyConfig.CUSTOMER_REWARD + นับ task "Talk to N Customer(s)" ของเควส → รอ LEAVE_DELAY
 		→ หัน → เดินกลับ Checkpoint1 → ลบ model → Idle → วนรอบใหม่
 
@@ -31,10 +33,13 @@ local NPCTypes = require(ReplicatedStorage.Shared.NPCTypes)
 local Enums = require(ReplicatedStorage.Shared.Data.Enums)
 local NPCConfig = require(ReplicatedStorage.Shared.Config.NPCConfig)
 local EconomyConfig = require(ReplicatedStorage.Shared.Config.EconomyConfig)
+local ScoreConfig = require(ReplicatedStorage.Shared.Config.ScoreConfig)
 local SafeFind = require(ReplicatedStorage.Shared.Util.SafeFind)
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local RequestGenerator = require(script.Parent.RequestGenerator)
 local RequestDialogue = require(script.Parent.RequestDialogue)
+local HandoverDialogue = require(script.Parent.HandoverDialogue)
+local ScoringService = require(script.Parent.ScoringService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local QuestService = require(script.Parent.QuestService)
 
@@ -251,6 +256,35 @@ local function spawnCustomer(world: World): Customer
 	return { npcId = npcId, model = model, walkTrack = walkTrack, request = nil, waitingThread = nil, waitingFor = nil, build = nil }
 end
 
+-- คิดคะแนนแล้วติดผลเป็น Attribute บน model ลูกค้า client อ่านไปแสดงหน้าคะแนนหลังคุยส่งมอบจบ
+-- ส่งเฉพาะผลลัพธ์ ไม่มี targetSpec (งบสูงสุดติดไว้แล้วตั้งแต่ตอนให้โจทย์)
+local function publishScore(model: Model, request: Types.CustomerRequest, build: BuildRules.BuildSelection): ()
+	local score = ScoringService.evaluate(request, build)
+	if score == nil then
+		warn(`[NPCService] คิดคะแนนของ {model.Name} ไม่ได้ ข้ามหน้าคะแนน`)
+		return
+	end
+	local names = ScoreConfig.ATTRIBUTES
+	model:SetAttribute(names.TOTAL, math.round(score.total))
+	model:SetAttribute(names.FIT, score.fit)
+	model:SetAttribute(names.BUDGET, score.budget)
+	model:SetAttribute(names.PRICE, score.totalPrice)
+	model:SetAttribute(names.GRADE, score.grade)
+end
+
+-- แสดงบทสนทนาแล้วรอ (yield) จนผู้เล่นกด Continue ท่อนสุดท้าย: onDialogueFinished จะปลุก thread นี้
+local function talk(world: World, player: Player, customer: Customer, info: { string }): ()
+	local payload: DialoguePayload = {
+		npcId = customer.npcId,
+		npcType = NPC_TYPE_CUSTOMER,
+		info = info,
+	}
+	customer.waitingThread = coroutine.running()
+	customer.waitingFor = "Dialogue"
+	world.dialogueShow:FireClient(player, payload)
+	coroutine.yield()
+end
+
 -- ลูกค้า 1 คนตั้งแต่เกิดจนเดินกลับถึง Checkpoint1 (yield ตลอดทาง) การลบ model อยู่ที่ runStore
 local function serveCustomer(world: World, player: Player): ()
 	local customer = spawnCustomer(world)
@@ -267,17 +301,10 @@ local function serveCustomer(world: World, player: Player): ()
 	local difficulty = Enums.DifficultyList[rng:NextInteger(1, #Enums.DifficultyList)]
 	local request = RequestGenerator.generate(difficulty, rng)
 	customer.request = request
+	-- งบสูงสุดเป็นเงินของออเดอร์นี้ client เอาไปหักค่าชิ้นส่วน (ลูกค้าบอกตัวเลขนี้ในบทสนทนาอยู่แล้ว ไม่ใช่เฉลย)
+	model:SetAttribute(ScoreConfig.ATTRIBUTES.BUDGET_MAX, request.budgetMax)
 
-	local payload: DialoguePayload = {
-		npcId = customer.npcId,
-		npcType = NPC_TYPE_CUSTOMER,
-		info = RequestDialogue.buildSections(request, dialogueRng),
-	}
-	-- รอผู้เล่นกด Continue ท่อนสุดท้าย: onDialogueFinished จะปลุก thread นี้
-	customer.waitingThread = coroutine.running()
-	customer.waitingFor = "Dialogue"
-	world.dialogueShow:FireClient(player, payload)
-	coroutine.yield()
+	talk(world, player, customer, RequestDialogue.buildSections(request, dialogueRng))
 
 	-- รอเครื่องที่ประกอบ: onSubmitBuild จะปลุก thread นี้ (ส่งมาก่อนคุยจบแล้วก็ข้ามไปเลย)
 	if customer.build == nil then
@@ -285,7 +312,15 @@ local function serveCustomer(world: World, player: Player): ()
 		customer.waitingFor = "Build"
 		coroutine.yield()
 	end
-	-- TODO: ตรวจ Compatibility + เรียก ScoringService.evaluate(customer.request, customer.build) ตรงนี้ (ตอนนี้ใส่ครบ = ผ่าน)
+	-- เครื่องที่มาถึงตรงนี้ครบและเข้ากันได้แล้ว (BuildRules.validate) / TODO: ให้เงินรางวัลขึ้นกับเกรด
+	local build = customer.build
+	if build ~= nil then
+		publishScore(model, request, build)
+	end
+
+	-- ส่งมอบเครื่อง: คุยกันก่อนค่อยจ่ายเงินและเดินออก (npcId เดิม client จึงรู้ว่าไม่ใช่ออเดอร์ใหม่)
+	task.wait(NPCConfig.HANDOVER_DELAY)
+	talk(world, player, customer, HandoverDialogue.build(dialogueRng))
 
 	-- ส่งเครื่องให้ลูกค้า 1 คน: ได้เงิน (แทนรายได้จากการขายเครื่องไปก่อน) และนับ task "Talk to N Customer(s)"
 	if EconomyConfig.CUSTOMER_REWARD > 0 then
