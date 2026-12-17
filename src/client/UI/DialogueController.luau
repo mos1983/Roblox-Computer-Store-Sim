@@ -6,7 +6,10 @@
 	- Dialogue เลื่อนขึ้นจากขอบล่าง ปุ่ม Setting กับ Workshop เลื่อนลงไปหลบ (คุยจบแล้วค่อยกลับมา)
 	- Info แสดงข้อความทีละท่อน แต่ละท่อนพิมพ์ทีละตัวแบบ Undertale พร้อมเสียง TextSFX (UISound.text)
 	  (เริ่มพิมพ์หลังกล่องเลื่อนขึ้นเสร็จ หยุดนานขึ้นหลังเครื่องหมายวรรคตอน ช่องว่างไม่มีเสียง)
-	- กด ContinueButton ระหว่างพิมพ์: แสดงข้อความเต็มทันที / พิมพ์จบแล้ว: ไปท่อนถัดไป
+	- กดตรงไหนของจอก็ได้ (ปุ่มใสเต็มจอ ClickAnywhere สร้างด้วยโค้ด)
+	  ContinueButton ใน Studio ไม่ใช้แล้ว โค้ดซ่อนไว้ / clickToCon แสดง CONTINUE_TEXT ชิดมุมขวาล่างแทน
+	  ระหว่างพิมพ์: แสดงข้อความเต็มทันที / พิมพ์จบแล้ว: ไปท่อนถัดไป
+	  ระหว่างคุยจึงกดปุ่มอื่นหรือคลิกวัตถุ 3D ในหน้าร้านไม่ได้ จนกว่าจะคุยจบ
 	- กดท่อนสุดท้าย: ปิดกล่อง แล้วส่ง npcId กลับทาง Remotes.DialogueFinished ให้ NPC เดินออก
 	- NpcType แสดง payload.npcType ส่วน NPCPfp ยังข้ามไว้ก่อน
 	- ท่อนที่ขึ้นต้นด้วย NPCConfig.PLAYER_LINE_PREFIX = ผู้เล่นพูด (บทส่งมอบเครื่อง): ตัดคำนั้นออก
@@ -49,6 +52,13 @@ local PUNCTUATION_PAUSES: { [string]: number } = {
 local PLAYER_NAME: string = "You"
 local PLAYER_TYPE: string = "SHOP OWNER"
 
+local CONTINUE_TEXT: string = "Click anywhere to continue"
+local CONTINUE_WIDTH: number = 285 -- ข้อความยาวกว่าเดิมใน Studio
+local CONTINUE_RIGHT_MARGIN: number = 32 -- ขอบขวาเดิมของ ContinueButton
+
+local CLICK_AREA_NAME: string = "ClickAnywhere"
+local CLICK_AREA_ZINDEX: number = 100 -- เหนือทุกอย่างใน Main
+
 local HIDDEN_POLL_INTERVAL: number = 0.1 -- เช็คว่า Main กลับมาแสดงหรือยัง ระหว่างพักการพิมพ์
 
 local DialogueController = {}
@@ -56,6 +66,7 @@ local DialogueController = {}
 local initialized: boolean = false
 local mainFrame: GuiObject? = nil
 local dialogueFrame: GuiObject? = nil
+local clickArea: TextButton? = nil -- แสดงเฉพาะตอนมีบทสนทนา
 local infoLabel: TextLabel? = nil
 local npcTypeLabel: TextLabel? = nil
 local nameLabel: TextLabel? = nil
@@ -199,6 +210,48 @@ local function showSection(payload: DialoguePayload, index: number, slideTween: 
 	task.spawn(thread, label, text, slideTween)
 end
 
+-- ปุ่มใสเต็มจอ อยู่ใน Main จึงซ่อนไปพร้อม Main ตอนผู้เล่นอยู่หน้าอื่น
+-- ใหญ่กว่า Main 2 เท่า เพราะ Main กว้างคงที่ 1919×1080 จอใหญ่กว่านั้นก็ยังเต็มจอ
+local function buildClickArea(main: GuiObject): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = CLICK_AREA_NAME
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.Position = UDim2.fromScale(0.5, 0.5)
+	button.Size = UDim2.fromScale(2, 2)
+	button.BackgroundTransparency = 1
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.Selectable = false
+	button.ZIndex = CLICK_AREA_ZINDEX
+	button.Visible = false
+	button:SetAttribute("NoButtonEffect", true) -- มีแต่เสียงคลิก ไม่ขยาย/หด
+	button.Parent = main
+	return button
+end
+
+-- ซ่อนปุ่ม Continue เดิม แล้วขยายข้อความไปแทนที่ปุ่ม
+local function prepareContinueHint(frame: GuiObject): ()
+	local button = frame:FindFirstChild("ContinueButton") -- ลบออกจาก Studio แล้วก็ได้ จึงไม่ warn
+	if button ~= nil and button:IsA("GuiObject") then
+		button.Visible = false
+	end
+	local hint = SafeFind.path(frame, "clickToCon", "TextLabel", CHILD_TIMEOUT) :: TextLabel?
+	if hint ~= nil then
+		local position, size = hint.Position, hint.Size
+		hint.AnchorPoint = Vector2.new(1, 0)
+		hint.Position = UDim2.new(1, -CONTINUE_RIGHT_MARGIN, position.Y.Scale, position.Y.Offset)
+		hint.Size = UDim2.new(0, CONTINUE_WIDTH, size.Y.Scale, size.Y.Offset)
+		hint.TextXAlignment = Enum.TextXAlignment.Right
+		hint.Text = CONTINUE_TEXT
+	end
+end
+
+local function setClickAreaShown(value: boolean): ()
+	if clickArea ~= nil then
+		clickArea.Visible = value
+	end
+end
+
 -- ลูกค้าเริ่มคุย: เลื่อนกล่องขึ้น ปุ่มลงไปหลบ แล้วพิมพ์ท่อนแรกหลังกล่องขึ้นเสร็จ
 local function onDialogueShow(value: any): ()
 	local payload = parsePayload(value)
@@ -217,10 +270,11 @@ local function onDialogueShow(value: any): ()
 	end
 	local slideTween = UIAnimator.slideIn(frame, DIALOGUE_EDGE)
 	setButtonsShown(false)
+	setClickAreaShown(true)
 	showSection(payload, sectionIndex, slideTween)
 end
 
--- กด Continue: กำลังพิมพ์ = แสดงเต็มทันที / พิมพ์จบแล้ว = ไปท่อนถัดไป
+-- กดจอ: กำลังพิมพ์ = แสดงเต็มทันที / พิมพ์จบแล้ว = ไปท่อนถัดไป
 -- ถ้าเป็นท่อนสุดท้ายปิดกล่องแล้วบอก server ให้ NPC เดินออก
 local function onContinue(): ()
 	local payload = active
@@ -238,10 +292,10 @@ local function onContinue(): ()
 	end
 
 	active = nil
+	setClickAreaShown(false)
 	local frame = dialogueFrame
 	if frame ~= nil then
 		UIAnimator.slideOut(frame, DIALOGUE_EDGE)
-		ButtonEffect.resetWithin(frame)
 	end
 	setButtonsShown(true)
 
@@ -258,7 +312,7 @@ end
 --[[
 	เริ่มระบบ เรียกครั้งเดียวจาก UIController.init ผ่าน task.spawn (SafeFind อาจรอ ไม่ให้หน่วง UI)
 	main = GUI.Main ที่ UIController หาไว้แล้ว (nil = หาไม่เจอ warn ไปแล้ว ข้ามทั้งระบบ)
-	finished = เรียกทุกครั้งที่กด Continue ท่อนสุดท้าย (ทั้งตอนรับออเดอร์และตอนส่งมอบเครื่อง)
+	finished = เรียกทุกครั้งที่กดท่อนสุดท้าย (ทั้งตอนรับออเดอร์และตอนส่งมอบเครื่อง)
 ]]
 function DialogueController.init(main: GuiObject?, finished: ((npcId: string) -> ())?): ()
 	if initialized then
@@ -292,10 +346,10 @@ function DialogueController.init(main: GuiObject?, finished: ((npcId: string) ->
 	-- ซ่อนกล่องไว้จนกว่าลูกค้าจะมา ไม่ว่าใน Studio จะเปิดค้างไว้หรือไม่
 	UIAnimator.slideOut(frame, DIALOGUE_EDGE, true)
 
-	local continueButton = SafeFind.path(frame, "ContinueButton", "GuiButton", CHILD_TIMEOUT) :: GuiButton?
-	if continueButton ~= nil then
-		continueButton.Activated:Connect(onContinue)
-	end
+	prepareContinueHint(frame)
+	local area = buildClickArea(main)
+	area.Activated:Connect(onContinue)
+	clickArea = area
 
 	finishedRemote = SafeFind.path(ReplicatedStorage, "Remotes.DialogueFinished", "RemoteEvent") :: RemoteEvent?
 	local showRemote = SafeFind.path(ReplicatedStorage, "Remotes.DialogueShow", "RemoteEvent") :: RemoteEvent?

@@ -2,8 +2,8 @@
 --[[
 	HandoverDialogue.luau — บทสนทนาตอนส่งมอบเครื่อง (หลัง Submit ก่อนลูกค้าเดินออก)
 
-	⚠️ MOCKUP: บทตายตัว สุ่มมา 1 ชุด ไม่ขึ้นกับว่าเครื่องดีหรือไม่ดี (ยังไม่ได้เรียก ScoringService)
-	ต่อไปให้ build() รับผลคะแนนแล้วเลือกบทตามความพอใจของลูกค้า
+	⚠️ MOCKUP: สุ่มมา 1 ชุดจาก 2 กลุ่ม คือรับเครื่อง กับไม่รับเครื่อง (Fit = 0 แรมหรือไดรฟ์ไม่ผ่านที่ลูกค้าขอ)
+	ยังไม่แยกบทตามเกรด
 
 	ท่อนที่ผู้เล่นพูดขึ้นต้นด้วย NPCConfig.PLAYER_LINE_PREFIX (DialogueController ตัดออกแล้วเปลี่ยนชื่อคนพูดให้)
 	ท่อนที่ไม่มี = ลูกค้าพูด
@@ -15,7 +15,7 @@ local NPCConfig = require(ReplicatedStorage.Shared.Config.NPCConfig)
 
 type Line = { speaker: "You" | "Customer", text: string }
 
-local Scripts: { { Line } } = table.freeze({
+local AcceptedScripts: { { Line } } = table.freeze({
 	{
 		{ speaker = "You", text = "Thanks for waiting! Your new PC is ready." },
 		{ speaker = "Customer", text = "Oh nice, that was quick! Let me have a look." },
@@ -36,11 +36,27 @@ local Scripts: { { Line } } = table.freeze({
 	},
 })
 
+local RefusedScripts: { { Line } } = table.freeze({
+	{
+		{ speaker = "You", text = "Thanks for waiting! Your new PC is ready." },
+		{ speaker = "Customer", text = "Hold on, let me check the specs... This won't run what I asked for." },
+		{ speaker = "You", text = "I'm sorry about that. I'll take the parts back." },
+		{ speaker = "Customer", text = "I can't pay for this one. Maybe next time." },
+	},
+	{
+		{ speaker = "You", text = "Here you go, one freshly built PC." },
+		{ speaker = "Customer", text = "Hmm, this doesn't have the memory or storage I asked for." },
+		{ speaker = "You", text = "You're right, I should have checked your request again." },
+		{ speaker = "Customer", text = "Sorry, I have to pass on it." },
+	},
+})
+
 local HandoverDialogue = {}
 
--- ท่อนข้อความเรียงตามลำดับการแสดง ใส่ใน DialoguePayload.info ได้เลย
-function HandoverDialogue.build(rng: Random): { string }
-	local script = Scripts[rng:NextInteger(1, #Scripts)]
+-- ท่อนข้อความเรียงตามลำดับการแสดง ใส่ใน DialoguePayload.info ได้เลย (accepted = false คือลูกค้าไม่รับเครื่อง)
+function HandoverDialogue.build(rng: Random, accepted: boolean): { string }
+	local scripts = if accepted then AcceptedScripts else RefusedScripts
+	local script = scripts[rng:NextInteger(1, #scripts)]
 	local sections: { string } = {}
 	for _, line in script do
 		table.insert(sections, if line.speaker == "You" then NPCConfig.PLAYER_LINE_PREFIX .. line.text else line.text)

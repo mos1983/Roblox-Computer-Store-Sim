@@ -37,10 +37,14 @@ local BudgetRange: { [Difficulty]: BudgetMultiplier } = table.freeze({
 	Hard = table.freeze({ min = 1.00, max = 1.10 }),
 })
 
+-- ระดับความยากของลูกค้าคนแรกของเกม คนต่อไปสุ่มตามปกติ
+local FIRST_CUSTOMER_DIFFICULTY: Difficulty = "Easy"
+
 local RequestConfig = {
 	UseCaseWeights = UseCaseWeights,
 	SpecTiers = SpecTiers,
 	BudgetRange = BudgetRange,
+	FIRST_CUSTOMER_DIFFICULTY = FIRST_CUSTOMER_DIFFICULTY,
 }
 
 return table.freeze(RequestConfig)

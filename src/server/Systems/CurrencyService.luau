@@ -1,8 +1,8 @@
 --!strict
 --[[
 	CurrencyService.luau — เงินของร้าน (ตัวเลขเดียวกับ GUI.Main.Balance.Current ฝั่ง client)
-	- เงินเข้า: รางวัลเควส (QuestService) และคุยกับลูกค้าจบ (NPCService, EconomyConfig.CUSTOMER_REWARD)
-	- เงินออก: ซื้ออัปเกรด (UpgradeService)
+	- เงินเข้า: ลูกค้าจ่ายค่าเครื่อง (NPCService), ขายชิ้นส่วนคืน (StockService), รางวัลเควส (QuestService)
+	- เงินออก: สั่งชิ้นส่วน (StockService), ซื้ออัปเกรด (UpgradeService)
 	เปลี่ยนยอดผ่านไฟล์นี้เท่านั้น ยอดติดลบไม่ได้ เปลี่ยนแล้ว client ได้ยอดใหม่ผ่าน snapshot ของ ShopState
 ]]
 

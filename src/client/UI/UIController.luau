@@ -29,10 +29,12 @@ local AssembleController = require(script.Parent.AssembleController)
 local OrderController = require(script.Parent.OrderController)
 local BudgetController = require(script.Parent.BudgetController)
 local ResultController = require(script.Parent.ResultController)
+local DesktopController = require(script.Parent.DesktopController)
+local ShopShipController = require(script.Parent.ShopShipController)
 local CameraController = require(script.Parent.Parent.Camera.CameraController)
 local InteractionService = require(script.Parent.Parent.Interaction.InteractionService)
 
-export type ScreenName = "Title" | "Store" | "Upgrade" | "Workshop" | "Assemble" | "Result"
+export type ScreenName = "Title" | "Store" | "Desktop" | "ShopShip" | "Upgrade" | "Workshop" | "Assemble" | "Result"
 
 type ScreenState = {
 	title: boolean, -- PlayerGui.Title.Enabled
@@ -42,6 +44,8 @@ type ScreenState = {
 	workshopHud: boolean, -- GUI.WorkshopHUD.Visible (Day + Require ใช้ร่วมกันหน้า Workshop / Assemble)
 	assemble: boolean, -- GUI.AssembleDock (AssembleController คุม)
 	result: boolean, -- GUI.Result หน้าคะแนน (ResultController คุม)
+	desktop: boolean?, -- GUI.Desktop หน้าจอคอม (DesktopController คุม) ไม่ใส่ = ซ่อน
+	shopShip: boolean?, -- GUI.ShopShip แอปสั่งของ (ShopShipController คุม) ไม่ใส่ = ซ่อน
 	blur: boolean, -- เบลอฉากหลัง (BlurEffect "UIBlur" ใน Lighting)
 	camera: CameraController.CameraMode,
 	look: boolean, -- เอียงกล้องตามเคอร์เซอร์
@@ -51,7 +55,8 @@ type ScreenState = {
 
 --[[
 	สถานะของทุกหน้าจอ (GUI.Enabled เปิดค้างตลอด จึงไม่อยู่ในตาราง)
-	- Upgrade : Main เลื่อนลงไปหลบ ฉากหลังเบลอ ปิด Upgrade แล้ว Main เลื่อนกลับขึ้นมาและภาพชัดเหมือนเดิม
+	- Desktop : คลิกคอมที่เคาน์เตอร์ Main เลื่อนลงไปหลบ ฉากหลังเบลอ มีไอคอนแอปให้เลือก Shut down กลับ Store
+	- ShopShip / Upgrade: แอปเปิดทับบน Desktop (Desktop แสดงค้างอยู่ข้างหลัง) ปิดแอปแล้วกลับ Desktop
 	- Workshop: เข้า-ออกจาก Store ผ่านจอโหลดเสมอ (กล้องคนละห้อง) Main ซ่อน Workshop แสดง เอียงกล้องได้
 	  ปุ่ม Workshop.BackToShopButton กลับ Store ผ่านจอโหลดด้วย loadingText ของ Store
 	  คลิก Assemble Table ได้ (ไปหน้า Assemble)
@@ -74,8 +79,19 @@ local SCREENS: { [ScreenName]: ScreenState } = {
 		camera = "Store", look = true, interact = true,
 		loadingText = "กำลังกลับสู่หน้าร้าน",
 	},
+	Desktop = {
+		title = false, main = false, upgrade = false, workshop = false, workshopHud = false, assemble = false, result = false, blur = true,
+		desktop = true,
+		camera = "Store", look = false, interact = false,
+	},
+	ShopShip = {
+		title = false, main = false, upgrade = false, workshop = false, workshopHud = false, assemble = false, result = false, blur = true,
+		desktop = true, shopShip = true,
+		camera = "Store", look = false, interact = false,
+	},
 	Upgrade = {
 		title = false, main = false, upgrade = true, workshop = false, workshopHud = false, assemble = false, result = false, blur = true,
+		desktop = true,
 		camera = "Store", look = false, interact = false,
 	},
 	Workshop = {
@@ -119,6 +135,8 @@ local mainFrame: GuiObject? = nil
 local upgradeFrame: GuiObject? = nil
 local workshopFrame: GuiObject? = nil
 local workshopHudFrame: GuiObject? = nil
+local desktopFrame: GuiObject? = nil
+local shopShipFrame: GuiObject? = nil
 
 local function setFrameShown(frame: GuiObject?, shown: boolean, edge: UIAnimator.Edge, instant: boolean?): ()
 	if frame == nil then
@@ -148,6 +166,15 @@ local function applyScreen(state: ScreenState, instant: boolean?): ()
 	setFrameShown(workshopHudFrame, state.workshopHud, WORKSHOP_HUD_EDGE, instant)
 	AssembleController.setShown(state.assemble, instant)
 	ResultController.setShown(state.result, instant)
+	local desktop, shopShip = state.desktop == true, state.shopShip == true
+	DesktopController.setShown(desktop, shopShip or state.upgrade, instant)
+	ShopShipController.setShown(shopShip, instant)
+	if desktopFrame ~= nil and (not desktop or shopShip or state.upgrade) then
+		ButtonEffect.resetWithin(desktopFrame) -- ไอคอนที่เพิ่งกดถูกแอปทับ ไม่ให้ค้างขนาด hover
+	end
+	if shopShipFrame ~= nil and not shopShip then
+		ButtonEffect.resetWithin(shopShipFrame)
+	end
 	if state.blur then
 		UIAnimator.blurIn(instant)
 	else
@@ -307,6 +334,23 @@ function UIController.init(): ()
 		upgradeFrame = SafeFind.path(gui, "Upgrade", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
 		workshopFrame = SafeFind.path(gui, "Workshop", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
 		workshopHudFrame = SafeFind.path(gui, "WorkshopHUD", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
+		desktopFrame = DesktopController.init(gui, {
+			onOpenShop = function(): ()
+				UIController.goTo("ShopShip")
+			end,
+			onOpenUpgrade = function(): ()
+				UIController.goTo("Upgrade")
+			end,
+			onShutDown = function(): ()
+				UIController.goTo("Store")
+			end,
+		})
+		shopShipFrame = ShopShipController.init(gui, {
+			onClose = function(): ()
+				UIController.goTo("Desktop")
+			end,
+			reservedCount = AssembleController.countOnTable,
+		})
 	end
 
 	-- ต้องมาหลังหา Title/GUI เจอ: ของใน StarterGui มาพร้อมกัน PlayerGui.Loading ตัวจริง (ถ้ามี) จะมาถึงแล้ว
@@ -323,7 +367,7 @@ function UIController.init(): ()
 		UIController.goTo("Workshop")
 	end)
 	bindButton(upgradeFrame, "Body.Header.Close", function(): ()
-		UIController.goTo("Store")
+		UIController.goTo("Desktop")
 	end)
 	bindButton(workshopFrame, "BackToShopButton", function(): ()
 		UIController.goTo("Store")
@@ -339,7 +383,7 @@ function UIController.init(): ()
 		warnEmbeddedScripts(gui)
 	end
 
-	task.spawn(registerClickable, "Store.Furnitures.Computer", "Upgrade")
+	task.spawn(registerClickable, "Store.Furnitures.Computer", "Desktop")
 	task.spawn(registerClickable, "Workshop.Furnitures.Assemble Table", "Assemble")
 	UserInputService.InputBegan:Connect(onInputBegan)
 	task.spawn(ResultController.init, gui, function(): ()
@@ -352,10 +396,10 @@ function UIController.init(): ()
 		end
 	end)
 	local assembleDock = if gui ~= nil then SafeFind.path(gui, "AssembleDock", "GuiObject", CHILD_TIMEOUT) :: GuiObject? else nil
-	task.spawn(BalanceController.init, mainFrame, upgradeFrame, workshopFrame, assembleDock)
+	task.spawn(BalanceController.init, mainFrame, upgradeFrame, workshopFrame, assembleDock, shopShipFrame)
 	task.spawn(QuestController.init, mainFrame)
 	task.spawn(UpgradeController.init, upgradeFrame)
-	task.spawn(OrderController.init, workshopHudFrame)
+	task.spawn(OrderController.init, workshopHudFrame, ShopShipController.setOrderText)
 	task.spawn(BudgetController.init, workshopHudFrame)
 	task.spawn(AssembleController.init, gui, {
 		onOpenTable = function(): ()

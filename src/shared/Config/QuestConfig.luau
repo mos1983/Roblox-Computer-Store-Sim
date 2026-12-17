@@ -16,7 +16,7 @@ export type QuestConfig = {
 
 --[[
 	1 เควสมีได้สูงสุด 3 task (QuestBox มี 3 แถว) ทุก task เสร็จ = ได้ reward แล้วขึ้นเควสถัดไป
-	ถ้าเล่นตามเควส เงินพอตลอดทาง (เริ่ม 1,000 ใน EconomyConfig ราคาอัปเกรดใน UpgradeConfig)
+	ราคาอัปเกรดกับรางวัลยังเล็กมากเมื่อเทียบกับกำไรต่อเครื่อง (หลักพันถึงหมื่น) ต้องตั้งใหม่ตอนปรับสมดุล
 ]]
 local QUESTS: { QuestDef } = table.freeze({
 	table.freeze({

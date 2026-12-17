@@ -1,22 +1,25 @@
 --!strict
 --[[
-	BudgetController.luau — เงินของออเดอร์ (งบลูกค้า) หักค่าชิ้นส่วนระหว่างทำเครื่องของลูกค้าคนนั้น
-		คงเหลือ = งบสูงสุดของลูกค้า − ราคารวมชิ้นส่วนบนโต๊ะ
-		วางชิ้นส่วน = หัก / เอาออก = คืนเต็มราคา / เปลี่ยนรุ่น = คิดส่วนต่าง / เกินงบ = ติดลบ ตัวเลขแดง
-	แยกจากเงินของร้าน (CurrencyService) คนละก้อน ส่งเครื่องแล้วงบนี้หายไป ไม่เข้าร้าน
+	BudgetController.luau — ราคาเครื่องบนโต๊ะเทียบกับงบของลูกค้า และกำไรที่จะได้
+		ส่วนต่าง = งบสูงสุดของลูกค้า − ราคาแคตตาล็อกรวมของชิ้นบนโต๊ะ (เกินงบ = ติดลบ ตัวเลขแดง คะแนน BUDGET ลด)
+		กำไร     = งบสูงสุดของลูกค้า − ต้นทุนของชิ้นบนโต๊ะ เมื่อเครื่องตรงโจทย์ (เครื่องไม่ถึงสเปกได้น้อยกว่านี้)
+	ไม่ใช่เงินที่ใช้ซื้อของ: ชิ้นส่วนจ่ายด้วยเงินร้านไปแล้วตอนสั่งในแอป Shop & Ship
+	ไม่รู้ว่าเครื่องตรงโจทย์จริงไหม (เฉลยอยู่ server) ข้อความกำไรจึงบอกว่า "if it fits the request" เสมอ
 
 	แสดงผลอย่างเดียว: server คิดราคารวมจากเครื่องที่ส่งเองตอนให้คะแนน (ScoringService) ไม่เชื่อตัวเลขจากที่นี่
 
 	ข้อมูล
 		งบ       Attribute ScoreConfig.ATTRIBUTES.BUDGET_MAX บน model ลูกค้า (server ติดก่อนส่ง DialogueShow)
-		ราคารวม  AssembleController → UIController → setSpent
+		ราคา/ต้นทุน  AssembleController → UIController → setSpent
 
 	⚠️ MOCKUP: ยังไม่มี UI จริงใน Studio สร้าง Frame "OrderBudget" ด้วยโค้ดใต้แผง CUSTOMER NEEDS
 	ทำ UI จริงเสร็จแล้ววาง Frame ชื่อ "OrderBudget" ไว้ใน GUI.WorkshopHUD โมดูลนี้จะใช้ตัวนั้นแทนเอง
 	ชื่อที่ใช้ข้างใน (อยู่ลึกแค่ไหนก็ได้ ไม่มีตัวไหน = warn แล้วข้ามตัวนั้น)
-		Remaining  TextLabel  ยอดคงเหลือ "13,370" / เกินงบ "−1,740"
+		Header     TextLabel  "UNDER BUDGET BY" / "OVER BUDGET BY"
+		Remaining  TextLabel  ส่วนต่างจากงบ "13,370" / เกินงบ "−1,740"
 		Change     TextLabel  ยอดที่เพิ่งเปลี่ยน "−3,290" / "+3,290" ขึ้นมาแล้วจางหาย
-		Equation   TextLabel  "28,400 budget − 15,030 parts"
+		Equation   TextLabel  "28,400 budget − 15,030 PC price"
+		Profit     TextLabel  "Profit 14,873 if it fits the request"
 		Fill       GuiObject  แถบงบที่เหลือ ยาวตาม Size.X.Scale 0-1
 ]]
 
@@ -31,6 +34,8 @@ local Format = require(script.Parent.Parent.Util.Format)
 local PANEL_NAME: string = "OrderBudget"
 local CUSTOMERS_PATH: string = "NPCs.MainNPCs"
 local MINUS: string = "−"
+local UNDER_TITLE: string = "UNDER BUDGET BY"
+local OVER_TITLE: string = "OVER BUDGET BY"
 
 local BAR_INFO = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local CHANGE_FADE_INFO = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.2) -- ค้าง 1.2 วินาทีแล้วจาง
@@ -51,10 +56,13 @@ local initialized: boolean = false
 local remainingLabel: TextLabel? = nil
 local changeLabel: TextLabel? = nil
 local equationLabel: TextLabel? = nil
+local headerLabel: TextLabel? = nil
+local profitLabel: TextLabel? = nil
 local fill: GuiObject? = nil
 
 local budget: number? = nil -- nil = ไม่มีออเดอร์
-local spent: number = 0
+local spent: number = 0 -- ราคาแคตตาล็อกรวมของชิ้นบนโต๊ะ
+local partsCost: number = 0 -- ต้นทุนรวมของชิ้นบนโต๊ะ
 local lastNpcId: string? = nil -- ลูกค้าคนล่าสุดที่รับออเดอร์ไปแล้ว
 
 -- ===== placeholder =====
@@ -86,7 +94,7 @@ local function buildPlaceholder(workshopHud: Instance): GuiObject
 	panel.Name = PANEL_NAME
 	panel.AnchorPoint = Vector2.new(1, 0)
 	panel.Position = UDim2.new(0.991, 0, 0, 462)
-	panel.Size = UDim2.fromOffset(432, 150)
+	panel.Size = UDim2.fromOffset(432, 176)
 	panel.BackgroundColor3 = PANEL
 	panel.BorderSizePixel = 0
 	addCorner(panel, 22)
@@ -97,7 +105,7 @@ local function buildPlaceholder(workshopHud: Instance): GuiObject
 	shadow.Offset = UDim2.fromOffset(0, 10)
 	shadow.Parent = panel
 
-	makeLabel(panel, "Header", Vector2.new(24, 18), Vector2.new(240, 19), 14, MUTED, "BUDGET LEFT")
+	makeLabel(panel, "Header", Vector2.new(24, 18), Vector2.new(240, 19), 14, MUTED, UNDER_TITLE)
 	makeLabel(panel, "Remaining", Vector2.new(24, 40), Vector2.new(230, 44), 42, WHITE, "-")
 	local change = makeLabel(panel, "Change", Vector2.new(238, 46), Vector2.new(170, 34), 24, ORANGE, "")
 	change.TextXAlignment = Enum.TextXAlignment.Right
@@ -119,6 +127,7 @@ local function buildPlaceholder(workshopHud: Instance): GuiObject
 	bar.Parent = track
 
 	makeLabel(panel, "Equation", Vector2.new(24, 114), Vector2.new(384, 22), 16, MUTED, "")
+	makeLabel(panel, "Profit", Vector2.new(24, 140), Vector2.new(384, 22), 16, WHITE, "")
 	panel.Parent = workshopHud
 	return panel
 end
@@ -147,8 +156,20 @@ local function render(): ()
 	end
 	if equationLabel ~= nil then
 		equationLabel.Text = if total ~= nil
-			then `{Format.number(total)} budget {MINUS} {Format.number(spent)} parts`
+			then `{Format.number(total)} budget {MINUS} {Format.number(spent)} PC price`
 			else "No order yet"
+	end
+	if headerLabel ~= nil then
+		headerLabel.Text = if remaining < 0 then OVER_TITLE else UNDER_TITLE
+	end
+	if profitLabel ~= nil then
+		-- ยังไม่วางอะไรเลย = ยังไม่มีกำไรให้บอก
+		local profit = if total ~= nil then total - partsCost else 0
+		profitLabel.Text = if total == nil or partsCost == 0
+			then ""
+			elseif profit < 0 then `Loss {Format.number(-profit)} even if it fits the request`
+			else `Profit {Format.number(profit)} if it fits the request`
+		profitLabel.TextColor3 = if profit < 0 then RED else WHITE
 	end
 	local bar = fill
 	if bar ~= nil then
@@ -165,7 +186,7 @@ local function hideChange(): ()
 	end
 end
 
--- ยอดที่เพิ่งหัก (ส้ม) หรือคืน (เขียว) ขึ้นมาแล้วจางหาย
+-- ราคาเครื่องที่เพิ่งเพิ่ม (ส้ม) หรือลด (เขียว) ขึ้นมาแล้วจางหาย
 local function showChange(amount: number): ()
 	local label = changeLabel
 	if label == nil then
@@ -179,15 +200,16 @@ end
 
 -- ===== API =====
 
--- ราคารวมชิ้นส่วนบนโต๊ะตอนนี้ (เรียกซ้ำด้วยค่าเดิมได้ ไม่มีผล)
-function BudgetController.setSpent(value: number): ()
-	if value == spent then
+-- ราคาแคตตาล็อกและต้นทุนรวมของชิ้นบนโต๊ะตอนนี้ (เรียกซ้ำด้วยค่าเดิมได้ ไม่มีผล)
+function BudgetController.setSpent(value: number, cost: number): ()
+	if value == spent and cost == partsCost then
 		return
 	end
 	local change = spent - value
 	spent = value
+	partsCost = cost
 	render()
-	if budget ~= nil then
+	if budget ~= nil and change ~= 0 then
 		showChange(change)
 	end
 end
@@ -199,7 +221,7 @@ function BudgetController.clear(): ()
 	render()
 end
 
--- ลูกค้าใหม่ให้โจทย์ = ได้งบก้อนใหม่ (ชิ้นที่วางค้างบนโต๊ะถูกหักจากงบใหม่ด้วย)
+-- ลูกค้าใหม่ให้โจทย์ = เทียบกับงบของคนใหม่ (รวมชิ้นที่วางค้างบนโต๊ะ)
 local function onDialogueShow(payload: any): ()
 	if typeof(payload) ~= "table" or typeof(payload.npcId) ~= "string" or payload.npcId == lastNpcId then
 		return -- รูปแบบผิด (DialogueController warn ให้แล้ว) หรือลูกค้าคนเดิมคุยรอบส่งมอบเครื่อง
@@ -232,6 +254,8 @@ function BudgetController.init(workshopHud: GuiObject?): ()
 	remainingLabel = findIn(panel, "Remaining", "TextLabel") :: TextLabel?
 	changeLabel = findIn(panel, "Change", "TextLabel") :: TextLabel?
 	equationLabel = findIn(panel, "Equation", "TextLabel") :: TextLabel?
+	headerLabel = findIn(panel, "Header", "TextLabel") :: TextLabel?
+	profitLabel = findIn(panel, "Profit", "TextLabel") :: TextLabel?
 	fill = findIn(panel, "Fill", "GuiObject") :: GuiObject?
 	hideChange()
 	render()

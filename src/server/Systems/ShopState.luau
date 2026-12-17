@@ -1,6 +1,6 @@
 --!strict
 --[[
-	ShopState.luau — ข้อมูลร้านของผู้เล่น: เงิน / Store Level / อัปเกรดที่ซื้อแล้ว / เควส
+	ShopState.luau — ข้อมูลร้านของผู้เล่น: เงิน / Store Level / อัปเกรดที่ซื้อแล้ว / คลังชิ้นส่วน / เควส
 	server เป็นเจ้าของข้อมูลที่เดียว client ได้แค่ snapshot ทาง Remotes.StateChanged เอาไว้แสดงผล
 
 	เก็บในหน่วยความจำของ server เท่านั้น (ยังไม่ใช้ DataStore) ออกจากเกมแล้วเริ่มใหม่หมด
@@ -29,6 +29,7 @@ export type Data = {
 	balance: number,
 	storeLevel: number,
 	owned: { [string]: boolean }, -- upgradeId → ซื้อแล้ว
+	stock: { [string]: number }, -- partId → จำนวนในคลัง เปลี่ยนผ่าน StockService เท่านั้น
 	questIndex: number, -- เควสที่ทำอยู่ (เกินจำนวนเควส = ทำครบแล้ว)
 	questTalks: number, -- คุยกับลูกค้าจบกี่คนตั้งแต่เควสนี้เริ่ม
 }
@@ -39,6 +40,7 @@ ShopState.data = {
 	balance = EconomyConfig.START_BALANCE,
 	storeLevel = 1,
 	owned = {},
+	stock = table.clone(EconomyConfig.START_STOCK),
 	questIndex = 1,
 	questTalks = 0,
 } :: Data
@@ -67,6 +69,7 @@ local function buildSnapshot(): Snapshot
 		balance = data.balance,
 		storeLevel = data.storeLevel,
 		owned = table.clone(data.owned),
+		stock = table.clone(data.stock),
 		quest = { index = data.questIndex, progress = ShopState.questProgress() },
 	}
 end

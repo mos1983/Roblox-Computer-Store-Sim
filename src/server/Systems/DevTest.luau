@@ -19,6 +19,8 @@
 	7. ตรวจว่าทุก socket ประกอบ CPU + Mainboard + RAM + Case ได้จริงอย่างน้อย 1 ชุด
 	8. สูตรคะแนนและกติกาการ์ดจอออนบอร์ด เทียบกับตัวอย่างที่คำนวณไว้ใน docs/CRITERIA.md
 	9. กติกาความเข้ากันได้ (CompatibilityRules) ครบทุกข้อ ทั้งกรณีผ่านและไม่ผ่าน
+	10. เงินของร้าน (EconomyRules): ทุกโจทย์มีกำไร, เครื่องต่ำกว่าสเปกกำไรไม่เกินเครื่องที่ตรงโจทย์,
+	    เงินและของเริ่มต้นทำเครื่องแรกได้, ระบบสุ่มให้เฉพาะโจทย์ที่เงินพอ
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +38,9 @@ local RequestConfig = require(Shared.Config.RequestConfig)
 local BuildRules = require(Shared.BuildRules)
 local CompatibilityRules = require(Shared.CompatibilityRules)
 local ScoringService = require(script.Parent.ScoringService)
+local SpecRules = require(Shared.SpecRules)
+local EconomyRules = require(Shared.EconomyRules)
+local EconomyConfig = require(Shared.Config.EconomyConfig)
 
 local DEFAULT_SEED = 20260901
 local REQUESTS_PER_DIFFICULTY = 10
@@ -601,6 +606,131 @@ local function testCompatibility()
 end
 
 --[[
+	ต้นทุนต่ำสุดของเครื่องที่ใช้ซีพียูและการ์ดจอคู่นี้ โดยแรมกับไดรฟ์ผ่านโจทย์ (nil = ประกอบไม่ได้)
+	PSU คิดโดยไม่รวมกำลังไฟของแรมกับไดรฟ์ ค่าที่ได้จึงต่ำกว่าหรือเท่ากับของจริง (เทสเข้มกว่าจริงเล็กน้อย)
+]]
+local function cheapestCostWith(cpu: Types.CPU, gpu: Types.GPU?, spec: Types.SpecProfile): number?
+	local best: number? = nil
+	for _, board in Components.Mainboard do
+		if not CompatibilityRules.cpuFitsBoard(cpu, board) or not CompatibilityRules.cpuPowerFits(cpu, board) then
+			continue
+		end
+		local ramCost, storageCost, caseCost, psuCost = math.huge, math.huge, math.huge, math.huge
+		for _, ram in Components.RAM do
+			if SpecRules.ramMeets(ram, spec) and CompatibilityRules.ramFitsBoard(ram, board) then
+				ramCost = math.min(ramCost, EconomyRules.partCost(ram))
+			end
+		end
+		for _, storage in Components.Storage do
+			if SpecRules.storageMeets(storage, spec) and CompatibilityRules.storageFitsBoard(storage, board) then
+				storageCost = math.min(storageCost, EconomyRules.partCost(storage))
+			end
+		end
+		for _, case in Components.Case do
+			if CompatibilityRules.boardFitsCase(board, case) and (gpu == nil or CompatibilityRules.gpuFitsCase(gpu, case)) then
+				caseCost = math.min(caseCost, EconomyRules.partCost(case))
+			end
+		end
+		local needed = CompatibilityRules.requiredPsuWatt(cpu.watt + board.watt + (if gpu ~= nil then gpu.watt else 0), gpu)
+		for _, psu in Components.PSU do
+			if psu.wattOutput >= needed then
+				psuCost = math.min(psuCost, EconomyRules.partCost(psu))
+			end
+		end
+		local cost = EconomyRules.partCost(cpu) + EconomyRules.partCost(board) + ramCost + storageCost + caseCost + psuCost
+			+ (if gpu ~= nil then EconomyRules.partCost(gpu) else 0)
+		if cost < math.huge and (best == nil or cost < best) then
+			best = cost
+		end
+	end
+	return best
+end
+
+-- 10. เงินของร้าน
+local function testEconomy(seed: number): ()
+	print("[DevTest] --- 10. เงินของร้าน ---")
+	if EconomyRules.payment(10000, 100) ~= 10000 or EconomyRules.payment(10000, 0) ~= 0 or EconomyRules.payment(10000, 80) ~= 6000 then
+		fail("EconomyRules.payment ไม่ตรงกับตัวอย่างใน docs/CRITERIA.md ข้อ 2.10")
+	end
+
+	local gpus: { Types.GPU | false } = { false }
+	for _, gpu in Components.GPU do
+		table.insert(gpus, gpu)
+	end
+	local tightest = math.huge
+	local tightestName = ""
+	for _, software in SoftwareRequirements do
+		local weights = RequestConfig.UseCaseWeights[software.useCase]
+		for _, tier in RequestConfig.SpecTiers do
+			local spec = if tier == "Minimum" then software.minSpec else software.recommendedSpec
+			local reference = CatalogInspector.findReferenceBuild(spec)
+			if reference == nil then
+				continue -- ข้อ 4 จับไปแล้ว
+			end
+			local referenceCost = EconomyRules.buildCost((reference :: any) :: Types.Build)
+
+			-- (fit, ต้นทุนต่ำสุด) ของทุกคู่ซีพียู + การ์ดจอที่ไม่ถึงสเปก
+			local weaker: { { fit: number, cost: number } } = {}
+			for _, cpu in Components.CPU do
+				for _, candidate in gpus do
+					local gpu: Types.GPU? = if candidate == false then nil else candidate :: Types.GPU
+					local fit = ScoringService.fitScore(spec, weights, cpu, gpu, reference.RAM, reference.Storage)
+					if fit > 0 and fit < 100 - 1e-6 then
+						local cost = cheapestCostWith(cpu, gpu, spec)
+						if cost ~= nil then
+							table.insert(weaker, { fit = fit, cost = cost })
+						end
+					end
+				end
+			end
+			for difficulty, range in RequestConfig.BudgetRange do
+				-- ไม่ปัดงบ ใช้ค่าก่อนปัดขึ้นเป็นหลักร้อย (งบจริงสูงกว่านี้เล็กน้อย)
+				local budgetMax = reference.totalPrice * range.max
+				local profit = budgetMax - referenceCost
+				local name = `{software.name} {tier} {difficulty}`
+				if profit <= 0 then
+					fail(`{name}: ชุดที่ถูกที่สุดไม่มีกำไร ({math.round(profit)})`)
+				end
+				for _, build in weaker do
+					local gap = profit - (EconomyRules.payment(budgetMax, build.fit) - build.cost)
+					if gap < tightest then
+						tightest, tightestName = gap, name
+					end
+					if gap <= 0 then
+						fail(`{name}: เครื่อง Fit {string.format("%.1f", build.fit)} กำไรมากกว่าเครื่องที่ตรงโจทย์ {math.round(-gap)}`)
+						break
+					end
+				end
+			end
+		end
+	end
+	print(`[DevTest] เครื่องตรงโจทย์กำไรมากกว่าเครื่องต่ำกว่าสเปกอย่างน้อย {math.round(tightest)} ({tightestName})`)
+
+	local wallet: RequestGenerator.Wallet = { cash = EconomyConfig.START_BALANCE, stock = EconomyConfig.START_STOCK }
+	for partId in EconomyConfig.START_STOCK do
+		if Components.getById(partId) == nil then
+			fail(`START_STOCK มี "{partId}" ที่ไม่อยู่ในแคตตาล็อก`)
+		end
+	end
+	local affordable = RequestGenerator.countAffordable(wallet)
+	print(`[DevTest] เริ่มเกมทำไหว {affordable} จาก {#SoftwareRequirements * #RequestConfig.SpecTiers} โจทย์`)
+	if affordable == 0 then
+		fail("เงินและของเริ่มต้นทำโจทย์ไหนไม่ได้เลย")
+	end
+	local rng = Random.new(seed)
+	for _ = 1, 100 do
+		local request = RequestGenerator.generate("Normal", rng, wallet)
+		local build = CatalogInspector.findReferenceBuild(request.targetSpec)
+		if build == nil or EconomyRules.missingCost((build :: any) :: Types.Build, wallet.stock) > wallet.cash then
+			fail(`สุ่มได้โจทย์ที่เงินเริ่มต้นไม่พอ: {request.softwareName} {request.tier}`)
+			break
+		end
+	end
+	-- ไม่มีเงินไม่มีของ ต้องยังได้โจทย์ (ตัวที่ถูกที่สุด) ไม่ error
+	RequestGenerator.generate("Normal", rng, { cash = 0, stock = {} })
+end
+
+--[[
 	รันเทสทั้งชุด ผลออกที่หน้าต่าง Output
 	คืนค่า true เมื่อไม่พบปัญหาเลย (เอาไปเช็คต่อใน command bar ได้)
 ]]
@@ -610,13 +740,14 @@ function DevTest.run(seed: number?): boolean
 
 	print(string.format("[DevTest] เริ่มเทสระบบสุ่มโจทย์ (seed = %d, %d ราย/ระดับ)", activeSeed, REQUESTS_PER_DIFFICULTY))
 
-	-- ข้อ 4-9 ไม่ขึ้นกับ seed
+	-- ข้อ 4-9 ไม่ขึ้นกับ seed (ข้อ 10 ใช้ seed ตอนสุ่มโจทย์)
 	testEverySpec()
 	testUniqueIds()
 	testTierRanges()
 	testBuildablePerSocket()
 	testScoring()
 	testCompatibility()
+	testEconomy(activeSeed)
 
 	print("[DevTest] --- 1-3. ระบบสุ่มโจทย์ + determinism ---")
 	local firstRun = runSuite(activeSeed, true)

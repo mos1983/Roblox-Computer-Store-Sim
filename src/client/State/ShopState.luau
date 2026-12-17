@@ -1,7 +1,7 @@
 --!strict
 --[[
 	ShopState.luau (client) — snapshot ล่าสุดของร้านที่ server ส่งมาทาง Remotes.StateChanged
-	(เงิน / Store Level / อัปเกรดที่ซื้อแล้ว / เควส) ใช้แสดงผลอย่างเดียว การเปลี่ยนค่าจริงทำที่ server เท่านั้น
+	(เงิน / Store Level / อัปเกรดที่ซื้อแล้ว / คลัง / เควส) ใช้แสดงผลอย่างเดียว การเปลี่ยนค่าจริงทำที่ server เท่านั้น
 
 	controller ที่ต้องใช้ข้อมูลเรียก subscribe ได้ตั้งแต่ก่อน snapshot แรกมาถึง
 	(server ส่ง snapshot แรกตอนผู้เล่นกด Play) listener แต่ละตัวรันใน task แยก ตัวไหนพังไม่ลามตัวอื่น
@@ -41,12 +41,19 @@ local function parseSnapshot(value: any): Snapshot?
 		and typeof(value.balance) == "number"
 		and typeof(value.storeLevel) == "number"
 		and typeof(value.owned) == "table"
+		and typeof(value.stock) == "table"
 		and typeof(value.quest) == "table"
 		and typeof(value.quest.index) == "number"
 		and isNumberList(value.quest.progress)
 	if valid then
 		for upgradeId, owned in value.owned do
 			if typeof(upgradeId) ~= "string" or owned ~= true then
+				valid = false
+				break
+			end
+		end
+		for partId, count in value.stock do
+			if typeof(partId) ~= "string" or typeof(count) ~= "number" then
 				valid = false
 				break
 			end
@@ -73,6 +80,12 @@ end
 -- snapshot ล่าสุด (nil = server ยังไม่ส่งมา)
 function ShopState.get(): Snapshot?
 	return latest
+end
+
+-- จำนวนของรุ่นนี้ในคลัง รวมชิ้นที่วางอยู่บนโต๊ะประกอบ (0 = ไม่มี หรือ server ยังไม่ส่งข้อมูลมา)
+function ShopState.getStock(partId: string): number
+	local snapshot = latest
+	return if snapshot ~= nil then snapshot.stock[partId] or 0 else 0
 end
 
 -- เรียก listener ทุกครั้งที่ snapshot เปลี่ยน ถ้ามี snapshot อยู่แล้วจะเรียกทันทีหนึ่งครั้ง

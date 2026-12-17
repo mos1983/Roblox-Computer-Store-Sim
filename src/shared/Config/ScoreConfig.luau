@@ -18,7 +18,8 @@ local GRADES: { GradeStep } = table.freeze({
 })
 
 -- ข้อมูลที่ server ติดไว้บน model ลูกค้าให้ client อ่าน ไม่มี targetSpec
--- BUDGET_MAX ติดตั้งแต่ตอนให้โจทย์ (BudgetController ใช้เป็นเงินของออเดอร์) ที่เหลือติดตอนรับเครื่อง (ResultController)
+-- BUDGET_MAX ติดตั้งแต่ตอนให้โจทย์ (BudgetController / OrderController) ที่เหลือติดตอนรับเครื่อง (ResultController)
+-- PAYMENT = เงินที่ลูกค้าจ่าย (0 = ไม่รับเครื่อง) / COST = ต้นทุนชิ้นส่วนที่ใช้ไป (ไม่รับเครื่อง = 0 เพราะของกลับเข้าคลัง)
 local ATTRIBUTES = table.freeze({
 	GRADE = "ScoreGrade",
 	TOTAL = "ScoreTotal",
@@ -26,6 +27,8 @@ local ATTRIBUTES = table.freeze({
 	BUDGET = "ScoreBudget",
 	PRICE = "ScorePrice",
 	BUDGET_MAX = "OrderBudgetMax",
+	PAYMENT = "SalePayment",
+	COST = "SaleCost",
 })
 
 local ScoreConfig = {
@@ -37,7 +40,7 @@ local ScoreConfig = {
 	FIT_WEIGHT = 0.625,
 	BUDGET_WEIGHT = 0.375,
 
-	-- ซื้อเกินงบได้ไม่เกินกี่ส่วนของ budgetMax (0.10 = 10%) คะแนนงบลดเหลือ 0 ที่เพดานนี้พอดี
+	-- เครื่องแพงเกิน budgetMax กี่ส่วน คะแนนงบถึงเหลือ 0 (0.10 = 10%) ใช้คิดคะแนนอย่างเดียว ไม่ห้ามส่ง
 	OVERSPEND_CAP = 0.10,
 }
 

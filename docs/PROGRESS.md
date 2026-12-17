@@ -41,19 +41,13 @@
   ลำดับการประกอบ (เช่น ต้องมี Mainboard ก่อน CPU/RAM?) ยังไม่ได้ตัดสินใจ
 - **Compatibility** — เสร็จ (CompatibilityRules)
 - **Scoring** — คิดคะแนนตอนส่งเครื่อง + หน้าเกรด A-F แล้ว (หน้าคะแนนเป็น mockup สร้างด้วยโค้ด)
-  เหลือ: บังคับเพดานเกินงบ 10% ตอน Submit, UI จริงของหน้าคะแนน, ค่าบริการตามคะแนนแทน CUSTOMER_REWARD
-  (⚠️ แผนคลังสินค้าเสนอให้ยกเลิกเพดาน 10% และใช้สูตรเงินใหม่แทนค่าบริการ รอ SRCS ตกลงก่อนทำต่อ)
-- **เงินของออเดอร์ (งบลูกค้า)** — แผน: ได้โจทย์แล้ว งบสูงสุดของลูกค้ากลายเป็นเงินก้อนแยกจากเงินร้าน
-  ใช้หักค่าชิ้นส่วนระหว่างทำออเดอร์นั้น (วาง = หัก / เอาออก = คืนเต็ม / เปลี่ยนรุ่น = ส่วนต่าง) ส่งเครื่องแล้วหมดไป ไม่เข้าร้าน
-  ทำแล้ว: หัก/คืน + แผง BUDGET LEFT (mockup) เหลือ: UI จริง, บังคับเพดานเกินงบ 10%
-  (⚠️ แผนคลังสินค้าเสนอให้เงินร้านเป็นคนจ่ายค่าชิ้นส่วนแทน ดูข้อ 9 ของ docs/STOCK_PLAN.md รอ SRCS ตกลงก่อนทำต่อ)
-- **คลังสินค้า + กำไรของร้าน (แผนหลัก ยังไม่เริ่มโค้ด)** — แผนเต็มอยู่ใน **docs/STOCK_PLAN.md**
-  ร้านซื้อของเข้าคลัง (ทุน 90%) → ประกอบจากคลัง → ลูกค้าจ่ายตามงบและ Fit → กำไร / ล้มละลายได้ / Store Manager 3 แท็บ
-  how2egypt อนุมัติแนวทางแล้ว **SRCS ต้องอ่านข้อ 9 และข้อ 12 ก่อนเริ่ม** (ขัดกับงานเดิมบางส่วน + ต้องเพิ่ม Remote และแก้ ShopTypes)
+  เหลือ: UI จริงของหน้าคะแนน (เพดานเกินงบ 10% และค่าบริการตามคะแนน ยกเลิกแล้ว ใช้สูตรเงินของคลังสินค้าแทน)
+- **คลังสินค้า + กำไรของร้าน** — แผนเต็มอยู่ใน **docs/STOCK_PLAN.md** ทำแล้วขั้นที่ 1-3 + กรองโจทย์ที่ทำไหว (2026-12-17)
+  เหลือ: เงินกู้ / ปฏิเสธออเดอร์ / Game Over, Tutorial, ปรับราคาอัปเกรดและรางวัลเควส, UI จริงของ Desktop + Shop & Ship + แผงงบ
+  (⚠️ ตอนนี้ถ้าใช้เงินจนประกอบเครื่องไม่ครบ เกมจะไปต่อไม่ได้ ต้องเข้าเกมใหม่)
 - **ที่ดูสเปกเกมในเกม** (Guidebook) — Normal / Hard ไม่บอกสเปก ผู้เล่นยังไม่มีที่เปิดดู System Requirements
+  (มีไอคอนจองที่ไว้บนหน้า Desktop แล้ว กดยังไม่ได้)
 - **แหล่งข้อมูลที่ยังขาด** — ราคาของ Mainboard / RAM / PSU / Storage / Case, ขนาดเคส (docs/CRITERIA.md ข้อ 6)
-- flow เต็ม: รางวัลจากการขายจริง + ประโยคขอบคุณก่อนเดินออก
-  (ตอนนี้ส่งเครื่องครบ 7 หมวดได้ CUSTOMER_REWARD คงที่ ลูกค้าเดินออกทันที)
 - ผลของอัปเกรดต่อเกม (ตอนนี้นับแค่จำนวน)
 
 ### UI
@@ -80,6 +74,8 @@
 | StarterGui.GUI.AssembleDock (Frame ทั้งก้อน ดูบันทึก 2026-12-10 "UI Side Dock" + "ผูก AssembleDock") | Frame | AssembleController, BalanceController (ไม่มี = หน้า Assemble ไม่มี UI) |
 | StarterGui.GUI.WorkshopHUD (Frame โปร่งใส ขนาด/ตำแหน่งเท่า GUI.Workshop) มี Day + Require ที่ย้ายออกมาจาก GUI.Workshop | Frame | UIController (SCREENS.workshopHud) |
 | StarterGui.GUI.WorkshopHUD.Require (แทน Workshop.Require ตัวเดิมทั้งก้อน ลูกเปลี่ยนชื่อหมด ดูบันทึก "UI Side Dock") | Frame | OrderController |
+| **ReplicatedStorage.Remotes.BuyPart** (ใหม่ 2026-12-17) ไม่มี = สั่งของไม่ได้ | RemoteEvent | ShopShipController, StockService |
+| **ReplicatedStorage.Remotes.SellPart** (ใหม่ 2026-12-17) ไม่มี = ขายคืนไม่ได้ | RemoteEvent | ShopShipController, StockService |
 
 ## บันทึกเซสชัน
 
@@ -346,3 +342,42 @@ playtest (ลากประกอบจริง 7/7 + กด Submit): หั�
 - คำนวณใหม่ทั้งหมดกับแคตตาล็อกชุดใหม่ของ SRCS: ส่วนหักเมื่อ Fit ไม่ถึง 100 ต้องเพิ่มจาก 15% เป็นอย่างน้อย 21% (เสนอ 25%)
 - ไม่ได้แก้โค้ด / ไฟล์ place / Remote
 ค้าง: รอ SRCS ตกลงเรื่องงบลูกค้า (STOCK_PLAN ข้อ 9) และตัดสินใจข้อ 12 ก่อนเริ่มโค้ด
+
+### 2026-12-17 — SRCS: ระบบคลังสินค้า + หน้า Desktop / Shop & Ship (mockup)
+ทำตาม docs/STOCK_PLAN.md ขั้นที่ 1-3 และการกรองโจทย์ของขั้นที่ 4 (SRCS ตกลงข้อ 9 และส่วนหัก 25% แล้ว)
+
+เงิน (สูตรอยู่ใน CRITERIA ข้อ 2.10)
+- เงินร้านจ่ายค่าชิ้นส่วนตอนสั่งของ ลูกค้าจ่ายตามงบและ Fit กำไร = เงินที่จ่าย − ต้นทุน
+- เอา EconomyConfig.CUSTOMER_REWARD ออก เริ่มเกมมี 10,000 คลังว่าง ลูกค้าคนแรกเป็น Easy เสมอ (ได้ VALORANT เพราะเงินพอแค่นั้น)
+  (รอบแรกของวันใช้ 5,000 + ของ 9 รุ่น ผลทดสอบด้านล่างที่ประกอบจากคลังมาจากค่าชุดนั้น)
+- **⚠️ เงินเผื่อผิดตอนเริ่มมีแค่ 685** ซื้อผิดชิ้นเดียวแล้วขายคืน (เสีย 20%) จะเงินไม่พอทำเครื่องแรก ถ้าเป็น 1 ใน 18 รุ่นที่แพงพอ เช่น i3-12100F, Arc A380
+  ไม่มีของเริ่มต้นแล้ว ถ้าไม่มี Remote BuyPart เกมเล่นไม่ได้เลย
+- Fit 0 = ลูกค้าไม่รับเครื่อง ไม่ได้เงิน ไม่นับเควส ของกลับเข้าคลัง มีบทสนทนาแยก
+- งบลูกค้าไม่ใช่เงินให้ใช้แล้ว แผงเดิมเปลี่ยนเป็น UNDER / OVER BUDGET BY (ราคาเครื่องเทียบกับงบ)
+
+UI
+- คลิกคอมที่เคาน์เตอร์ → หน้า Desktop (ตามรูปวาดของ how2egypt) มีแอป Shop & Ship, Upgrade และไอคอนค้นสเปกเกม (กดไม่ได้)
+- ปิดหน้า Upgrade แล้วกลับมาที่ Desktop ไม่ใช่หน้าร้าน
+- Shop & Ship: ORDER PARTS / MY STOCK กรองตามหมวด การ์ดมีภาพหมุน 360 องศา กด ADD TO CART แล้วปรับจำนวนในตะกร้าด้านขวา
+  ยืนยันทีเดียวด้วย CHECK OUT / SELL (ไม่เกิน 10 ชิ้นต่อรุ่นต่อครั้ง) เงินไม่พอขึ้น CAN'T AFFORD ของที่วางบนโต๊ะอยู่ขายไม่ได้
+- หน้า Assemble: การ์ดแสดงจำนวนที่เหลือ หมดแล้วการ์ดเป็นสีเทา "OUT OF STOCK" ตัวใหญ่ วางไม่ได้
+- คุยกับลูกค้า: กดตรงไหนของจอก็ได้เพื่อไปต่อ (ระหว่างคุยกดปุ่มอื่นหรือคลิกคอมไม่ได้จนกว่าจะคุยจบ)
+  ปุ่ม ContinueButton ถูกโค้ดซ่อนไว้ (ลบออกจาก Studio ได้) ข้อความ clickToCon โค้ดตั้งเป็น "Click anywhere to continue"
+- หน้าคะแนน: PAID / PARTS COST / PROFIT
+- GUI.Desktop และ GUI.ShopShip สร้างด้วยโค้ด ถ้าวาง Frame ชื่อเดียวกันใน StarterGui.GUI จะใช้ตัวนั้นแทน
+
+ไฟล์ใหม่: shared/EconomyRules, server/Systems/StockService, client/UI/DesktopController, ShopShipController, UIKit, client/Util/PartText
+และ client/UI/PartPreview (เลือก model ของชิ้นส่วน + ภาพหมุน ย้ายออกมาจาก AssembleController ให้สองหน้าใช้ร่วมกัน)
+ไฟล์ที่แก้: EconomyConfig, RequestConfig, ScoreConfig, QuestConfig (คอมเมนต์), server ShopState, CurrencyService (คอมเมนต์), NPCService, RequestGenerator,
+ScoringService (เอา withinCap ออก), HandoverDialogue, DevTest (ข้อ 10), init.server, client ShopState, AssembleController,
+BudgetController, BalanceController, OrderController, ResultController, UIController, DialogueController
+- **⚠️ แก้ไฟล์จุดเชื่อม ShopTypes.luau:** Snapshot เพิ่ม `stock: { [string]: number }` (partId → จำนวน)
+- **⚠️ ต้องเพิ่ม Remote 2 ตัวในไฟล์ place ของทั้งสองคน:** `ReplicatedStorage.Remotes.BuyPart` และ `SellPart` (RemoteEvent)
+  เครื่อง SRCS: สร้างแล้ว (2026-12-17) **เครื่อง how2egypt ต้องสร้างเอง** ถ้าไม่มีจะซื้อของไม่ได้และเล่นต่อไม่ได้เลย
+
+ทดสอบ: DevTest ผ่าน 3 seed / playtest (สร้าง Remote ชั่วคราวตอนรัน): ซื้อ ขาย เปิดปิดทุกแอป วางของที่หมดไม่ได้
+ประกอบจากคลังได้เกรด A กำไร 5,080 ของถูกตัดครบ / แรมไม่ถึงขั้นต่ำถูกปฏิเสธ ของกลับครบ / คำขอซื้อขายปลอมและเครื่องที่ใช้ของที่ไม่มี server ไม่รับ
+หลังเปลี่ยนเป็น 10,000 คลังว่าง (Remote จริงในไฟล์ place): ซื้อ 6 ชิ้นเหลือ 685 → ส่ง VALORANT ได้เกรด A → เงิน 14,185 ตรงกับกำไร 4,185
+หลังเปลี่ยนเป็นตะกร้า: เพิ่ม/ลดจำนวน ซื้อและขายทั้งตะกร้า เพดาน 10 ชิ้น CAN'T AFFORD และ ON TABLE ถูกต้อง
+กดนอกกล่องข้อความเพื่อคุยต่อได้ทั้งตอนรับออเดอร์และตอนส่งมอบ เล่นจบ 1 ออเดอร์ซ้ำได้ 14,185 เท่าเดิม
+ไม่มี error ใหม่ (เดิมมี asset 4916510941 และ 203785492 โหลดไม่ได้ และสคริปต์ anim ใน Title ยังอยู่)

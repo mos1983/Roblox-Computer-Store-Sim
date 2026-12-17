@@ -16,7 +16,8 @@
 
 	ที่มาของสูตรอยู่ใน docs/CRITERIA.md ข้อ 2.5-2.7
 	⚠️ ใช้ targetSpec (เฉลย) ต้องอยู่ฝั่ง server เท่านั้น
-	ยังไม่ผูกกับเงินรางวัล / ไม่ตรวจความเข้ากันได้ที่นี่ BuildRules.validate ตรวจก่อนแล้ว
+	เงินที่ลูกค้าจ่ายคิดจาก Fit ใน EconomyRules.payment / เกินงบไม่ได้ห้ามส่ง แค่ BudgetScore ลด
+	ไม่ตรวจความเข้ากันได้ที่นี่ BuildRules.validate ตรวจก่อนแล้ว
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,8 +34,7 @@ export type ScoreResult = {
 	grade: ScoreConfig.Grade, -- A-F จาก total (ScoreConfig.GRADES)
 	fit: number, -- 0-100
 	budget: number, -- 0-100
-	totalPrice: number, -- ราคารวมของเครื่อง
-	withinCap: boolean, -- false = เกินเพดาน OVERSPEND_CAP (ระบบส่งเครื่องต้องไม่รับ)
+	totalPrice: number, -- ราคารวมของเครื่อง (ราคาแคตตาล็อก ไม่ใช่ต้นทุนของร้าน)
 }
 
 local ScoringService = {}
@@ -125,7 +125,6 @@ function ScoringService.evaluate(request: Types.CustomerRequest, selection: Buil
 		fit = fit,
 		budget = budget,
 		totalPrice = totalPrice,
-		withinCap = totalPrice <= request.budgetMax * (1 + ScoreConfig.OVERSPEND_CAP),
 	}
 end
 

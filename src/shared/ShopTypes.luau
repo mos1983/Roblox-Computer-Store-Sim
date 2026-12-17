@@ -55,6 +55,7 @@ export type Snapshot = {
 	balance: number,
 	storeLevel: number,
 	owned: { [string]: boolean }, -- upgradeId → ซื้อแล้ว (มีแต่ค่า true)
+	stock: { [string]: number }, -- partId → จำนวนในคลัง (มีแต่ค่ามากกว่า 0 รวมชิ้นที่วางอยู่บนโต๊ะประกอบ)
 	quest: QuestSnapshot,
 }
 

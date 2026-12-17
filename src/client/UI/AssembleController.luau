@@ -12,18 +12,17 @@
 	คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออกจากโต๊ะ / คลิกชิ้นบนโต๊ะ = สลับไปแท็บหมวดนั้น
 	ความเข้ากันได้ (CompatibilityRules): การ์ดที่ใส่กับของบนโต๊ะไม่ได้ขึ้นป้าย NO FIT วางไม่ได้ (ชี้หรือกดเพื่อดูเหตุผลใน Hint)
 		ไฟไม่พอขึ้นป้าย LOW PSU วางได้ แต่ Submit ไม่ได้จนกว่าจะแก้ ("CHECK PSU")
+	คลัง (State/ShopState): การ์ดบอกจำนวนที่เหลือหลังหักชิ้นที่วางบนโต๊ะแล้ว เหลือ 0 = การ์ดเป็นสีเทา OUT OF STOCK วางไม่ได้
+		ต้องไปสั่งในแอป Shop & Ship ก่อน ของบนโต๊ะไม่หายระหว่างออกไปสั่ง / server ตัดของจริงตอน Submit
 	ครบแล้วกด Submit (ซีพียูมีการ์ดจอในตัว = ไม่ใส่ GPU ก็ได้) → ส่ง Remotes.SubmitBuild (npcId, BuildSelection) → server ตรวจซ้ำแล้วลูกค้าเดินออก
 
 	instance ที่ใช้ (อยู่ในไฟล์ place ไม่อยู่ใน git)
 		Workspace.Workshop.Furnitures.Assemble Table.Slots.Case  Part ล่องหน จุดวางเคส (ผิวบนของ part = พื้นเคส)
 			Case.Label  SurfaceGui ชื่อหมวด แสดงตอนยังไม่มีเคส
-		ReplicatedStorage.Model.Parts.<หมวด>.<แบบ>  Model หมวดละ 2-3 แบบ เลือกตามสเปก (ดู modelName)
-			Case: Tower / Compact   Mainboard: ATX / mATX   CPU: Intel / AMD   RAM: DDR4 / DDR5 (1 แท่ง)
-			GPU: Short / Long   Storage: NVMe / SATA_SSD / HDD   PSU: Standard / Modular
+		ReplicatedStorage.Model.Parts.<หมวด>.<แบบ>  model ของแต่ละรุ่น (เลือกแบบและแสดงภาพหมุนบนการ์ดผ่าน PartPreview)
 			pivot ของ model = จุดที่มันเสียบ จึง PivotTo(จุด snap) ได้ตรงๆ
 			จุด snap เป็น Attachment ในเคส: Snap_Mainboard / Snap_PSU / Snap_SSD / Snap_HDD
 			และในเมนบอร์ด: Snap_CPU / Snap_RAM1-4 / Snap_GPU / Snap_M2 (สล็อต RAM ชื่อ RamSlot1-4)
-			(ใช้ทั้งวางบนโต๊ะและแสดงใน ViewportFrame ของการ์ด)
 		ReplicatedStorage.Remotes.DialogueShow  รับ npcId ของลูกค้าที่กำลังสั่งเครื่อง
 		ReplicatedStorage.Remotes.SubmitBuild   ส่งเครื่องที่ประกอบ
 
@@ -35,6 +34,8 @@
 		Dock.Models.List                            ScrollingFrame + UIGridLayout
 			Card1                                   template ซ่อนไว้ clone เป็นการ์ดทุกรุ่น (Card อื่นใน Studio เป็นตัวอย่าง ถูกลบตอนเริ่ม)
 				Preview (ViewportFrame) / ModelName / Spec / Price / Tag (TextLabel) / Select (GuiButton ทับเต็มการ์ด)
+				Stock (TextLabel) จำนวนที่เหลือ ไม่มีใน Studio = สร้างด้วยโค้ดมุมขวาบน
+				SoldOut (GuiObject) ทับทั้งการ์ดตอนของหมด ไม่มีใน Studio = สร้างด้วยโค้ด
 		Dock.Stats.StatTitle / StatName / BuildDraw / CpuTemp (RichText)
 		Dock.Stats.Perf|Power|Heat .Label .Value .Unit  (กล่อง Heat แสดง TIER เพราะแคตตาล็อกไม่มีข้อมูลความร้อน)
 		Submit (GuiButton มี Label) / CloseTable (GuiButton)
@@ -54,9 +55,13 @@ local Enums = require(Shared:WaitForChild("Data"):WaitForChild("Enums"))
 local Components = require(Shared:WaitForChild("Data"):WaitForChild("Components"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CompatibilityRules = require(Shared:WaitForChild("CompatibilityRules"))
+local EconomyRules = require(Shared:WaitForChild("EconomyRules"))
 local UIAnimator = require(script.Parent.UIAnimator)
+local PartPreview = require(script.Parent.PartPreview)
 local InteractionService = require(script.Parent.Parent.Interaction.InteractionService)
+local ShopState = require(script.Parent.Parent.State.ShopState)
 local Format = require(script.Parent.Parent.Util.Format)
+local PartText = require(script.Parent.Parent.Util.PartText)
 
 type Category = Types.Category
 type AnyPart = Types.AnyPart
@@ -66,7 +71,7 @@ export type Callbacks = {
 	onOpenTable: () -> (), -- คลิกช่องบนโต๊ะตอนยังไม่อยู่หน้า Assemble (ช่องบังโต๊ะอยู่ จึงต้องพาเข้าหน้า Assemble แทน)
 	onBack: () -> (), -- ปุ่ม CloseTable (กลับหน้า Workshop)
 	onSubmitted: () -> (), -- ส่งเครื่องแล้ว (กลับหน้าร้านไปดูลูกค้าเดินออก)
-	onSpentChanged: (spent: number) -> (), -- ราคารวมชิ้นส่วนบนโต๊ะ (BudgetController เอาไปหักจากงบลูกค้า) เรียกซ้ำด้วยค่าเดิมได้
+	onSpentChanged: (price: number, cost: number) -> (), -- ราคาขายและต้นทุนรวมของชิ้นบนโต๊ะ (BudgetController) เรียกซ้ำด้วยค่าเดิมได้
 	setCameraLook: (enabled: boolean) -> (), -- ปิดการเอียงกล้องระหว่างลาก ไม่ให้โต๊ะเลื่อนหนีเคอร์เซอร์
 }
 
@@ -96,10 +101,11 @@ local ROOT_NAME: string = "AssembleDock"
 local SLOTS_PATH: string = "Workshop.Furnitures.Assemble Table.Slots"
 -- โฟลเดอร์ใน Workspace สร้างฝั่ง client เก็บชิ้นที่วางแล้ว (ไม่อยู่ใต้โต๊ะ ไม่งั้น Highlight ของโต๊ะตอนชี้จะทับทุกชิ้น)
 local PLACED_FOLDER_NAME: string = "AssemblePlaced"
-local PARTS_PATH: string = "Model.Parts"
 local SLOT_LABEL_NAME: string = "Label"
 local TAB_PREFIX: string = "Tab_"
 local TEMPLATE_NAME: string = "Card1"
+local STOCK_LABEL_NAME: string = "Stock"
+local SOLD_OUT_NAME: string = "SoldOut"
 local EDGE: UIAnimator.Edge = "Bottom"
 local CHILD_TIMEOUT: number = 2
 local MAX_TIER: number = Enums.MAX_TIER
@@ -123,9 +129,6 @@ local GHOST_LIFT: number = 0.4 -- stud ยก model ลอยเหนือจ�
 local MARKER_THICKNESS: number = 0.03
 local MARKER_TRANSPARENCY: number = 0.55
 
--- เลือก model ตามสเปก (ค่าแบ่งดูจากแคตตาล็อก: การ์ดจอยาว 270mm ขึ้นไป / PSU 750W ขึ้นไปเป็นแบบ modular)
-local GPU_LONG_MM: number = 270
-local PSU_MODULAR_WATT: number = 750
 local MAX_RAM_SLOTS: number = 4 -- สล็อต RAM ใน model เมนบอร์ด (บอร์ด 2 สล็อตซ่อนช่อง 3-4)
 local GHOST_TRANSPARENCY: number = 0.35
 local DRAG_BIND_NAME: string = "AssembleDrag"
@@ -145,8 +148,6 @@ local WHITE_HEX: string = "#FFFFFF"
 local RED_HEX: string = "#E2483D"
 local TAB_SHADOW_OFFSET: number = 5
 local CARD_STROKE: number = 2
-local PREVIEW_SPIN_TIME: number = 12 -- วินาทีต่อการหมุนครบ 360 องศา (มากขึ้น = ช้าลง)
-local PREVIEW_DIRECTION: Vector3 = Vector3.new(1, 0.8, 1).Unit -- มุมกล้องเริ่มต้นเทียบกับกลาง model
 
 local AssembleController = {}
 
@@ -156,11 +157,10 @@ local callbacks: Callbacks? = nil
 local shown: boolean = false
 
 local slots: { [Category]: BasePart } = {}
-local partFolders: { [Category]: Instance } = {}
 local placed: { [Category]: Model } = {}
 local placedClicks: { [Category]: () -> () } = {} -- ยกเลิกการลงทะเบียนคลิกของชิ้นที่วาง
 local placedFolder: Instance? = nil
-local warnedModels: { [string]: boolean } = {} -- warn model ที่หาไม่เจอครั้งเดียวพอ
+local warnedModels: { [string]: boolean } = {} -- warn จุด snap ที่หาไม่เจอครั้งเดียวพอ
 local selection: BuildSelection = {}
 local orderNpcId: string? = nil -- ลูกค้าที่กำลังรอเครื่อง (ได้จาก DialogueShow)
 local lastOrderNpcId: string? = nil -- ลูกค้าคนล่าสุดที่รับออเดอร์ไปแล้ว (ส่งเครื่องแล้วก็ยังจำไว้)
@@ -262,48 +262,6 @@ end
 
 -- ===== ข้อความ =====
 
-local function sizeText(sizeGB: number): string
-	if sizeGB >= 1000 then
-		return `{sizeGB / 1000}TB`
-	end
-	return `{sizeGB}GB`
-end
-
--- สเปกสั้นๆ บนการ์ด แยกตามหมวด
-local function specText(part: AnyPart): string
-	if part.category == "CPU" then
-		local cpu = part :: Types.CPU
-		return `{cpu.cores}C / {cpu.threads}T · {cpu.socket}`
-	elseif part.category == "Mainboard" then
-		local board = part :: Types.Mainboard
-		return `{board.socket} · {board.ramType} · {board.formFactor}`
-	elseif part.category == "RAM" then
-		local ram = part :: Types.RAM
-		return `{ram.ramType} {ram.sizeGB}GB · {ram.speedMHz} MHz`
-	elseif part.category == "GPU" then
-		local gpu = part :: Types.GPU
-		return `{gpu.vramGB}GB VRAM · {gpu.watt}W`
-	elseif part.category == "Storage" then
-		local storage = part :: Types.Storage
-		local kind = if storage.storageKind == "SATA_SSD" then "SATA SSD" else storage.storageKind
-		return `{kind} {sizeText(storage.sizeGB)}`
-	elseif part.category == "PSU" then
-		local psu = part :: Types.PSU
-		return `{psu.wattOutput}W · {psu.efficiency}`
-	end
-	local case = part :: Types.Case
-	return `{table.concat(case.supportedFormFactors, "/")} · GPU ≤{case.maxGpuLengthMM}mm`
-end
-
--- ป้าย Tag บนการ์ด: Storage บอกชนิด (ผู้เล่นแยก SSD / HDD ได้) หมวดอื่นบอก tier
-local function tagText(part: AnyPart): string
-	if part.category == "Storage" then
-		local kind = (part :: Types.Storage).storageKind
-		return if kind == "NVMe" then "NVMe SSD" elseif kind == "SATA_SSD" then "SATA SSD" else "HDD"
-	end
-	return `TIER {part.tier}`
-end
-
 local function selectedPart(category: Category): AnyPart?
 	local id = selection[category]
 	return if id ~= nil then Components.getById(id) else nil
@@ -315,6 +273,38 @@ end
 local function partIssues(part: AnyPart): (CompatibilityRules.Issue?, CompatibilityRules.Issue?)
 	local issues = CompatibilityRules.checkPart(BuildRules.toBuild(selection), part)
 	return CompatibilityRules.firstOf(issues, "Fit"), CompatibilityRules.firstOf(issues, "Power")
+end
+
+-- ===== คลัง =====
+
+-- จำนวนที่ยังหยิบมาวางได้: ของในคลังหักชิ้นที่วางบนโต๊ะแล้ว
+local function remainingStock(part: AnyPart): number
+	local onTable = if selection[part.category] == part.id then 1 else 0
+	return math.max(ShopState.getStock(part.id) - onTable, 0)
+end
+
+-- วางรุ่นนี้ไม่ได้เพราะของหมด (รุ่นที่วางอยู่แล้วไม่นับ)
+local function isOutOfStock(part: AnyPart): boolean
+	return selection[part.category] ~= part.id and remainingStock(part) < 1
+end
+
+-- มีชิ้นบนโต๊ะที่ไม่มีในคลังแล้วไหม (ปกติไม่เกิด Shop & Ship ไม่ให้ขายชิ้นที่วางอยู่ / server ตรวจซ้ำตอนส่ง)
+local function tableMissingStock(): boolean
+	for _, id in selection do
+		if ShopState.getStock(id) < 1 then
+			return true
+		end
+	end
+	return false
+end
+
+-- เหตุผลที่วางรุ่นนี้ไม่ได้ (nil = วางได้)
+local function blockedMessage(part: AnyPart): string?
+	local fitIssue = partIssues(part)
+	if fitIssue ~= nil then
+		return fitIssue.message
+	end
+	return if isOutOfStock(part) then "Out of stock, order it in Shop & Ship" else nil
 end
 
 -- ===== ลำดับการประกอบ =====
@@ -389,11 +379,16 @@ local function refreshHint(): ()
 	-- ชี้การ์ดที่มีปัญหา = บอกเหตุผล / ไม่ได้ชี้ = ปัญหาของเครื่องบนโต๊ะ (ถ้ามี) หรือคำแนะนำปกติ
 	local hovered = hoveredPart
 	if hovered ~= nil then
-		local fitIssue, powerIssue = partIssues(hovered)
-		local issue = fitIssue or powerIssue
+		local blocked = blockedMessage(hovered)
+		if blocked ~= nil then
+			label.Text = blocked
+			label.TextColor3 = WARN_COLOR
+			return
+		end
+		local _, issue = partIssues(hovered)
 		if issue ~= nil then
 			label.Text = issue.message
-			label.TextColor3 = if fitIssue ~= nil then WARN_COLOR else LOW_COLOR
+			label.TextColor3 = LOW_COLOR
 			return
 		end
 	end
@@ -484,7 +479,7 @@ local function refreshTotals(): ()
 	local draw = CompatibilityRules.totalWatt(build)
 	local cb = callbacks
 	if cb ~= nil then
-		cb.onSpentChanged(spent)
+		cb.onSpentChanged(spent, EconomyRules.buildCost(build))
 	end
 
 	local psu = selectedPart("PSU")
@@ -509,9 +504,11 @@ local function refreshSubmit(): ()
 	local filled = BuildRules.countFilled(selection)
 	local issue = BuildRules.issues(selection)[1]
 	local complete = BuildRules.isComplete(selection)
-	local ready = orderNpcId ~= nil and complete and issue == nil
+	local missingStock = tableMissingStock()
+	local ready = orderNpcId ~= nil and complete and issue == nil and not missingStock
 	current.submitLabel.Text = if orderNpcId == nil
 		then "NO ORDER"
+		elseif missingStock then "OUT OF STOCK"
 		elseif complete and issue ~= nil then (if issue.kind == "Power" then "CHECK PSU" else "PARTS DON'T FIT")
 		else `SUBMIT ({filled}/{BuildRules.requiredCount(selection)})`
 	-- Interactable = false: ButtonEffect ไม่ขยายและไม่มีเสียง
@@ -552,43 +549,6 @@ local function removePlaced(category: Category): ()
 		placed[category] = nil
 		model:Destroy()
 	end
-end
-
--- ชื่อ model ใน Model.Parts.<หมวด> ของรุ่นนี้ (หมวดละ 2-3 แบบ เลือกจากสเปก)
-local function modelName(part: AnyPart): string
-	if part.category == "Case" then
-		return if table.find((part :: Types.Case).supportedFormFactors, "ATX") ~= nil then "Tower" else "Compact"
-	elseif part.category == "Mainboard" then
-		return if (part :: Types.Mainboard).formFactor == "ATX" then "ATX" else "mATX"
-	elseif part.category == "CPU" then
-		return if (part :: Types.CPU).socket == "LGA1700" then "Intel" else "AMD"
-	elseif part.category == "RAM" then
-		return (part :: Types.RAM).ramType
-	elseif part.category == "GPU" then
-		return if (part :: Types.GPU).lengthMM >= GPU_LONG_MM then "Long" else "Short"
-	elseif part.category == "Storage" then
-		return (part :: Types.Storage).storageKind
-	end
-	return if (part :: Types.PSU).wattOutput >= PSU_MODULAR_WATT then "Modular" else "Standard"
-end
-
-local function partTemplate(part: AnyPart): Model?
-	local folder = partFolders[part.category]
-	if folder == nil then
-		return nil -- หาไม่เจอตั้งแต่ตอน init (warn ไปแล้ว)
-	end
-	local name = modelName(part)
-	local template = folder:FindFirstChild(name)
-	if template ~= nil and template:IsA("Model") then
-		return template
-	end
-	-- ไม่มีแบบนี้: ใช้ model ตัวแรกในหมวดแทน (warn ครั้งเดียวต่อชื่อ)
-	local key = `{folder:GetFullName()}.{name}`
-	if not warnedModels[key] then
-		warnedModels[key] = true
-		warn(`[AssembleController] ไม่มี Model {key} ใช้ model ตัวแรกในหมวดแทน`)
-	end
-	return folder:FindFirstChildWhichIsA("Model")
 end
 
 -- ตำแหน่ง Attachment ชื่อ name ใน model ที่วางอยู่ (nil = ยังไม่ได้วาง หรือ model ไม่มีจุดนี้)
@@ -645,7 +605,7 @@ end
 -- สร้าง model ของรุ่นนี้ (pivot = จุดเสียบ) RAM = หลายแท่งตาม sticks เรียงตามสล็อตบนบอร์ด
 -- RAM เกินจำนวนสล็อตวางเท่าที่ลง (ปกติไม่เกิด เพราะ CompatibilityRules ไม่ให้วางตั้งแต่แรก)
 local function buildModel(part: AnyPart): Model?
-	local template = partTemplate(part)
+	local template = PartPreview.template(part)
 	if template == nil then
 		return nil
 	end
@@ -728,69 +688,7 @@ end
 
 -- ===== การ์ดรุ่น =====
 
--- ภาพบนการ์ดหมุนรอบตัว: หมุนกล้องพร้อมทิศแสงรอบ model แทนการหมุน model (ผลที่เห็นเหมือนกัน แต่ไม่ต้องขยับทุก part ทุกเฟรม)
-type PreviewSpin = { viewport: ViewportFrame, camera: Camera, center: Vector3, distance: number, light: Vector3 }
-local previews: { PreviewSpin } = {} -- ของการ์ดที่แสดงอยู่ ล้างพร้อม cards
-local previewAngle: number = 0 -- radian ใช้ร่วมกันทุกการ์ด เปลี่ยนหมวดแล้วหมุนต่อจากเดิม
-local previewConnection: RBXScriptConnection? = nil
-
-local function aimPreview(spin: PreviewSpin): ()
-	local rotation = CFrame.Angles(0, -previewAngle, 0)
-	local direction = rotation * PREVIEW_DIRECTION
-	spin.camera.CFrame = CFrame.lookAt(spin.center + direction * spin.distance, spin.center)
-	spin.viewport.LightDirection = rotation * spin.light
-end
-
--- ใส่ model ของหมวดลงใน ViewportFrame แล้วตั้งกล้องให้เห็นทั้งชิ้น
-local function fillPreview(preview: Instance?, part: AnyPart): ()
-	if preview == nil or not preview:IsA("ViewportFrame") then
-		return
-	end
-	local template = partTemplate(part)
-	if template == nil then
-		return
-	end
-	local camera = preview:FindFirstChildOfClass("Camera")
-	if camera == nil then
-		camera = Instance.new("Camera")
-		camera.Parent = preview
-	end
-	preview.CurrentCamera = camera
-
-	local model = template:Clone()
-	model:PivotTo(CFrame.new())
-	model.Parent = preview
-	local boxCFrame, boxSize = model:GetBoundingBox()
-	local radius = boxSize.Magnitude / 2
-	local distance = radius / math.tan(math.rad(camera.FieldOfView / 2))
-	local spin: PreviewSpin = {
-		viewport = preview,
-		camera = camera,
-		center = boxCFrame.Position,
-		distance = distance,
-		light = preview.LightDirection,
-	}
-	table.insert(previews, spin)
-	aimPreview(spin)
-end
-
-local function updatePreviews(deltaTime: number): ()
-	previewAngle = (previewAngle + deltaTime * 2 * math.pi / PREVIEW_SPIN_TIME) % (2 * math.pi)
-	for _, spin in previews do
-		aimPreview(spin)
-	end
-end
-
--- หมุนเฉพาะตอนหน้า Assemble เปิดอยู่
-local function setPreviewsSpinning(enabled: boolean): ()
-	local connection = previewConnection
-	if enabled and connection == nil then
-		previewConnection = RunService.Heartbeat:Connect(updatePreviews)
-	elseif not enabled and connection ~= nil then
-		previewConnection = nil
-		connection:Disconnect()
-	end
-end
+local previews: PartPreview.Group? = nil -- ภาพหมุนบนการ์ด สร้างตอน init
 
 local function setCardSelected(card: GuiObject, selected: boolean): ()
 	local stroke = card:FindFirstChildOfClass("UIStroke")
@@ -816,10 +714,22 @@ local function setCardSelected(card: GuiObject, selected: boolean): ()
 			tag.BackgroundColor3 = LOW_COLOR
 			tag.TextColor3 = BLACK
 		else
-			tag.Text = if selected then "PICKED" else tagText(part)
+			tag.Text = if selected then "PICKED" else PartText.tag(part)
 			tag.BackgroundColor3 = if selected then GREEN else GRAY
 			tag.TextColor3 = if selected then BLACK else WHITE
 		end
+	end
+
+	local stock = card:FindFirstChild(STOCK_LABEL_NAME)
+	if stock ~= nil and stock:IsA("TextLabel") and part ~= nil then
+		local remaining = remainingStock(part)
+		stock.Text = `x{remaining}`
+		stock.TextColor3 = if remaining > 0 then GREEN else hintColor
+	end
+
+	local cover = card:FindFirstChild(SOLD_OUT_NAME)
+	if cover ~= nil and cover:IsA("GuiObject") and part ~= nil then
+		cover.Visible = isOutOfStock(part)
 	end
 end
 
@@ -881,9 +791,9 @@ local function toggle(category: Category, id: string): ()
 		return
 	end
 	local part = Components.getById(id)
-	local fitIssue = if part ~= nil then partIssues(part) else nil
-	if fitIssue ~= nil then
-		flashHint(fitIssue.message)
+	local message = if part ~= nil then blockedMessage(part) else nil
+	if message ~= nil then
+		flashHint(message)
 		return
 	end
 	place(category, id)
@@ -1047,10 +957,10 @@ local function beginDrag(part: AnyPart, fromTable: boolean): ()
 	if drag ~= nil or not shown or CLICK_CATEGORIES[part.category] or not isUnlocked(part.category) then
 		return
 	end
-	-- ใส่กับของบนโต๊ะไม่ได้ = ลากไม่ขึ้น บอกเหตุผลแทน (ชิ้นที่วางอยู่แล้วลากออกได้เสมอ)
-	local fitIssue = if fromTable then nil else (partIssues(part))
-	if fitIssue ~= nil then
-		flashHint(fitIssue.message)
+	-- ใส่กับของบนโต๊ะไม่ได้หรือของหมด = ลากไม่ขึ้น บอกเหตุผลแทน (ชิ้นที่วางอยู่แล้วลากออกได้เสมอ)
+	local message = if fromTable then nil else blockedMessage(part)
+	if message ~= nil then
+		flashHint(message)
 		return
 	end
 	drag = {
@@ -1110,15 +1020,66 @@ local function setText(card: GuiObject, name: string, text: string): ()
 	end
 end
 
+-- ป้ายจำนวนที่เหลือมุมขวาบน (template ใน Studio มี TextLabel "Stock" แล้วใช้ตัวนั้น)
+local function addStockLabel(card: GuiObject): ()
+	if card:FindFirstChild(STOCK_LABEL_NAME) ~= nil then
+		return
+	end
+	local label = Instance.new("TextLabel")
+	label.Name = STOCK_LABEL_NAME
+	label.AnchorPoint = Vector2.new(1, 0)
+	label.Position = UDim2.new(1, -20, 0, 18)
+	label.Size = UDim2.fromOffset(60, 20)
+	label.BackgroundTransparency = 1
+	label.FontFace = Font.new("rbxasset://fonts/families/Inconsolata.json", Enum.FontWeight.Bold)
+	label.TextSize = 18
+	label.TextXAlignment = Enum.TextXAlignment.Right
+	label.ZIndex = 2 -- เหนือภาพ Preview
+	label.Parent = card
+end
+
+-- แผ่นเทาทับทั้งการ์ดตอนของหมด (template ใน Studio มี GuiObject "SoldOut" แล้วใช้ตัวนั้น)
+-- ไม่รับคลิก ปุ่ม Select ข้างใต้ยังชี้หรือกดเพื่อดูเหตุผลใน Hint ได้
+local function addSoldOutCover(card: GuiObject): ()
+	if card:FindFirstChild(SOLD_OUT_NAME) ~= nil then
+		return
+	end
+	local cover = Instance.new("TextLabel")
+	cover.Name = SOLD_OUT_NAME
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.BackgroundColor3 = GRAY
+	cover.BackgroundTransparency = 0.35 -- ยังอ่านชื่อรุ่นข้างใต้ออก จะได้รู้ว่าต้องไปสั่งอะไร
+	cover.BorderSizePixel = 0
+	cover.FontFace = Font.new("rbxasset://fonts/families/Inconsolata.json", Enum.FontWeight.Bold)
+	cover.Text = "OUT OF\nSTOCK"
+	cover.TextSize = 38
+	cover.TextYAlignment = Enum.TextYAlignment.Top -- ทับแค่ภาพ ไม่ทับชื่อรุ่น
+	cover.TextColor3 = WHITE
+	cover.ZIndex = 3 -- เหนือภาพและป้ายจำนวน
+	cover.Visible = false
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 6)
+	padding.Parent = cover
+	local cardCorner = card:FindFirstChildOfClass("UICorner")
+	if cardCorner ~= nil then
+		cardCorner:Clone().Parent = cover
+	end
+	cover.Parent = card
+end
+
 local function makeCard(current: Ui, part: AnyPart, order: number): ()
 	local card = current.template:Clone()
 	card.Name = part.id
 	card.LayoutOrder = order
 	card.Visible = true
 	setText(card, "ModelName", part.name)
-	setText(card, "Spec", specText(part))
+	setText(card, "Spec", PartText.spec(part))
 	setText(card, "Price", Format.number(part.price))
-	fillPreview(card:FindFirstChild("Preview"), part)
+	if previews ~= nil then
+		previews.add(card:FindFirstChild("Preview"), part)
+	end
+	addStockLabel(card)
+	addSoldOutCover(card)
 
 	local selectButton = card:FindFirstChild("Select")
 	if selectButton ~= nil and selectButton:IsA("GuiButton") then
@@ -1130,7 +1091,7 @@ local function makeCard(current: Ui, part: AnyPart, order: number): ()
 				return -- เพิ่งลากเสร็จแล้วปล่อยบนการ์ด ไม่นับเป็นคลิก
 			elseif selection[part.category] == part.id then
 				toggle(part.category, part.id) -- คลิกรุ่นที่วางอยู่ซ้ำ = เอาออก
-			elseif partIssues(part) == nil then -- ใส่ไม่ได้ = beginDrag บอกเหตุผลไปแล้ว
+			elseif blockedMessage(part) == nil then -- วางไม่ได้ = beginDrag บอกเหตุผลไปแล้ว
 				flashHint("Drag the card onto the table")
 			end
 		end)
@@ -1205,7 +1166,9 @@ function showCategory(category: Category): ()
 		card:Destroy()
 	end
 	table.clear(cards)
-	table.clear(previews)
+	if previews ~= nil then
+		previews.clear()
+	end
 	for index, part in Components.getByCategory(category) do
 		makeCard(current, part, index)
 	end
@@ -1258,7 +1221,8 @@ end
 local function submit(): ()
 	local npcId = orderNpcId
 	local remote = submitRemote
-	if npcId == nil or remote == nil or not BuildRules.isComplete(selection) or #BuildRules.issues(selection) > 0 then
+	if npcId == nil or remote == nil or not BuildRules.isComplete(selection) or #BuildRules.issues(selection) > 0
+		or tableMissingStock() then
 		return
 	end
 	cancelDrag()
@@ -1306,23 +1270,6 @@ local function loadSlots(): ()
 	refreshSlotLabels()
 end
 
-local function loadPartFolders(): ()
-	local folder = SafeFind.path(ReplicatedStorage, PARTS_PATH)
-	if folder == nil then
-		return
-	end
-	for _, category in Enums.CategoryList do
-		local categoryFolder = SafeFind.path(folder, category, nil, CHILD_TIMEOUT)
-		if categoryFolder ~= nil then
-			partFolders[category] = categoryFolder
-		end
-	end
-	-- การ์ดที่สร้างไปก่อนโหลด model เสร็จยังไม่มีภาพ สร้างหมวดปัจจุบันใหม่ให้มีภาพ
-	if ui ~= nil then
-		showCategory(currentCategory)
-	end
-end
-
 -- ลูกค้าใหม่มาถึงเคาน์เตอร์ (DialogueShow) = มีคำสั่งเครื่องใหม่ เครื่องบนโต๊ะที่ค้างอยู่ยังใช้ต่อได้
 local function listenOrders(): ()
 	local dialogueShow = SafeFind.path(ReplicatedStorage, "Remotes.DialogueShow", "RemoteEvent") :: RemoteEvent?
@@ -1342,6 +1289,16 @@ end
 
 -- ===== API =====
 
+-- รุ่นนี้วางอยู่บนโต๊ะกี่ชิ้น (Shop & Ship ไม่ให้ขายชิ้นที่วางอยู่)
+function AssembleController.countOnTable(partId: string): number
+	for _, id in selection do
+		if id == partId then
+			return 1 -- หมวดละชิ้น และ id ไม่ซ้ำข้ามหมวด
+		end
+	end
+	return 0
+end
+
 -- แสดง/ซ่อนหน้า Assemble (UIController เรียกตามตาราง SCREENS)
 function AssembleController.setShown(value: boolean, instant: boolean?): ()
 	shown = value
@@ -1349,7 +1306,9 @@ function AssembleController.setShown(value: boolean, instant: boolean?): ()
 	if current == nil then
 		return
 	end
-	setPreviewsSpinning(value)
+	if previews ~= nil then
+		previews.setSpinning(value)
+	end
 	if value then
 		-- หมวดที่เปิดค้างไว้ถูกล็อก (เช่น โต๊ะเพิ่งถูกเคลียร์) พาไปขั้นที่ต้องทำ
 		if not isUnlocked(currentCategory) then
@@ -1387,11 +1346,12 @@ function AssembleController.init(gui: Instance?, cb: Callbacks): ()
 	end
 	ui = loaded
 	loaded.root.Visible = false
-	loaded.spent.Visible = false -- ค่าชิ้นส่วนหักจากงบลูกค้า ไม่ใช่เงินร้านในกล่องนี้ (ดู BudgetController)
+	loaded.spent.Visible = false -- ชิ้นส่วนจ่ายเงินไปแล้วตอนสั่งของ ราคารวมดูในแผงงบลูกค้า (BudgetController)
 	if loaded.hint ~= nil then
 		hintColor = loaded.hint.TextColor3
 	end
 	prepareList(loaded)
+	previews = PartPreview.newGroup(loaded.list)
 	for category, tab in loaded.tabs do
 		tab.Activated:Connect(function(): ()
 			requestCategory(category)
@@ -1401,11 +1361,15 @@ function AssembleController.init(gui: Instance?, cb: Callbacks): ()
 	loaded.close.Activated:Connect(cb.onBack)
 	loaded.submit.Activated:Connect(submit)
 	showCategory(currentCategory)
+	ShopState.subscribe(refreshAll) -- ของในคลังเปลี่ยน (สั่งของ / ขาย / ส่งเครื่อง)
 	if shown then
 		AssembleController.setShown(true, true) -- เข้าหน้า Assemble ก่อน init เสร็จ
 	end
 
-	task.spawn(loadPartFolders)
+	-- การ์ดที่สร้างไปก่อนโหลด model เสร็จยังไม่มีภาพ สร้างหมวดปัจจุบันใหม่ให้มีภาพ
+	PartPreview.load(function(): ()
+		showCategory(currentCategory)
+	end)
 end
 
 return table.freeze(AssembleController)

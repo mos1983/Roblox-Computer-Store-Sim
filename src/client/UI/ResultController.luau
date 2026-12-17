@@ -11,7 +11,9 @@
 		FitValue / BudgetValue  TextLabel  คะแนนย่อย 0-100
 		FitFill / BudgetFill    GuiObject  แถบคะแนน ยาวตาม Size.X.Scale 0-1
 		FitNote / BudgetNote    TextLabel  คำอธิบายใต้แถบ
-		Reward       TextLabel  เงินที่ได้
+		Reward       TextLabel  เงินที่ลูกค้าจ่าย (0 = ไม่รับเครื่อง)
+		Cost         TextLabel  ต้นทุนชิ้นส่วนที่ใช้ไป
+		Profit       TextLabel  กำไร = Reward − Cost
 		Continue     GuiButton  กลับหน้าร้าน
 		Step_A ... Step_F       GuiObject  แถวเกรดทั้งหมด ไฮไลต์อันที่ได้ (ไม่มีก็ได้)
 
@@ -24,7 +26,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SafeFind = require(Shared:WaitForChild("Util"):WaitForChild("SafeFind"))
 local ScoreConfig = require(Shared:WaitForChild("Config"):WaitForChild("ScoreConfig"))
-local EconomyConfig = require(Shared:WaitForChild("Config"):WaitForChild("EconomyConfig"))
 local UIAnimator = require(script.Parent.UIAnimator)
 local Format = require(script.Parent.Parent.Util.Format)
 
@@ -40,12 +41,16 @@ type Ui = {
 	budgetFill: GuiObject?,
 	budgetNote: TextLabel?,
 	reward: TextLabel?,
+	cost: TextLabel?,
+	profit: TextLabel?,
 	continueButton: GuiButton?,
 	steps: { [string]: GuiObject },
 }
 
 local ROOT_NAME: string = "Result"
 local CUSTOMERS_PATH: string = "NPCs.MainNPCs"
+local MINUS: string = "−"
+local REFUSED_SUMMARY: string = "Order refused. The parts are back in your stock."
 local EDGE: UIAnimator.Edge = "Top"
 local BAR_INFO = TweenInfo.new(0.8, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.35)
 
@@ -176,8 +181,12 @@ local function buildPlaceholder(gui: Instance): GuiObject
 	makeScoreBox(panel, "Fit", "PERFORMANCE", 164)
 	makeScoreBox(panel, "Budget", "BUDGET", 280)
 
-	makeLabel(panel, "RewardLabel", Vector2.new(32, 428), Vector2.new(120, 48), 20, MUTED, "REWARD")
-	makeLabel(panel, "Reward", Vector2.new(124, 428), Vector2.new(180, 48), 30, GREEN, "")
+	-- เงินของออเดอร์นี้ 3 ช่องเรียงกัน
+	for index, money in { { name = "Reward", title = "PAID" }, { name = "Cost", title = "PARTS COST" }, { name = "Profit", title = "PROFIT" } } do
+		local x = 32 + (index - 1) * 180
+		makeLabel(panel, money.name .. "Label", Vector2.new(x, 418), Vector2.new(170, 22), 17, MUTED, money.title)
+		makeLabel(panel, money.name, Vector2.new(x, 444), Vector2.new(170, 40), 30, WHITE, "")
+	end
 
 	local continueButton = Instance.new("TextButton")
 	continueButton.Name = "Continue"
@@ -228,6 +237,8 @@ local function loadUi(root: GuiObject): Ui
 		budgetFill = findIn(root, "BudgetFill", "GuiObject") :: GuiObject?,
 		budgetNote = findIn(root, "BudgetNote", "TextLabel") :: TextLabel?,
 		reward = findIn(root, "Reward", "TextLabel") :: TextLabel?,
+		cost = findIn(root, "Cost", "TextLabel") :: TextLabel?,
+		profit = findIn(root, "Profit", "TextLabel") :: TextLabel?,
 		continueButton = findIn(root, "Continue", "GuiButton") :: GuiButton?,
 		steps = steps,
 	}
@@ -262,6 +273,24 @@ local function budgetNote(price: number, budgetMax: number): string
 	return `{Format.number(price)} baht, {Format.number(price - budgetMax)} over budget`
 end
 
+-- จำนวนเงินมีเครื่องหมายนำหน้า เช่น "+9,223" / "−5,805" / "0"
+local function signed(amount: number): string
+	if amount == 0 then
+		return "0"
+	end
+	return if amount > 0 then `+{Format.number(amount)}` else MINUS .. Format.number(-amount)
+end
+
+local function showMoney(current: Ui, payment: number, cost: number): ()
+	local profit = payment - cost
+	setText(current.reward, signed(payment))
+	setText(current.cost, signed(-cost))
+	setText(current.profit, signed(profit))
+	if current.profit ~= nil then
+		current.profit.TextColor3 = if profit > 0 then GREEN elseif profit < 0 then RED else WHITE
+	end
+end
+
 --[[
 	เตรียมผลของลูกค้า npcId ใส่ลง UI (ยังไม่แสดง) คืน true = มีผลให้แสดง
 	false = ลูกค้าคนนี้ยังไม่ได้ส่งเครื่อง (เพิ่งคุยรับออเดอร์จบ) หรือไม่มีผลคะแนน
@@ -279,6 +308,11 @@ function ResultController.prepare(npcId: string): boolean
 	local budget = model:GetAttribute(names.BUDGET)
 	local price = model:GetAttribute(names.PRICE)
 	local budgetMax = model:GetAttribute(names.BUDGET_MAX)
+	local payment = model:GetAttribute(names.PAYMENT)
+	local cost = model:GetAttribute(names.COST)
+	if typeof(payment) ~= "number" or typeof(cost) ~= "number" then
+		return false
+	end
 	if typeof(grade) ~= "string" or typeof(total) ~= "number" or typeof(fit) ~= "number"
 		or typeof(budget) ~= "number" or typeof(price) ~= "number" or typeof(budgetMax) ~= "number" then
 		return false
@@ -298,12 +332,12 @@ function ResultController.prepare(npcId: string): boolean
 		end
 	end
 	setText(current.total, tostring(total))
-	setText(current.summary, SUMMARIES[grade] or "")
+	setText(current.summary, if payment > 0 then SUMMARIES[grade] or "" else REFUSED_SUMMARY)
 	setText(current.fitValue, tostring(math.round(fit)))
 	setText(current.fitNote, fitNote(fit))
 	setText(current.budgetValue, tostring(math.round(budget)))
 	setText(current.budgetNote, budgetNote(price, budgetMax))
-	setText(current.reward, `+{Format.number(EconomyConfig.CUSTOMER_REWARD)}`)
+	showMoney(current, payment, cost)
 
 	fitRatio = math.clamp(fit / 100, 0, 1)
 	budgetRatio = math.clamp(budget / 100, 0, 1)

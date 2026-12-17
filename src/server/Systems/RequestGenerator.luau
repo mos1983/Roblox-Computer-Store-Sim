@@ -11,6 +11,9 @@
 
 	ความยากมาจากช่วงงบที่แคบลง และข้อมูลที่ลูกค้าบอกน้อยลง (RequestDialogue) ไม่ใช่จากสเปกที่สูงขึ้น
 
+	ใส่ wallet มาด้วย (ในเกมจริง) = ข้อ 1-2 สุ่มเฉพาะโจทย์ที่ร้านทำไหว คือเงินสดพอซื้อของที่ยังขาดของชุดที่ถูกที่สุด
+	ไม่มีโจทย์ไหนทำไหวเลย = ให้โจทย์ที่ขาดเงินน้อยที่สุด (ผู้เล่นขายของในคลังคืนเพิ่มเงินได้)
+
 	ทุกจุดที่สุ่มใช้ rng ที่รับเข้ามาเท่านั้น (ห้าม math.random) — seed เดิมต้องได้โจทย์เดิมเสมอ
 	⚠️ targetSpec ในผลลัพธ์คือเฉลย ห้ามส่งออกไปฝั่ง client
 ]]
@@ -22,12 +25,96 @@ local Types = require(Shared.Types)
 local RequestConfig = require(Shared.Config.RequestConfig)
 local SoftwareRequirements = require(Shared.Data.SoftwareRequirements)
 local CatalogInspector = require(Shared.Data.CatalogInspector)
+local EconomyRules = require(Shared.EconomyRules)
 
 type Difficulty = Types.Difficulty
+type SpecTier = Types.SpecTier
+
+-- เงินและของที่ร้านมีตอนนี้ ใช้กรองโจทย์ที่ทำไม่ไหวออก
+export type Wallet = {
+	cash: number,
+	stock: { [string]: number }, -- partId → จำนวน
+}
+
+type Order = { software: Types.SoftwareRequirement, tier: SpecTier }
 
 local BUDGET_ROUND_TO = 100 -- ปัดงบขึ้นเป็นหลักร้อย ลูกค้าไม่พูดเลขเศษ
 
 local RequestGenerator = {}
+
+local function specOf(order: Order): Types.SpecProfile
+	return if order.tier == "Minimum" then order.software.minSpec else order.software.recommendedSpec
+end
+
+-- ชุดที่ถูกที่สุดของแต่ละสเปก จำไว้เพราะแคตตาล็อกไม่เปลี่ยนตอนเล่น และกรองโจทย์ต้องใช้ทุกใบ
+local referenceBuilds: { [Types.SpecProfile]: CatalogInspector.ReferenceBuild } = {}
+
+local function referenceBuildOf(order: Order): CatalogInspector.ReferenceBuild
+	local spec = specOf(order)
+	local cached = referenceBuilds[spec]
+	if cached ~= nil then
+		return cached
+	end
+	local build = CatalogInspector.findReferenceBuild(spec)
+	if build == nil then
+		error(`RequestGenerator: ไม่มีชุดในร้านที่ตอบ {order.software.id} ระดับ {order.tier} ได้`)
+	end
+	referenceBuilds[spec] = build
+	return build
+end
+
+-- เงินที่ต้องจ่ายเพิ่มเพื่อทำโจทย์นี้ด้วยชุดที่ถูกที่สุด (ของที่มีในคลังแล้วไม่คิด)
+local function missingCostOf(order: Order, wallet: Wallet): number
+	return EconomyRules.missingCost((referenceBuildOf(order) :: any) :: Types.Build, wallet.stock)
+end
+
+-- โจทย์ทั้งหมดที่ร้านทำไหว เรียงตามลำดับในแคตตาล็อกเสมอ (ตารางว่าง = ทำไม่ไหวสักใบ)
+local function affordableOrders(wallet: Wallet): { Order }
+	local orders: { Order } = {}
+	for _, software in SoftwareRequirements do
+		for _, tier in RequestConfig.SpecTiers do
+			local order: Order = { software = software, tier = tier }
+			if missingCostOf(order, wallet) <= wallet.cash then
+				table.insert(orders, order)
+			end
+		end
+	end
+	return orders
+end
+
+local function cheapestOrder(wallet: Wallet): Order
+	local best: Order? = nil
+	local bestCost = math.huge
+	for _, software in SoftwareRequirements do
+		for _, tier in RequestConfig.SpecTiers do
+			local order: Order = { software = software, tier = tier }
+			local cost = missingCostOf(order, wallet)
+			if cost < bestCost then
+				best, bestCost = order, cost
+			end
+		end
+	end
+	return best :: Order
+end
+
+local function rollOrder(rng: Random, wallet: Wallet?): Order
+	if wallet == nil then
+		return {
+			software = SoftwareRequirements[rng:NextInteger(1, #SoftwareRequirements)],
+			tier = RequestConfig.SpecTiers[rng:NextInteger(1, #RequestConfig.SpecTiers)],
+		}
+	end
+	local orders = affordableOrders(wallet)
+	if #orders == 0 then
+		return cheapestOrder(wallet)
+	end
+	return orders[rng:NextInteger(1, #orders)]
+end
+
+-- จำนวนโจทย์ (เกม × ระดับ) ที่ร้านทำไหวตอนนี้ ใช้ใน DevTest
+function RequestGenerator.countAffordable(wallet: Wallet): number
+	return #affordableOrders(wallet)
+end
 
 -- ปัดขึ้นเสมอ งบจึงไม่ต่ำกว่าราคาชุดที่ถูกที่สุด
 -- (ปัดเป็นบาทก่อน กันเศษทศนิยมจากการคูณ เช่น 11000.000000000002 ถูกปัดขึ้นเป็น 11,100)
@@ -44,19 +131,15 @@ local function rollRequestId(rng: Random): string
 end
 
 --[[
-	สุ่มโจทย์ลูกค้า 1 ราย ตามระดับความยากที่กำหนด
+	สุ่มโจทย์ลูกค้า 1 ราย ตามระดับความยากที่กำหนด (wallet = nil คือไม่กรองตามเงิน ใช้ใน DevTest)
 	rng ตัวเดิม + ลำดับเรียกเดิม จะได้โจทย์เดิมเสมอ
 	error เมื่อข้อมูลในร้านไม่ครบ (ไม่มีชุดตอบโจทย์ / useCase ไม่มีน้ำหนัก) DevTest ตรวจไว้ครบทุกเกมทุกระดับแล้ว
 ]]
-function RequestGenerator.generate(difficulty: Difficulty, rng: Random): Types.CustomerRequest
-	local software = SoftwareRequirements[rng:NextInteger(1, #SoftwareRequirements)]
-	local tier = RequestConfig.SpecTiers[rng:NextInteger(1, #RequestConfig.SpecTiers)]
-	local targetSpec = if tier == "Minimum" then software.minSpec else software.recommendedSpec
-
-	local build = CatalogInspector.findReferenceBuild(targetSpec)
-	if build == nil then
-		error(`RequestGenerator: ไม่มีชุดในร้านที่ตอบ {software.id} ระดับ {tier} ได้`)
-	end
+function RequestGenerator.generate(difficulty: Difficulty, rng: Random, wallet: Wallet?): Types.CustomerRequest
+	local order = rollOrder(rng, wallet)
+	local software, tier = order.software, order.tier
+	local targetSpec = specOf(order)
+	local build = referenceBuildOf(order)
 	local weights: Types.FitWeights? = RequestConfig.UseCaseWeights[software.useCase]
 	if weights == nil then
 		error(`RequestGenerator: useCase "{software.useCase}" ยังไม่มีน้ำหนักใน RequestConfig.UseCaseWeights`)
