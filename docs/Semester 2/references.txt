@@ -1,0 +1,316 @@
+ที่มาและแหล่งอ้างอิงของข้อมูลทั้งหมดในเกม
+================================================================
+โปรเจค         : PC Shop Simulator
+รวบรวมเมื่อ     : 16 ธันวาคม 2026 (2569)
+วันที่เข้าถึงข้อมูล : 14-15 ธ.ค. 2026  เกณฑ์คะแนน สเปกเกม ผลวัดแรมและไดรฟ์
+                 16 ธ.ค. 2026     CPU / GPU ชุดใหม่ ราคา เมนบอร์ด PSU กำลังไฟ
+ตัวเลขทุกตัวอยู่ใน : docs/CRITERIA.md และ docs/parts-list.txt (ไฟล์นี้เก็บเฉพาะที่มา)
+
+สถานะของแต่ละแหล่ง
+  [อ่านแล้ว]   เปิดอ่านจากหน้าต้นทางโดยตรง
+  [ผลค้นหา]   เห็นจากผลค้นหาเท่านั้น ต้องเปิดหน้าจริงยืนยันก่อนใส่ในเล่ม
+  [ออกแบบเอง] กติกาที่ทีมตั้งเอง ไม่มีแหล่งภายนอก ต้องเขียนในเล่มว่าเป็นกติกาออกแบบ
+  [ไม่มีแหล่ง]  ยังหาที่มาไม่ได้
+
+สารบัญ
+  1. คะแนนชิ้นส่วน (PassMark)
+  2. ราคา
+  3. สเปก CPU
+  4. สเปก GPU
+  5. สเปกเมนบอร์ด
+  6. สเปกแรม
+  7. สเปก PSU
+  8. สเปก SSD / HDD
+  9. เคส
+  10. สเปกที่เกมต้องการ
+  11. สูตรคะแนนและกติกา
+  12. ข้อมูลที่ยังไม่มีแหล่ง
+  13. ข้อควรระวังก่อนนำไปใส่ในเล่ม
+
+
+1. คะแนนชิ้นส่วน (PassMark)
+================================================================
+คะแนนในเกม = 100 x ผลวัดของรุ่นนั้น / ผลวัดของรุ่นที่สูงสุดในร้าน
+ผลวัดเปลี่ยนทุกวัน ในเล่มต้องระบุวันที่เข้าถึง
+
+CPU (CPU Mark)  [อ่านแล้ว]
+  https://www.cpubenchmark.net/cpu-list/
+  https://www.cpubenchmark.net/cpu-list/amd
+  https://www.cpubenchmark.net/cpu-list/all
+  วิธีวัด: https://www.cpubenchmark.net/cpu_test_info.html
+GPU และการ์ดจอออนบอร์ด (G3D Mark)  [อ่านแล้ว]
+  https://www.videocardbenchmark.net/gpu_list.php
+RAM (Memory Threaded)  [อ่านแล้ว]
+  DDR4: https://www.memorybenchmark.net/threaded_ddr4.html
+  DDR5: https://www.memorybenchmark.net/threaded_ddr5.html
+  หมายเหตุการอ่านผล: https://www.memorybenchmark.net/graph_notes.html
+Storage (Disk Mark)  [อ่านแล้ว]
+  https://www.harddrivebenchmark.net/hdd-mega-page.html
+  วิธีวัด: https://www.harddrivebenchmark.net/hdd_test_info.html
+เทียบลำดับกับเจ้าอื่น (3DMark ของ UL)  [อ่านแล้ว]
+  https://benchmarks.ul.com/compare/best-gpus
+  https://benchmarks.ul.com/compare/best-cpus
+  (ผลเทียบเดิมคิดจากชิ้นส่วนชุดเก่า ต้องคำนวณใหม่)
+
+
+2. ราคา
+================================================================
+2.1 CPU / GPU: Pangoly ราคาสหรัฐฯ วันที่ 3 ธ.ค. 2026  [อ่านแล้ว]
+----------------------------------------------------------------
+หน้ารวม: https://pangoly.com/en/price-trends
+ดึงค่าจากกราฟประวัติราคาของแต่ละรุ่น
+
+CPU = ราคาต่ำสุดของวันจากทุกร้าน (USD)
+  Intel 300          109.99   https://pangoly.com/en/price-history/intel-300
+                              (ไม่มีข้อมูลวันที่ 3 ใช้ราคาวันที่ 2 และ 4 ซึ่งเท่ากัน)
+  i3-12100F          145.99   https://pangoly.com/en/price-history/intel-core-i3-12100f
+  Ryzen 5 5600       123.56   https://pangoly.com/en/price-history/amd-ryzen-5-5600
+  i5-14400           169.97   https://pangoly.com/en/price-history/intel-core-i5-14400
+                              (ตัดราคาผู้ขายรายย่อย 143.81 ที่ลดแค่วันเดียวออก)
+  Ryzen 5 7500F      114.21   https://pangoly.com/en/price-history/amd-ryzen-5-7500f
+  Ryzen 5 7600       310.73   https://pangoly.com/en/price-history/amd-ryzen-5-7600
+                              (มีแต่ราคาจากผู้ขายรายย่อย)
+  Ryzen 7 5800X3D    369.99   https://pangoly.com/en/price-history/amd-ryzen-7-5800x3d
+  Ryzen 7 7800X3D    339.00   https://pangoly.com/en/price-history/amd-ryzen-7-7800x3d
+  i5-14600KF         229.63   https://pangoly.com/en/price-history/intel-core-i5-14600kf
+  i7-14700F          304.99   https://pangoly.com/en/price-history/intel-core-i7-14700f
+  i9-14900F          544.00   https://pangoly.com/en/price-history/intel-core-i9-14900f
+                              (ตัดราคาผู้ขายรายย่อย 433.84 ที่ลดแค่วันเดียวออก)
+  Ryzen 9 9950X      489.00   https://pangoly.com/en/price-history/amd-ryzen-9-9950x
+
+GPU = ราคาเฉลี่ยทุกยี่ห้อของวัน (USD)
+  RTX 3050 6GB       278.88   https://pangoly.com/en/price-trends/vga/rtx-3050-6gb
+  RX 7600            455.68   https://pangoly.com/en/price-trends/vga/rx-7600
+  RTX 3060           480.99   https://pangoly.com/en/price-trends/vga/rtx-3060
+  RX 9060 XT 16GB    796.57   https://pangoly.com/en/price-trends/vga/rx-9060-xt
+  RTX 5060           516.66   https://pangoly.com/en/price-trends/vga/rtx-5060
+  RX 9070            860.56   https://pangoly.com/en/price-trends/vga/rx-9070
+  RX 9070 XT       1,067.24   https://pangoly.com/en/price-trends/vga/rx-9070-xt
+  RTX 5070 Ti      1,463.97   https://pangoly.com/en/price-trends/vga/rtx-5070-ti
+ยกเว้น 2 รุ่นที่มีข้อมูลแค่การ์ดรุ่นเดียว ใช้ราคาต่ำสุดของวัน
+  Arc A380           189.99   https://pangoly.com/en/price-history/asrock-intel-arc-a380-challenger-itx-6gb-oc
+  GTX 1660           199.00   https://pangoly.com/en/price-history/zotac-gaming-geforce-gtx-1660
+
+2.2 อัตราแลกเปลี่ยน 33.973 บาท ต่อ 1 USD วันที่ 3 ธ.ค. 2026  [ผลค้นหา]
+----------------------------------------------------------------
+ธนาคารแห่งประเทศไทย อัตราอ้างอิงถัวเฉลี่ย
+  https://app.bot.or.th/BTWS_STAT/statistics/BOTWEBSTAT.aspx?reportID=123&language=eng
+ราคาในเกม = USD x 33.973 ปัดเป็นหลักสิบ
+
+2.3 ราคาบาทจากร้านในไทย  [ผลค้นหา]
+----------------------------------------------------------------
+  MSI B550M PRO-VDH WIFI      2,890   JIB (5 ต.ค. 2026)
+    https://www.jib.co.th/web/product/readProduct/63813
+  MSI MAG B550 TOMAHAWK       5,390   BNN
+    https://www.bnn.in.th/en/p/msi-mainboard-mag-b550-tomahawk-am4-4719072728625_zwk7gz
+  Cooler Master Elite 500     1,450   JIB (หน้าเว็บอัปเดตราคาล่าสุด 20 ธ.ค. 2023)
+    https://www.jib.co.th/web/product/readProduct/48285/
+
+2.4 ราคาที่เหลือ  [ไม่มีแหล่ง]
+----------------------------------------------------------------
+เมนบอร์ด 6 รุ่นเดิม, แรม 6 ชุด, PSU 4 รุ่น, SSD / HDD 5 รุ่น, เคส 4 รุ่น
+ในโค้ดเขียนแค่ "ราคาตลาดไทยโดยประมาณ (JIB/Advice)" ไม่มีลิงก์และวันที่
+
+
+3. สเปก CPU
+================================================================
+ใช้อ้างอิงซ็อกเก็ต คอร์/เธรด ความเร็ว และกำลังไฟ
+กำลังไฟ: Intel ใช้ Maximum Turbo Power / AMD ใช้ Default TDP (นิยามไม่เหมือนกัน)
+
+Intel  [ผลค้นหา]
+  Intel 300    https://www.intel.com/content/www/us/en/products/sku/236846/intel-processor-300-6m-cache-up-to-3-90-ghz/specifications.html
+  i5-14400     https://www.intel.com/content/www/us/en/products/sku/236788/intel-core-i5-processor-14400-20m-cache-up-to-4-70-ghz/specifications.html
+  i5-14600KF   https://www.intel.com/content/www/us/en/products/sku/236778/intel-core-i5-processor-14600kf-24m-cache-up-to-5-30-ghz/specifications.html
+  i7-14700F    https://www.intel.com/content/www/us/en/products/sku/236854/intel-core-i7-processor-14700f-33m-cache-up-to-5-40-ghz/specifications.html
+  i9-14900F    https://www.intel.com/content/www/us/en/products/sku/236853/intel-core-i9-processor-14900f-36m-cache-up-to-5-80-ghz/specifications.html
+  i3-12100F    ยังไม่มีลิงก์ (กำลังไฟ 89W ยังไม่ได้ยืนยัน)
+AMD  [ผลค้นหา]
+  Ryzen 5 5600     https://www.amd.com/content/dam/amd/en/documents/products/processors/ryzen/5000/amd-ryzen-5000-datasheet.pdf
+  Ryzen 7 5800X3D  https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-7-5800x3d.html
+  Ryzen 7 7800X3D  https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800x3d.html
+  Ryzen 9 9950X    https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x.html
+  Ryzen 5 7500F และ Ryzen 5 7600   ยังไม่มีลิงก์หน้าสเปกของ AMD
+
+
+4. สเปก GPU
+================================================================
+ใช้อ้างอิงกำลังไฟ VRAM ความยาวการ์ด และ PSU ที่ผู้ผลิตแนะนำ
+ความยาวต่างกันตามยี่ห้อ ค่าในเกมคือรุ่นย่อยที่ลิงก์ไว้เท่านั้น
+ทั้งหมดในข้อนี้  [ผลค้นหา]
+
+  Arc A380 (ASRock Challenger ITX, ใช้เฉพาะ PSU ที่แนะนำ 500W จากหน้าร้านค้า)
+    https://www.pccasegear.com/products/74315/asrock-intel-arc-a380-challenger-oc-gddr6-6gb
+  RTX 3050 6GB (MSI VENTUS 2X)
+    https://www.msi.com/Graphics-Card/GeForce-RTX-3050-VENTUS-2X-6G-OC/Specification
+  GTX 1660 (ZOTAC เป็นเอกสารของรหัสสินค้าใกล้เคียง ไม่ใช่รหัสเดียวกัน)
+    https://www.zotac.com/download/mediadrivers/External/GraphicsCard/1660/Brochure/ZT-T16600M-10M-brochure.pdf
+  RX 7600 (AMD / ความยาวจาก Sapphire PULSE)
+    https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600.html
+    https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-7600-8g-gddr6
+  RTX 3060 12GB (MSI VENTUS 2X)
+    https://www.msi.com/Graphics-Card/GeForce-RTX-3060-VENTUS-2X-12G-OC/Specification
+  RX 9060 XT 16GB (AMD / Sapphire PULSE)
+    https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt.html
+    https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9060-xt-16g-gddr6
+  RTX 5060 (NVIDIA / MSI VENTUS 2X)
+    https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-family/
+    https://www.msi.com/Graphics-Card/GeForce-RTX-5060-8G-VENTUS-2X-OC/Specification
+  RX 9070 (AMD / Sapphire PULSE)
+    https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070.html
+    https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-16g-gddr6
+  RX 9070 XT (AMD / Sapphire PULSE)
+    https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070xt.html
+    https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-xt-16g-gddr6
+  RTX 5070 Ti (NVIDIA / MSI VENTUS 3X)
+    https://www.nvidia.com/en-eu/geforce/graphics-cards/50-series/rtx-5070-family/
+    https://www.msi.com/Graphics-Card/GeForce-RTX-5070-Ti-16G-VENTUS-3X-OC/Specification
+
+
+5. สเปกเมนบอร์ด
+================================================================
+ใช้อ้างอิงซ็อกเก็ต ชนิดแรม ขนาดบอร์ด จำนวนสล็อต แรมสูงสุด และช่อง M.2
+
+  ASUS PRIME A620M-K (รวมเพดานกำลังไฟ CPU 120W)  [อ่านแล้ว]
+    https://www.asus.com/motherboards-components/motherboards/prime/prime-a620m-k/techspec/
+  MSI B550M PRO-VDH WIFI รายชื่อ CPU ที่รองรับ  [อ่านแล้ว]
+    https://www.msi.com/Motherboard/B550M-PRO-VDH-WIFI/support#cpu
+  MSI B550M PRO-VDH WIFI สเปก  [ผลค้นหา]
+    https://www.msi.com/Motherboard/B550M-PRO-VDH-WIFI/Specification
+  MSI MAG B550 TOMAHAWK  [ผลค้นหา]
+    https://www.msi.com/Motherboard/MAG-B550-TOMAHAWK/Specification
+  ASUS PRIME H610M-K D4  [ผลค้นหา]
+    https://www.asus.com/my/motherboards-components/motherboards/prime/prime-h610m-k-d4/techspec/
+  MSI PRO B760M-A WIFI  [ผลค้นหา]
+    https://www.msi.com/Motherboard/PRO-B760M-A-WIFI/Specification
+  MSI MAG Z790 TOMAHAWK WIFI  [ผลค้นหา]
+    https://www.msi.com/Motherboard/MAG-Z790-TOMAHAWK-WIFI/Specification
+  GIGABYTE B650 EAGLE AX  [ผลค้นหา]
+    https://www.gigabyte.com/Motherboard/B650-EAGLE-AX-rev-10-11/sp
+    รายชื่อ CPU ที่รองรับ (มี 9950X 170W ใช้ BIOS F30):
+    https://www.aorus.com/motherboards/B650-EAGLE-AX-rev-10-11/support/cpu-support
+  ASRock B650I Lightning WiFi  [ผลค้นหา]
+    https://pg.asrock.com/mb/AMD/B650I%20Lightning%20WiFi/index.asp
+
+
+6. สเปกแรม
+================================================================
+  Kingston FURY Beast DDR4 16GB (2x8) 3200  [ผลค้นหา]
+    https://www.kingston.com/dataSheets/KF432C16BBK2_16.pdf
+  อีก 5 ชุด (Kingston DDR4 8GB, Kingston DDR5 16GB, G.SKILL 2 ชุด, Corsair 64GB)
+    แรงดันไฟมาจากหน้าร้านค้าหรือเอกสารตัวแทนจำหน่าย ยังไม่มีลิงก์หน้าผู้ผลิต
+  ผลวัดความเร็วดูข้อ 1
+
+
+7. สเปก PSU
+================================================================
+ใช้อ้างอิงวัตต์ มาตรฐาน 80 PLUS และโมดูลาร์  ทั้งหมด  [ผลค้นหา]
+
+  Cooler Master Elite 500 230V V4
+    https://coolermaster.com/catalog/power-supplies/elite-series/elite-v4-230v-500w/
+  Antec CSK550
+    https://antec.com/product/power/csk-550-bronze
+  Corsair CV650
+    https://www.corsair.com/uk/en/p/psu/cp-9020236-uk/cv-series-cv650-650-watt-80-plus-bronze-certified-psu-cp-9020236-uk
+  MSI MAG A750GL PCIE5
+    https://storage-asset.msi.com/datasheet/power-supply/global/MAG-A750GL-PCIE5.pdf
+  Seasonic PRIME PX-850
+    https://seasonic.com/prime-px/
+  หัวไฟการ์ดจอของ Antec, Corsair, Seasonic มาจากหน้าร้านค้า ยังไม่มีลิงก์ผู้ผลิต
+
+
+8. สเปก SSD / HDD
+================================================================
+  Kingston A400 480GB  [ผลค้นหา]
+    https://www.kingston.com/datasheets/SA400S37_us.pdf
+  Crucial BX500 1TB  [ผลค้นหา]
+    https://www.crucial.com/ssd/bx500/ct1000bx500ssd1
+    https://www.simms.co.uk/PDFS/Products/SSD/crucial_bx500_datasheet.pdf
+  WD Black SN770 1TB  [ผลค้นหา]
+    https://static6.arrow.com/aropdfconversion/eaee437d9ffad714f2d0250f17ffe641b2f7589c/product-brief-wd-black-sn770-nvme-ssd.pdf
+    ความเร็วเขียนและ TBW มาจากเว็บรีวิว:
+    https://www.tomshardware.com/reviews/wd-black-sn770-ssd-review
+    https://www.hothardware.com/reviews/wd-black-sn770-pcie-gen-4-nvme-ssd-review
+  Samsung 9100 PRO 2TB
+    https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_9100_PRO_Datasheet_Rev.2.0.pdf  [อ่านแล้ว]
+    https://www.samsung.com/uk/memory-storage/nvme-ssd/9100-pro-2tb-nvme-pcie-gen-5-mz-vap2t0bw/  [ผลค้นหา]
+  Seagate BarraCuda 2TB (ST2000DM006)  [อ่านแล้ว]
+    https://www.seagate.com/www-content/datasheets/pdfs/3-5-barracudaDS1900-12-1908US-en_CA.pdf
+  Toshiba P300 4TB (เอาออกจากเกมแล้ว เก็บไว้เป็นเหตุผลที่ตัดออก)  [อ่านแล้ว]
+    https://www.toshiba-storage.com/wp/wp-content/uploads/2025/05/TOSH_16421_P300_GB_15_04.pdf
+    https://www.canvio.jp/en/support/download/hdd/ot_ihdd/pdf/P300_Data_Sheet.pdf
+
+
+9. เคส  [ไม่มีแหล่ง]
+================================================================
+Tsunami Halo M1, NZXT H5 Flow, Cooler Master NR200P, Lian Li LANCOOL III
+ขนาดบอร์ดที่รองรับและความยาวการ์ดจอสูงสุดยังไม่มีลิงก์อ้างอิง
+
+
+10. สเปกที่เกมต้องการ (System Requirements ทางการ)  [อ่านแล้ว]
+================================================================
+ในเกม                           ของจริง
+Elderly Ring                    ELDEN RING
+  https://store.steampowered.com/app/1245620/
+UnknownPlayer's Peacegrounds    PUBG: BATTLEGROUNDS
+  https://store.steampowered.com/app/578080/
+Petty Theft Manual V            Grand Theft Auto V Enhanced
+  https://store.steampowered.com/app/3240220/
+VALORANT                        VALORANT
+  https://support.riotgames.com/en-us/valorant/support-tools/minimum-recommended-pc-specs
+BARK: Extinction Devolved       ARK: Survival Ascended
+  https://store.steampowered.com/app/2399830/
+Steampunk 1877                  Cyberpunk 2077
+  https://www.cyberpunk.net/en/news/48271/update-to-pc-system-requirements
+
+โปรแกรมที่ตรวจแล้วไม่ได้ใช้ (ระบุรุ่นไม่ครบ หรือไม่มีแหล่งของน้ำหนักคะแนน)
+  OBS Studio           https://store.steampowered.com/app/1905180/
+  Animaze by FaceRig   https://store.steampowered.com/app/1364390/
+
+
+11. สูตรคะแนนและกติกา
+================================================================
+หารคะแนนด้วยเครื่องอ้างอิง (หลักการเดียวกับ SPEC CPU 2017)  [อ่านแล้ว]
+  https://www.spec.org/cpu2017/Docs/overview.html
+น้ำหนัก GPU 0.85 / CPU 0.15 และ weighted harmonic mean (3DMark Time Spy)  [อ่านแล้ว]
+  https://support.benchmarks.ul.com/support/solutions/articles/44002136143-how-is-the-3dmark-time-spy-score-calculated
+  UL ใช้สูตรนี้กับคะแนน 3DMark ส่วนเกมใช้กับอัตราส่วนเทียบสเปกที่ต้องการ
+  เป็นการดัดแปลงของเรา ต้องเขียนในเล่มให้ชัด
+แยกความจุแรมออกจากความเร็ว  [อ่านแล้ว]
+  https://www.memorybenchmark.net/graph_notes.html
+เผื่อกำลังไฟ PSU 20% (x 1.2)  [อ่านแล้ว]
+  https://seasonic.com/insights/headroom-needed-for-ai-psu-and-gaming-pc-power-supply/
+PSU ต้องไม่ต่ำกว่าที่ผู้ผลิตการ์ดจอแนะนำ
+  ใช้แหล่งของการ์ดจอแต่ละรุ่นในข้อ 4
+
+กติกาที่ตั้งเอง  [ออกแบบเอง]
+  - ให้รุ่นที่แรงที่สุดในร้านเป็น 100 คะแนน
+  - สัดส่วนคะแนนรวม Fit 62.5% / Budget 37.5%
+  - งบลูกค้า x 1.30 / 1.20 / 1.10 ตามระดับ Easy / Normal / Hard
+  - เพดานเกินงบ 10% และคะแนนงบที่ลดเป็นเส้นตรง
+  - เส้นตัดเกรด A 90 / B 80 / C 70 / D 60
+  - แรมหรือไดรฟ์ไม่ถึงขั้นต่ำ = Fit เป็น 0
+  - ถ้าเกมระบุหลายรุ่น ใช้รุ่นที่คะแนนต่ำสุด
+  - แบ่งความเข้ากันได้เป็น "ใส่ไม่ได้" กับ "ใส่ได้แต่ส่งไม่ได้"
+
+
+12. ข้อมูลที่ยังไม่มีแหล่ง
+================================================================
+[ ] ราคาของเมนบอร์ด 6 รุ่นเดิม, แรม, PSU 4 รุ่น, SSD / HDD และเคส
+[ ] ขนาดที่เคสรองรับทั้ง 4 รุ่น
+[ ] กำลังไฟของเมนบอร์ด แรม และไดรฟ์ที่ใช้ในเกม (บอร์ด B550 สองรุ่นเป็นค่าประมาณ)
+[ ] กำลังไฟ i3-12100F (89W)
+[ ] หน้าสเปก AMD ของ Ryzen 5 7500F และ Ryzen 5 7600
+[ ] ความยาว Arc A380 (190 มม.)
+[ ] หน้าผู้ผลิตของแรม 5 ชุด
+[ ] คะแนน perfScore ของเมนบอร์ด PSU และเคส (ตั้งเอง แสดงบนจอแต่ไม่ใช้คิดคะแนน)
+[ ] เอกสารของ PassMark ที่อธิบายวิธีวัด Memory Threaded
+[ ] เอกสารต้นฉบับ AHP ของ Saaty ถ้าจะใช้หาน้ำหนัก Fit / Budget
+
+
+13. ข้อควรระวังก่อนนำไปใส่ในเล่ม
+================================================================
+- แหล่งที่เป็น [ผลค้นหา] ทุกอันต้องเปิดหน้าจริง ตรวจตัวเลข แล้วจดวันที่เข้าถึงใหม่
+- PassMark และ Pangoly เปลี่ยนค่าทุกวัน ควรเก็บภาพหน้าจอไว้เป็นหลักฐาน
+- ราคา CPU / GPU เป็นราคาสหรัฐฯ แปลงเป็นบาท ไม่ใช่ราคาขายในไทย
+- แหล่งที่เป็นร้านค้าหรือเว็บรีวิว ควรเปลี่ยนเป็นหน้าผู้ผลิตถ้าหาได้
+- ถ้าเปลี่ยนตัวเลขหรือแหล่ง ให้แก้ docs/CRITERIA.md และไฟล์นี้พร้อมกัน
