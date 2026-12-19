@@ -14,7 +14,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local SafeFind = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("SafeFind"))
 local UIAnimator = require(script.Parent.UIAnimator)
@@ -64,7 +63,7 @@ type ScreenState = {
 	- Assemble: คลิกโต๊ะประกอบแล้วกล้องเลื่อนจาก CamPart2 ไป CamPart3 (ห้องเดียวกัน ไม่มีจอโหลด)
 	  GUI.Workshop ซ่อน (Balance / ปุ่ม / ข้อความ hint ไม่บังโต๊ะ) เหลือ WorkshopHUD กับ UI ของ AssembleController
 	  เปิดการคลิก 3D ไว้ให้คลิกช่องบนโต๊ะ (Slots) สลับหมวดใน AssembleDock (AssembleController)
-	  กด Q หรือปุ่ม CloseTable ของ GUI.AssembleDock กลับหน้า Workshop / Submit แล้วกลับ Store
+	  กดปุ่ม CloseTable ของ GUI.AssembleDock กลับหน้า Workshop / Submit แล้วกลับ Store
 	- Result  : หน้าคะแนน แสดงหลังคุยส่งมอบเครื่องจบ Main ซ่อน (ลูกค้าคนใหม่ที่มาถึงจะรอใน Main เหมือนหน้า Upgrade)
 	  กด Continue กลับ Store
 	- Main.SettingButton ยังไม่มีหน้า Setting ปล่อยไว้ไม่ผูกอะไร
@@ -108,9 +107,6 @@ local SCREENS: { [ScreenName]: ScreenState } = {
 		camera = "Store", look = false, interact = false,
 	},
 }
-
--- ปุ่มออกจากหน้า Assemble กลับ Workshop (ชั่วคราวจนกว่าจะมีปุ่มบน UI)
-local LEAVE_ASSEMBLE_KEY: Enum.KeyCode = Enum.KeyCode.Q
 
 -- ขอบจอที่ frame เลื่อนเข้า-ออก: Main หลบลงขอบล่าง ส่วน Upgrade ลงมาจากขอบบน
 -- Workshop เลื่อนลงขอบล่างตอนเข้าหน้า Assemble (ห้องเดียวกัน ไม่มีจอโหลด) ส่วนเข้า-ออกจาก Store เปลี่ยนหลังจอโหลด
@@ -296,20 +292,10 @@ local function registerClickable(path: string, screen: ScreenName): ()
 	end, highlight)
 end
 
--- กดปุ่มออกตอนอยู่หน้า Assemble กลับ Workshop (ไม่นับตอนพิมพ์ในช่องข้อความ = gameProcessedEvent)
-local function onInputBegan(input: InputObject, gameProcessedEvent: boolean): ()
-	if gameProcessedEvent then
-		return
-	end
-	if input.KeyCode == LEAVE_ASSEMBLE_KEY and current == "Assemble" then
-		UIController.goTo("Workshop")
-	end
-end
-
 --[[
 	เริ่มระบบ UI เรียกครั้งเดียวจาก init.client.luau หลัง CameraController และ InteractionService
 	ลำดับ: เริ่มหาเสียง UI → หา ScreenGui/frame หลัก → เตรียมจอโหลด → เข้าหน้า Title ทันที → ผูกปุ่ม
-	→ ใส่เอฟเฟกต์ปุ่ม → ลงทะเบียน Computer / Assemble Table → ปุ่ม Q
+	→ ใส่เอฟเฟกต์ปุ่ม → ลงทะเบียน Computer / Assemble Table
 	→ เริ่ม DialogueController / BalanceController / QuestController / UpgradeController / OrderController
 	ปุ่ม Play ส่ง Remotes.GameStarted ให้ server เริ่มส่งลูกค้าและส่งข้อมูลร้าน (เงิน / อัปเกรด / เควส)
 ]]
@@ -385,7 +371,6 @@ function UIController.init(): ()
 
 	task.spawn(registerClickable, "Store.Furnitures.Computer", "Desktop")
 	task.spawn(registerClickable, "Workshop.Furnitures.Assemble Table", "Assemble")
-	UserInputService.InputBegan:Connect(onInputBegan)
 	task.spawn(ResultController.init, gui, function(): ()
 		UIController.goTo("Store")
 	end)
