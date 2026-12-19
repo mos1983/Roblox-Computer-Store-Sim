@@ -4,10 +4,10 @@
 	ใช้ร่วมกันหน้า Assemble (การ์ด + model บนโต๊ะ) และแอป Shop & Ship
 
 	model อยู่ในไฟล์ place: ReplicatedStorage.Model.Parts.<หมวด>.<แบบ> หมวดละ 2-3 แบบ เลือกตามสเปก (modelName)
-		Case: Tower / Compact   Mainboard: ATX / mATX   CPU: Intel / AMD
+		Case: Tower / Compact   CPU: Intel / AMD
 		Storage: NVMe / SATA_SSD / HDD   PSU: Standard / Modular
-		GPU / RAM: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
-		ไม่มีในไฟล์ place = ใช้แบบรวมแทน (GPU: Short / Long ตามความยาว, RAM: DDR4 / DDR5)
+		Mainboard / GPU / RAM: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
+		ไม่มีในไฟล์ place = ใช้แบบรวมแทน (Mainboard: ATX / mATX, GPU: Short / Long ตามความยาว, RAM: DDR4 / DDR5)
 	หาไม่เจอ = warn แล้วช่องภาพว่าง ระบบอื่นทำงานต่อได้
 ]]
 
@@ -42,6 +42,14 @@ local GPU_LONG_MM: number = 270
 local PSU_MODULAR_WATT: number = 750
 -- model รายรุ่น: id ในแคตตาล็อก → ชื่อ model ใน Model.Parts.<หมวด> (เพิ่มรุ่นใหม่ต้องเพิ่มที่นี่ด้วย)
 local OWN_MODELS: { [string]: string } = {
+	mb_h610m_ddr4 = "H610M_K_D4",
+	mb_a620m_ddr5 = "A620M_K",
+	mb_b550m_ddr4 = "B550M_PRO_VDH",
+	mb_b760m_ddr5 = "PRO_B760M_A",
+	mb_b550_atx = "B550_TOMAHAWK",
+	mb_b650_atx = "B650_EAGLE_AX",
+	mb_b650i_itx = "B650I_LIGHTNING",
+	mb_z790_atx = "Z790_TOMAHAWK",
 	gpu_arc_a380 = "Arc_A380",
 	gpu_rtx_3050_6gb = "RTX_3050_6GB",
 	gpu_gtx_1660 = "GTX_1660",
@@ -59,7 +67,7 @@ local OWN_MODELS: { [string]: string } = {
 	ram_ddr5_32gb_6000 = "Trident_Z5",
 	ram_ddr5_64gb_5600 = "Vengeance_DDR5",
 }
-local OWN_CATEGORIES: { [Category]: boolean } = { GPU = true, RAM = true } -- หมวดที่ปั้นรายรุ่นแล้ว
+local OWN_CATEGORIES: { [Category]: boolean } = { Mainboard = true, GPU = true, RAM = true } -- หมวดที่ปั้นรายรุ่นแล้ว
 
 local PartPreview = {}
 
