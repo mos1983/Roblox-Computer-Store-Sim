@@ -4,7 +4,7 @@
 	ใช้ร่วมกันหน้า Assemble (การ์ด + model บนโต๊ะ) และแอป Shop & Ship
 
 	model อยู่ในไฟล์ place: ReplicatedStorage.Model.Parts.<หมวด>.<แบบ> หมวดละ 2-3 แบบ เลือกตามสเปก (modelName)
-		CPU: Intel / AMD
+		CPU: LGA1700 / AM5 / AM4 ตามซ็อกเก็ต ชื่อรุ่นเขียนลงป้าย Nameplate ตอนสร้าง (ไม่มีในไฟล์ place = Intel / AMD)
 		Storage: NVMe / SATA_SSD / HDD   PSU: Standard / Modular
 		Case / Mainboard / GPU / RAM: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
 		ไม่มีในไฟล์ place = ใช้แบบรวมแทน (Case: Tower / Compact, Mainboard: ATX / mATX, GPU: Short / Long ตามความยาว, RAM: DDR4 / DDR5)
@@ -80,6 +80,7 @@ local partFolders: { [Category]: Instance } = {}
 local loadStarted: boolean = false
 local loaded: boolean = false
 local waiting: { () -> () } = {} -- รอ model โหลดเสร็จ
+local namedCpus: { [string]: Model } = {} -- id ซีพียู → model ที่เขียนชื่อรุ่นลงป้ายแล้ว
 local warnedModels: { [string]: boolean } = {} -- warn model ที่หาไม่เจอครั้งเดียวพอ
 
 -- ชื่อ model ใน Model.Parts.<หมวด> ของรุ่นนี้
@@ -89,7 +90,7 @@ local function modelName(part: AnyPart): string
 	elseif part.category == "Mainboard" then
 		return if (part :: Types.Mainboard).formFactor == "ATX" then "ATX" else "mATX"
 	elseif part.category == "CPU" then
-		return if (part :: Types.CPU).socket == "LGA1700" then "Intel" else "AMD"
+		return if (part :: Types.CPU).socket == "LGA1700" then "Intel" else "AMD" -- แบบรวม ใช้เมื่อไม่มี model ตามซ็อกเก็ต
 	elseif part.category == "RAM" then
 		return (part :: Types.RAM).ramType
 	elseif part.category == "GPU" then
@@ -100,11 +101,50 @@ local function modelName(part: AnyPart): string
 	return if (part :: Types.PSU).wattOutput >= PSU_MODULAR_WATT then "Modular" else "Standard"
 end
 
+-- ข้อความบนฝาโลหะ 2 บรรทัด: "Intel Core i5-14400" → "Core" / "i5-14400", "Intel 300" → "Intel" / "300"
+local function cpuPrint(name: string): string
+	local short = name:gsub("^AMD ", ""):gsub("^Intel (.+ )", "%1")
+	return (short:gsub(" (%S+)$", "\n%1"))
+end
+
+-- ซีพียูรุ่นที่ซ็อกเก็ตเดียวกันใช้ model เดียวกัน ต่างกันที่ชื่อบนป้าย (nil = ไฟล์ place ยังไม่มี model ของซ็อกเก็ตนี้)
+local function cpuTemplate(folder: Instance, cpu: Types.CPU): Model?
+	local named = namedCpus[cpu.id]
+	if named ~= nil then
+		return named
+	end
+	local base = folder:FindFirstChild(cpu.socket)
+	if base == nil or not base:IsA("Model") then
+		return nil
+	end
+	local model = base:Clone()
+	local nameplate = model:FindFirstChild("Nameplate", true)
+	local label = if nameplate ~= nil then nameplate:FindFirstChildWhichIsA("TextLabel", true) else nil
+	if label ~= nil then
+		label.Text = cpuPrint(cpu.name)
+	else
+		warn(`[PartPreview] ไม่มีป้าย Nameplate ใน {base:GetFullName()} ซีพียูไม่มีชื่อรุ่น`)
+	end
+	namedCpus[cpu.id] = model
+	return model
+end
+
 -- model ต้นแบบของรุ่นนี้ ผู้เรียกต้อง Clone เอง (nil = ยังโหลดไม่เสร็จ หรือหาไม่เจอ)
 function PartPreview.template(part: AnyPart): Model?
 	local folder = partFolders[part.category]
 	if folder == nil then
 		return nil
+	end
+	if part.category == "CPU" then
+		local model = cpuTemplate(folder, part :: Types.CPU)
+		if model ~= nil then
+			return model
+		end
+		local key = `{folder:GetFullName()}.<ซ็อกเก็ต>`
+		if not warnedModels[key] then
+			warnedModels[key] = true
+			warn(`[PartPreview] ไม่มี model ซ็อกเก็ต {(part :: Types.CPU).socket} ใน {folder:GetFullName()} ใช้ {modelName(part)} แทน`)
+		end
 	end
 	local own = OWN_MODELS[part.id]
 	if own ~= nil or OWN_CATEGORIES[part.category] then
