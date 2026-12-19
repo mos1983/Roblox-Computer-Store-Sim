@@ -76,6 +76,7 @@
 | StarterGui.GUI.WorkshopHUD.Require (แทน Workshop.Require ตัวเดิมทั้งก้อน ลูกเปลี่ยนชื่อหมด ดูบันทึก "UI Side Dock") | Frame | OrderController |
 | **ReplicatedStorage.Remotes.BuyPart** (ใหม่ 2026-12-17) ไม่มี = สั่งของไม่ได้ | RemoteEvent | ShopShipController, StockService |
 | **ReplicatedStorage.Remotes.SellPart** (ใหม่ 2026-12-17) ไม่มี = ขายคืนไม่ได้ | RemoteEvent | ShopShipController, StockService |
+| ReplicatedStorage.Model.Parts.GPU.<รุ่น> (ใหม่ 2026-12-17/19) การ์ดจอรายรุ่น 11 Model ดูบันทึก "การ์ดจอ 3D รายรุ่น" | Model | ยังไม่มีโค้ดใช้ (เกมยังใช้ Short / Long) |
 
 ## บันทึกเซสชัน
 
@@ -381,3 +382,26 @@ BudgetController, BalanceController, OrderController, ResultController, UIContro
 หลังเปลี่ยนเป็นตะกร้า: เพิ่ม/ลดจำนวน ซื้อและขายทั้งตะกร้า เพดาน 10 ชิ้น CAN'T AFFORD และ ON TABLE ถูกต้อง
 กดนอกกล่องข้อความเพื่อคุยต่อได้ทั้งตอนรับออเดอร์และตอนส่งมอบ เล่นจบ 1 ออเดอร์ซ้ำได้ 14,185 เท่าเดิม
 ไม่มี error ใหม่ (เดิมมี asset 4916510941 และ 203785492 โหลดไม่ได้ และสคริปต์ anim ใน Title ยังอยู่)
+
+### 2026-12-17 ถึง 2026-12-19 — how2egypt: การ์ดจอ 3D รายรุ่น (Blender → Studio ไม่แก้โค้ด)
+ปั้นการ์ดจอด้วยสคริปต์ Blender ครบทุกรุ่นในแคตตาล็อก (10 รุ่น) + GTX 1050 Ti (ไม่อยู่ในแคตตาล็อก)
+- ขนาดจริงจากหน้าสเปกของรุ่นย่อยเดียวกับ docs/CRITERIA.md (ลิงก์อยู่บนสุดของ build.py แต่ละใบ) ดีไซน์และสีเป็นของเราเอง ไม่มีโลโก้แบรนด์
+- `models/gpu_common.py` เครื่องมือร่วม / `models/gpu_<รุ่น>/build.py` สคริปต์รายใบ ได้ .blend .fbx และภาพเรนเดอร์ 4 มุม
+  รัน: `blender --background --python build.py` (`-- none` = ไม่เรนเดอร์) / 1 stud = 70 มม. pivot = ปากช่อง PCIe เหมือน GPU.Short เดิม
+- ใบพัดเป็นชิ้นแยก (Fan1-3 / FanCap1-3) จุดหมุนอยู่กลางแกน ไว้ทำพัดลมหมุนทีหลัง
+- ขาเหล็กแผ่นพับด้านบนทำสั้นกว่าของจริง ไม่งั้นโผล่ทะลุผนังหลังเคส
+
+แก้ใน Studio (ไฟล์ place อยู่นอก git): **ReplicatedStorage.Model.Parts.GPU เพิ่ม 11 Model** (Short / Long เดิมไม่ได้แตะ)
+Arc_A380, RTX_3050_6GB, GTX_1660, RX_7600, RTX_3060_12GB, RX_9060_XT, RTX_5060, RX_9070, RX_9070_XT, RTX_5070_Ti, GTX_1050_Ti
+- อัปโหลดเป็น asset ในบัญชี how2egypt (Open Cloud) แล้วแก้หลังนำเข้า: ย่อ 100 เท่า, ใส่สีและวัสดุ, หมุนกลับ 180°, Anchored, CanCollide ปิด
+  (RTX_5070_Ti ชิ้น Glow ใช้ Neon) → **ห้ามกด Update package** ไม่งั้นที่แก้ไว้หายหมด
+- **อีกคนต้อง import การ์ดชุดนี้** (export โฟลเดอร์ GPU เป็น .rbxm จากเครื่อง how2egypt) ถ้าไม่มี เกมยังเล่นได้ปกติเพราะยังไม่มีโค้ดใช้
+
+ยังไม่ได้แก้โค้ด เกมยังเลือกแค่ Short / Long ตาม lengthMM (ตั้งใจ ผู้ใช้ให้รอไว้ก่อน)
+ตรวจใน Studio (ไม่ได้ playtest): ทุกใบใส่เคส Tower ได้
+- **⚠️ เคส Compact ใส่การ์ดได้จริงแค่ราว 287 มม.** แต่ `case_matx_budget` ในแคตตาล็อกยอม 320 มม.
+  RX 9070 XT (320) ทะลุผนังหน้า 0.25 stud / RTX 5070 Ti (303) ชนพัดลมหน้า 0.22 stud / RX 9070 (280) ใส่ได้ ห่างพัดลม 0.11 stud
+  ยังไม่ตัดสินใจ: ขยายโมเดลเคส Compact (แนะนำ) หรือลด maxGpuLengthMM
+- ในเคส Compact ช่องต่อจอโผล่พ้นผนังหลัง 0.04 stud ทุกใบ (ขาเหล็ก GPU.Short เดิมก็โผล่)
+ค้าง: โค้ดเลือก model รายรุ่น, แก้เคส Compact, พัดลมหมุน, docs/CRITERIA.md ยังเขียนว่าความยาว A380 190 มม. ไม่มีที่มา
+  (มีแล้ว: ASRock Arc A380 Challenger ITX 190 x 124 x 39 มม.)
