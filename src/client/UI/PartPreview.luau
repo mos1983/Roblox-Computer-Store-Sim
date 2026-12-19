@@ -5,7 +5,8 @@
 
 	model อยู่ในไฟล์ place: ReplicatedStorage.Model.Parts.<หมวด>.<แบบ> หมวดละ 2-3 แบบ เลือกตามสเปก (modelName)
 		Case: Tower / Compact   Mainboard: ATX / mATX   CPU: Intel / AMD   RAM: DDR4 / DDR5 (1 แท่ง)
-		GPU: Short / Long   Storage: NVMe / SATA_SSD / HDD   PSU: Standard / Modular
+		GPU: model รายรุ่นตาม GPU_MODELS (ปั้นใน models/gpu_*) ไม่มีในไฟล์ place = ใช้ Short / Long ตามความยาวแทน
+		Storage: NVMe / SATA_SSD / HDD   PSU: Standard / Modular
 	หาไม่เจอ = warn แล้วช่องภาพว่าง ระบบอื่นทำงานต่อได้
 ]]
 
@@ -38,6 +39,19 @@ local DIRECTION: Vector3 = Vector3.new(1, 0.8, 1).Unit -- มุมกล้อ�
 -- เลือก model ตามสเปก (ค่าแบ่งดูจากแคตตาล็อก: การ์ดจอยาว 270mm ขึ้นไป / PSU 750W ขึ้นไปเป็นแบบ modular)
 local GPU_LONG_MM: number = 270
 local PSU_MODULAR_WATT: number = 750
+-- การ์ดจอรายรุ่น: id ในแคตตาล็อก → ชื่อ model ใน Model.Parts.GPU (เพิ่มรุ่นใหม่ต้องเพิ่มที่นี่ด้วย)
+local GPU_MODELS: { [string]: string } = {
+	gpu_arc_a380 = "Arc_A380",
+	gpu_rtx_3050_6gb = "RTX_3050_6GB",
+	gpu_gtx_1660 = "GTX_1660",
+	gpu_rx_7600 = "RX_7600",
+	gpu_rtx_3060 = "RTX_3060_12GB",
+	gpu_rx_9060xt = "RX_9060_XT",
+	gpu_rtx_5060 = "RTX_5060",
+	gpu_rx_9070 = "RX_9070",
+	gpu_rx_9070xt = "RX_9070_XT",
+	gpu_rtx_5070ti = "RTX_5070_Ti",
+}
 
 local PartPreview = {}
 
@@ -70,6 +84,19 @@ function PartPreview.template(part: AnyPart): Model?
 	local folder = partFolders[part.category]
 	if folder == nil then
 		return nil
+	end
+	if part.category == "GPU" then
+		local own = GPU_MODELS[part.id]
+		local model = if own ~= nil then folder:FindFirstChild(own) else nil
+		if model ~= nil and model:IsA("Model") then
+			return model
+		end
+		-- ไฟล์ place ที่ยังไม่ได้ import การ์ดรายรุ่น: ใช้ Short / Long แทน (warn ครั้งเดียว)
+		local key = `{folder:GetFullName()}.<รายรุ่น>`
+		if not warnedModels[key] then
+			warnedModels[key] = true
+			warn(`[PartPreview] ไม่มี model การ์ดจอรายรุ่น ({own or part.id}) ใน {folder:GetFullName()} ใช้ Short / Long แทน`)
+		end
 	end
 	local name = modelName(part)
 	local template = folder:FindFirstChild(name)

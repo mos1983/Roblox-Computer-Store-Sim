@@ -76,7 +76,7 @@
 | StarterGui.GUI.WorkshopHUD.Require (แทน Workshop.Require ตัวเดิมทั้งก้อน ลูกเปลี่ยนชื่อหมด ดูบันทึก "UI Side Dock") | Frame | OrderController |
 | **ReplicatedStorage.Remotes.BuyPart** (ใหม่ 2026-12-17) ไม่มี = สั่งของไม่ได้ | RemoteEvent | ShopShipController, StockService |
 | **ReplicatedStorage.Remotes.SellPart** (ใหม่ 2026-12-17) ไม่มี = ขายคืนไม่ได้ | RemoteEvent | ShopShipController, StockService |
-| ReplicatedStorage.Model.Parts.GPU.<รุ่น> (ใหม่ 2026-12-17/19) การ์ดจอรายรุ่น 11 Model ดูบันทึก "การ์ดจอ 3D รายรุ่น" | Model | ยังไม่มีโค้ดใช้ (เกมยังใช้ Short / Long) |
+| ReplicatedStorage.Model.Parts.GPU.<รุ่น> (ใหม่ 2026-12-17/19) การ์ดจอรายรุ่น 11 Model ดูบันทึก "การ์ดจอ 3D รายรุ่น" | Model | PartPreview (ไม่มี = warn แล้วใช้ Short / Long แทน) |
 
 ## บันทึกเซสชัน
 
@@ -397,11 +397,19 @@ Arc_A380, RTX_3050_6GB, GTX_1660, RX_7600, RTX_3060_12GB, RX_9060_XT, RTX_5060, 
   (RTX_5070_Ti ชิ้น Glow ใช้ Neon) → **ห้ามกด Update package** ไม่งั้นที่แก้ไว้หายหมด
 - **อีกคนต้อง import การ์ดชุดนี้** (export โฟลเดอร์ GPU เป็น .rbxm จากเครื่อง how2egypt) ถ้าไม่มี เกมยังเล่นได้ปกติเพราะยังไม่มีโค้ดใช้
 
-ยังไม่ได้แก้โค้ด เกมยังเลือกแค่ Short / Long ตาม lengthMM (ตั้งใจ ผู้ใช้ให้รอไว้ก่อน)
 ตรวจใน Studio (ไม่ได้ playtest): ทุกใบใส่เคส Tower ได้
 - **⚠️ เคส Compact ใส่การ์ดได้จริงแค่ราว 287 มม.** แต่ `case_matx_budget` ในแคตตาล็อกยอม 320 มม.
   RX 9070 XT (320) ทะลุผนังหน้า 0.25 stud / RTX 5070 Ti (303) ชนพัดลมหน้า 0.22 stud / RX 9070 (280) ใส่ได้ ห่างพัดลม 0.11 stud
   ยังไม่ตัดสินใจ: ขยายโมเดลเคส Compact (แนะนำ) หรือลด maxGpuLengthMM
 - ในเคส Compact ช่องต่อจอโผล่พ้นผนังหลัง 0.04 stud ทุกใบ (ขาเหล็ก GPU.Short เดิมก็โผล่)
-ค้าง: โค้ดเลือก model รายรุ่น, แก้เคส Compact, พัดลมหมุน, docs/CRITERIA.md ยังเขียนว่าความยาว A380 190 มม. ไม่มีที่มา
+ค้าง: แก้เคส Compact, พัดลมหมุน, docs/CRITERIA.md ยังเขียนว่าความยาว A380 190 มม. ไม่มีที่มา
   (มีแล้ว: ASRock Arc A380 Challenger ITX 190 x 124 x 39 มม.)
+
+### 2026-12-19 (ต่อ) — how2egypt: ใช้การ์ดจอรายรุ่นในเกม
+- `src/client/UI/PartPreview.luau`: ตาราง `GPU_MODELS` (id ในแคตตาล็อก → ชื่อ model ใน Model.Parts.GPU) ใช้ทั้งการ์ดหน้า Assemble,
+  model บนโต๊ะ / ในเคส และภาพหมุนใน Shop & Ship (ทุกที่เรียก `PartPreview.template`)
+- ไฟล์ place ที่ยังไม่มีการ์ดรายรุ่น (เช่นเครื่อง SRCS ก่อน import) → warn ครั้งเดียวแล้วใช้ Short / Long ตามความยาวเหมือนเดิม เกมไม่พัง
+- เพิ่มการ์ดจอรุ่นใหม่ในแคตตาล็อก ต้องเพิ่มชื่อใน `GPU_MODELS` ด้วย ไม่งั้นได้ Short / Long
+ทดสอบ playtest: 10 รุ่นได้ model ของตัวเองครบ (จำนวน part ตรงกับที่นำเข้า) / id ที่ไม่มีในตาราง ได้ Long + warn ตามที่ออกแบบ
+ไม่มี error ใหม่ (asset 4916510941, 203785492 และสคริปต์ anim ใน Title เป็นของเดิม)
+ยังไม่ได้ลากการ์ดใบใหม่ลงเคสใน playtest จริง (ตรวจตำแหน่งใน Edit แล้วตอนนำเข้า) / เคส Compact ยังชนการ์ด 303-320 มม. อยู่
