@@ -249,9 +249,11 @@ CPU Mark เป็นค่าเฉลี่ยของการทดสอ�
 | [Montech AIR 903 BASE](https://www.montechpc.com/air-903-base) | 478×230×493 | 400 | 240 | 9 | [65](https://pangoly.com/en/price-history/montech-air-903-base) | 2,210 |
 | [NZXT H5 Flow (2024)](https://support.nzxt.com/hc/en-us/articles/40225168535451-H5-Flow-2024-Specs) | 430×225×465 | 410 | 200 | 8 | [88](https://pangoly.com/en/price-history/nzxt-h5-flow-2024) | 2,990 |
 | [Corsair 4000D Airflow](https://www.corsair.com/us/en/p/pc-cases/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-black-cc-9011200-ww) | 453×230×466 | 360 | 220 | 6 | [99](https://pangoly.com/en/price-history/corsair-4000d-airflow) | 3,360 |
-| [Lian Li LANCOOL 216](https://lian-li.com/product/lancool-216/) | 481×235×492 | 392 | 220 | 10 | [102](https://pangoly.com/en/price-history/lian-li-lancool-216x) | 3,470 |
+| [Lian Li LANCOOL 216](https://lian-li.com/product/lancool-216/) | 481×235×492 | 392 | 220 | 10 | [114](https://pangoly.com/en/price-history/lian-li-lancool-216rw) | 3,870 |
 | [Fractal Design North](https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/) | 447×215×469 | 355 | 255 | 8 | [148](https://pangoly.com/en/price-history/fractal-design-north) | 5,030 |
 
+- LANCOOL 216 ใช้ราคารุ่น 216RW (ขาว ARGB) ให้ตรงกับโมเดลสีขาวในเกม เพราะสีขาวไม่มีรุ่นไม่มีไฟ (เดิมอ้างรุ่นดำ 216X เฉลี่ย $102 = 3,470)
+- 4000D รับ PSU 220 มม. เมื่อถอดกล่องไดรฟ์ออก ถ้ามีกล่องไดรฟ์รับได้ 180 มม. ([Newegg](https://www.newegg.com/p/N82E16811139157))
 - ราคาใช้ค่าเฉลี่ยตลอดช่วงที่ Pangoly เก็บ × 33.973 (อัตราเดียวกับ CPU / GPU) ปัดเป็นหลักสิบ ไม่ใช้ราคารายวันเหมือน CPU / GPU เพราะราคาเคสแกว่งมาก
 - เอา Tsunami Halo M1 ออกเพราะหาแหล่งอ้างอิงไม่พบ / เอา NR200P ออกเพราะ [Cooler Master](https://www.coolermaster.com/en-global/products/masterbox-nr200p.html) รองรับแค่ PSU แบบ SFX ส่วน PSU ในเกมเป็น ATX ทั้งหมด / เอา LANCOOL III ออกเพราะไม่มีราคาใหม่ตั้งแต่ ส.ค. 2025
 - ผลที่ตามมา: บอร์ดทุกขนาดและการ์ดจอทุกใบ (ยาวสุด 320 มม.) ใส่ได้ทุกเคส กติกาเคสในข้อ 2.9 ยังทำงานแต่ไม่มีคู่ไหนในร้านที่ติด

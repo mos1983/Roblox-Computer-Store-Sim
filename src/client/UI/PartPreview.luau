@@ -4,10 +4,10 @@
 	ใช้ร่วมกันหน้า Assemble (การ์ด + model บนโต๊ะ) และแอป Shop & Ship
 
 	model อยู่ในไฟล์ place: ReplicatedStorage.Model.Parts.<หมวด>.<แบบ> หมวดละ 2-3 แบบ เลือกตามสเปก (modelName)
-		CPU: Intel / AMD   Case: รายรุ่นเฉพาะรุ่นที่ปั้นแล้ว ที่เหลือใช้ Tower / Compact
+		CPU: Intel / AMD
 		Storage: NVMe / SATA_SSD / HDD   PSU: Standard / Modular
-		Mainboard / GPU / RAM: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
-		ไม่มีในไฟล์ place = ใช้แบบรวมแทน (Mainboard: ATX / mATX, GPU: Short / Long ตามความยาว, RAM: DDR4 / DDR5)
+		Case / Mainboard / GPU / RAM: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
+		ไม่มีในไฟล์ place = ใช้แบบรวมแทน (Case: Tower / Compact, Mainboard: ATX / mATX, GPU: Short / Long ตามความยาว, RAM: DDR4 / DDR5)
 	หาไม่เจอ = warn แล้วช่องภาพว่าง ระบบอื่นทำงานต่อได้
 ]]
 
@@ -42,7 +42,11 @@ local GPU_LONG_MM: number = 270
 local PSU_MODULAR_WATT: number = 750
 -- model รายรุ่น: id ในแคตตาล็อก → ชื่อ model ใน Model.Parts.<หมวด> (เพิ่มรุ่นใหม่ต้องเพิ่มที่นี่ด้วย)
 local OWN_MODELS: { [string]: string } = {
+	case_air_903_base = "AIR_903_BASE",
 	case_h5_flow = "NZXT_H5_Flow",
+	case_4000d_airflow = "C4000D_AIRFLOW",
+	case_lancool_216 = "LANCOOL_216",
+	case_north = "FRACTAL_NORTH",
 	mb_h610m_ddr4 = "H610M_K_D4",
 	mb_a620m_ddr5 = "A620M_K",
 	mb_b550m_ddr4 = "B550M_PRO_VDH",
@@ -68,7 +72,7 @@ local OWN_MODELS: { [string]: string } = {
 	ram_ddr5_32gb_6000 = "Trident_Z5",
 	ram_ddr5_64gb_5600 = "Vengeance_DDR5",
 }
-local OWN_CATEGORIES: { [Category]: boolean } = { Mainboard = true, GPU = true, RAM = true } -- หมวดที่ปั้นครบทุกรุ่นแล้ว (รุ่นที่ไม่อยู่ใน OWN_MODELS จะ warn)
+local OWN_CATEGORIES: { [Category]: boolean } = { Case = true, Mainboard = true, GPU = true, RAM = true } -- หมวดที่ปั้นครบทุกรุ่นแล้ว (รุ่นที่ไม่อยู่ใน OWN_MODELS จะ warn)
 
 local PartPreview = {}
 

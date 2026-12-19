@@ -16,7 +16,7 @@ finish() หมุนให้ตรงกับบอร์ดเดิมใ�
 ผังของแต่ละรุ่น (ลำดับสล็อต ตำแหน่งซ็อกเก็ต ฮีตซิงก์) ดูจากภาพสินค้าและคู่มือ คลาดเคลื่อนได้ไม่กี่มม.
 
 ต่างจากของจริงโดยตั้งใจ
-  - สล็อต PCIe เริ่มที่ out 12.4 (ของจริงราว 41) เพราะผนังหลังของเคสในเกมห่างบอร์ด 24 มม. ขยับแล้วขาการ์ดจอจะไม่ถึงผนัง
+  - สล็อต PCIe เริ่มที่ out 33.75 (ของจริงราว 41) = BRACKET + 12.4 ให้ขาเหล็กการ์ดจออยู่ตรงผนังหลังเคส
   - M.2 ช่องแรกไม่ใส่เกราะ ไม่งั้นผู้เล่นมองไม่เห็น SSD ที่เพิ่งใส่
 """
 import json
@@ -37,7 +37,8 @@ g.TO_GAME = Matrix.Scale(1 / g.MM_PER_STUD, 4) @ Matrix(((0, 1, 0, 0), (-1, 0, 0
 T = 1.6              # ความหนาแผ่นวงจร
 RAM_MOUTH = T + 8.4  # ปากสล็อตแรม (แท่งจมลงไป 4.5)
 PCIE_MOUTH = T + 11.2
-PCIE_X = 12.4
+BRACKET = 21.35      # เลื่อนสล็อตการ์ดจอเข้าหาด้านหน้า ให้ขาเหล็ก (หลังจุดเสียบ 23.4) ชิดผนังหลังเคส ซึ่งห่างขอบบอร์ด 2.1 +-0.25 ตาม ATX 2.2
+PCIE_X = BRACKET + 12.4
 CPU_SEAT = T + 4.6
 NOTCH = {"DDR4": 5.5, "DDR5": 1.4}  # ตำแหน่งรอยบากจากกลางแท่ง (ดู ram_common.py)
 SNAPS = {}
@@ -277,7 +278,7 @@ def pcie(slot, kind="x16", steel=False, snap=False):
         d0, d1 = sorted((d + s * 1.15, d + s * 3.6))
         box("Slot", x0, x1, d0, d1, T, PCIE_MOUTH)
     box("Slot", x0, x1, d - 1.15, d + 1.15, T, PCIE_MOUTH - 8.3)
-    box("Slot", 26.8, 28.2, d - 1.15, d + 1.15, T, PCIE_MOUTH - 0.5)
+    box("Slot", BRACKET + 26.8, BRACKET + 28.2, d - 1.15, d + 1.15, T, PCIE_MOUTH - 0.5)
     for e0, e1 in ((x0 - 1.6, x0), (x1, x1 + 1.6)):
         box("Slot", e0, e1, d - 3.6, d + 3.6, T, PCIE_MOUTH)
     if steel:  # เกราะเหล็กครอบสล็อตการ์ดจอ
@@ -294,7 +295,7 @@ def pcie(slot, kind="x16", steel=False, snap=False):
         box(name, x1 + 5, x1 + 9, d - 4.5, d + 4.5, PCIE_MOUTH - 6, PCIE_MOUTH - 0.6, 0.8)
     if snap:
         moving("PcieLatch", x1 + 9, d, PCIE_MOUTH - 6, "down", 25, "Latch")
-        SNAPS["Snap_GPU"] = (0, d, PCIE_MOUTH, 0)
+        SNAPS["Snap_GPU"] = (BRACKET, d, PCIE_MOUTH, 0)
 
 
 def m2(o, d, snap=False, length=80):

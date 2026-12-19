@@ -180,6 +180,7 @@ type Drag = {
 	highlight: Highlight?,
 	marker: BasePart?, -- กรอบเขียวตรงจุดที่วางได้
 	centerOffset: Vector3, -- กลางกล่องของ model เทียบกับ pivot (ใช้วัดระยะ snap และให้ ghost อยู่ใต้เคอร์เซอร์)
+	boxSize: Vector3, -- ขนาดกล่องของ model ตอนยังไม่หมุน
 	snapped: boolean,
 }
 local drag: Drag? = nil
@@ -849,7 +850,12 @@ local function makeGhost(part: AnyPart): (Model?, Highlight?)
 	return ghost, highlight
 end
 
--- กรอบเขียวบนจุดที่รุ่นนี้วางได้ ขนาดเท่าก้นของ model (ray ทะลุได้)
+-- ความสูงของ model ที่อยู่ต่ำกว่า pivot เมื่อหมุนตามจุด snap (ชิ้นที่วางราบ = 0 / ไดรฟ์ที่เสียบตั้ง = ครึ่งหนึ่งของความยาว)
+local function heightBelowPivot(rotation: CFrame, size: Vector3): number
+	return math.abs(rotation:VectorToWorldSpace(Vector3.new(size.X, 0, size.Z)).Y) / 2
+end
+
+-- กรอบเขียวบนจุดที่รุ่นนี้วางได้ ขนาดเท่าเงาของ model ที่มองจากด้านบน (ray ทะลุได้)
 local function makeMarker(target: CFrame, centerOffset: Vector3, size: Vector3): BasePart
 	local marker = Instance.new("Part")
 	marker.Name = "AssembleSnapMarker"
@@ -861,8 +867,12 @@ local function makeMarker(target: CFrame, centerOffset: Vector3, size: Vector3):
 	marker.Material = Enum.Material.Neon
 	marker.Color = GREEN
 	marker.Transparency = MARKER_TRANSPARENCY
-	marker.Size = Vector3.new(size.X, MARKER_THICKNESS, size.Z)
-	marker.CFrame = target * CFrame.new(centerOffset.X, MARKER_THICKNESS, centerOffset.Z)
+	-- นอนราบตามแกนโลกเสมอ (จุด snap หมุนทีละ 90 องศาเท่านั้น)
+	local worldSize = target:VectorToWorldSpace(size)
+	local center = target:PointToWorldSpace(centerOffset)
+	local height = target.Position.Y - heightBelowPivot(target.Rotation, size) + MARKER_THICKNESS
+	marker.Size = Vector3.new(math.abs(worldSize.X), MARKER_THICKNESS, math.abs(worldSize.Z))
+	marker.CFrame = CFrame.new(center.X, height, center.Z)
 	marker.Parent = workspace
 	return marker
 end
@@ -890,6 +900,7 @@ local function updateDrag(_deltaTime: number): ()
 		if ghost ~= nil then
 			local boxCFrame, boxSize = ghost:GetBoundingBox() -- ghost ยังอยู่ที่ identity = pivot
 			current.centerOffset = boxCFrame.Position
+			current.boxSize = boxSize
 			local target = snapTarget(current.part)
 			if target ~= nil then
 				current.marker = makeMarker(target, boxCFrame.Position, boxSize)
@@ -924,7 +935,8 @@ local function updateDrag(_deltaTime: number): ()
 	else
 		-- ลอยเหนือจุดที่ชี้ กลางชิ้นอยู่ใต้เคอร์เซอร์
 		local rotation = if target ~= nil then target.Rotation else CFrame.identity
-		local position = result.Position + Vector3.new(0, GHOST_LIFT, 0) - rotation:VectorToWorldSpace(Vector3.new(center.X, 0, center.Z))
+		local lift = GHOST_LIFT + heightBelowPivot(rotation, current.boxSize)
+		local position = result.Position + Vector3.new(0, lift, 0) - rotation:VectorToWorldSpace(Vector3.new(center.X, 0, center.Z))
 		ghost:PivotTo(rotation + position)
 	end
 	current.snapped = snapped
@@ -972,6 +984,7 @@ local function beginDrag(part: AnyPart, fromTable: boolean): ()
 		highlight = nil,
 		marker = nil,
 		centerOffset = Vector3.zero,
+		boxSize = Vector3.zero,
 		snapped = false,
 	}
 	-- หลังกล้องอัปเดตแล้ว (CameraController = Camera + 1, InteractionService = Camera + 2)

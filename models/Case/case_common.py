@@ -108,7 +108,78 @@ def holes(group, axis, at, face, u0, u1, v0, v1, pitch, r, keep=None, sides=6):
     return count
 
 
+def triangles(group, at, face, axis, u0, u1, v0, v1, side, web, keep=None):
+    """ลายตะแกรงสามเหลี่ยม (แผ่นสีเข้มแปะบนผิวเหมือน holes) ขอบตั้งของสามเหลี่ยมขนานแกน u / web = ความหนาเส้นระหว่างช่อง"""
+    me = bpy.data.meshes.new(group)
+    bm = bmesh.new()
+    place = {"y": lambda u, v: P(u, v, at), "o": lambda u, v: P(at, u, v), "d": lambda u, v: P(u, at, v)}[axis]
+    want = {"y": Vector((0, 0, 1)), "o": Vector((1, 0, 0)), "d": Vector((0, -1, 0))}[axis] * face
+    w = side * math.sqrt(3) / 2
+    k = 1 - web / 2 / (side / (2 * math.sqrt(3)))  # ย่อเข้าหาจุดศูนย์ถ่วง
+    cols, rows = int((v1 - v0) / w), int((u1 - u0) / (side / 2)) - 1
+    left, top = (v0 + v1 - cols * w) / 2, (u0 + u1 - (rows + 1) * side / 2) / 2
+    count = 0
+    for i in range(cols):
+        for j in range(rows):
+            a, b = left + i * w, left + (i + 1) * w
+            if (i + j) % 2:
+                a, b = b, a
+            u = top + j * side / 2
+            tri = [(u, a), (u + side, a), (u + side / 2, b)]
+            cu, cv = sum(t[0] for t in tri) / 3, sum(t[1] for t in tri) / 3
+            if keep is not None and not keep(cu, cv):
+                continue
+            f = bm.faces.new([bm.verts.new(place(cu + (p - cu) * k, cv + (q - cv) * k)) for p, q in tri])
+            f.normal_update()
+            if f.normal.dot(want) < 0:
+                f.normal_flip()
+            count += 1
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(group, me)
+    scene.collection.objects.link(ob)
+    g.groups.setdefault(group, []).append(ob)
+    return count
+
+
+def slab(group, quad, inward, thick):
+    """แผ่นสี่มุมเอียงได้ quad = จุด (o, d, y) 4 จุด / ยืดเข้าด้านในตาม inward (o, d, y)"""
+    bm = bmesh.new()
+    n = Vector(inward).normalized() * thick
+    lo = [bm.verts.new(P(*q)) for q in quad]
+    hi = [bm.verts.new(P(q[0] + n[0], q[1] + n[1], q[2] + n[2])) for q in quad]
+    bm.faces.new(lo[::-1])
+    bm.faces.new(hi)
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    return add(bm, group)
+
+
+def patches(group, rings, normal):
+    """แผ่นแบนแปะบนผิว rings = รายการหลายเหลี่ยม จุดละ (o, d, y) / normal = ทิศที่หันออก (o, d, y)"""
+    want = Vector((normal[0], -normal[1], normal[2]))
+    me = bpy.data.meshes.new(group)
+    bm = bmesh.new()
+    for ring in rings:
+        f = bm.faces.new([bm.verts.new(P(*q)) for q in ring])
+        f.normal_update()
+        if f.normal.dot(want) < 0:
+            f.normal_flip()
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(group, me)
+    scene.collection.objects.link(ob)
+    g.groups.setdefault(group, []).append(ob)
+
+
+# ไดรฟ์เสียบตั้งในกล่อง: ด้านยาวชี้ขึ้นหาฝากระจก ด้านกว้างขนานหน้า-หลัง ด้านบนของไดรฟ์ชี้ไปหลังคา
+# = ทิศแกน x, y, z ของชิ้นส่วนในพิกัดเกม ตอนนำเข้าใช้ CFrame.fromMatrix(pos, x, y, z) แทน rotY
+DRIVE_UPRIGHT = {"x": [0, 0, 1], "y": [1, 0, 0], "z": [0, 1, 0]}
+
+
 def snap(name, o, d, y, rot=0):
+    """rot = องศารอบแกน Y หรือ dict ทิศแกน (เช่น DRIVE_UPRIGHT)"""
     mb.SNAPS[name] = (o - SIZE[0] / 2, d - SIZE[1] / 2, y, rot)
 
 
@@ -179,7 +250,7 @@ def standoffs(o, d, tray_y, board_y):
 def finish(root_name, file_name, build_file):
     out_dir = os.path.dirname(os.path.abspath(build_file))
     k = 1 / g.MM_PER_STUD
-    snaps = {name: {"pos": [round(-d * k, 5), round(y * k, 5), round(o * k, 5)], "rotY": rot} for name, (o, d, y, rot) in sorted(mb.SNAPS.items())}
+    snaps = {name: {"pos": [round(-d * k, 5), round(y * k, 5), round(o * k, 5)], **({"axes": rot} if isinstance(rot, dict) else {"rotY": rot})} for name, (o, d, y, rot) in sorted(mb.SNAPS.items())}
     colors = {name: mb.COLORS[g.material_of.get(name, name)] for name in sorted(g.groups) if name != "_"}
     lids = sorted(name for name in colors if name.startswith("Lid"))
     with open(os.path.join(out_dir, "studio.json"), "w", encoding="utf-8", newline="\n") as f:

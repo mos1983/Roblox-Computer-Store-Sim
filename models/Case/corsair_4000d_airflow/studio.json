@@ -1,0 +1,35 @@
+{
+"snaps": {
+  "Snap_HDD": {"pos": [-2.19403, 1.11429, 0.70757], "axes": {"x": [0, 0, 1], "y": [1, 0, 0], "z": [0, 1, 0]}},
+  "Snap_Mainboard": {"pos": [2.21186, 0.40671, -2.38179], "rotY": 0},
+  "Snap_PSU": {"pos": [-1.71934, 0.47914, -2.40574], "rotY": 0},
+  "Snap_SSD": {"pos": [-1.73717, 1.37057, 0.70757], "axes": {"x": [0, 0, 1], "y": [1, 0, 0], "z": [0, 1, 0]}}
+},
+"colors": {
+  "Accent": {"rgb": [236, 214, 40]},
+  "Bar": {"rgb": [132, 137, 146]},
+  "Body": {"rgb": [58, 61, 67]},
+  "FanFrame": {"rgb": [24, 25, 28]},
+  "FanFront": {"rgb": [74, 78, 86]},
+  "FanRear": {"rgb": [74, 78, 86]},
+  "Hole": {"rgb": [12, 13, 15]},
+  "HoleFront": {"rgb": [12, 13, 15]},
+  "HoleTop": {"rgb": [12, 13, 15]},
+  "LidFrame": {"rgb": [46, 48, 53]},
+  "LidGlass": {"rgb": [92, 100, 110]},
+  "LidShroud": {"rgb": [58, 61, 67]},
+  "Panel": {"rgb": [46, 48, 53]},
+  "Port": {"rgb": [16, 17, 20]},
+  "Screw": {"rgb": [150, 154, 162]},
+  "SlotCover1": {"rgb": [74, 78, 85]},
+  "SlotCover2": {"rgb": [74, 78, 85]},
+  "SlotCover3": {"rgb": [74, 78, 85]},
+  "SlotCover4": {"rgb": [74, 78, 85]},
+  "SlotCover5": {"rgb": [74, 78, 85]},
+  "SlotCover6": {"rgb": [74, 78, 85]},
+  "SlotCover7": {"rgb": [74, 78, 85]},
+  "Standoff": {"rgb": [40, 42, 47]},
+  "Tray": {"rgb": [108, 112, 120]}
+},
+"lids": ["LidFrame", "LidGlass", "LidShroud"]
+}
