@@ -77,6 +77,7 @@
 | **ReplicatedStorage.Remotes.BuyPart** (ใหม่ 2026-12-17) ไม่มี = สั่งของไม่ได้ | RemoteEvent | ShopShipController, StockService |
 | **ReplicatedStorage.Remotes.SellPart** (ใหม่ 2026-12-17) ไม่มี = ขายคืนไม่ได้ | RemoteEvent | ShopShipController, StockService |
 | ReplicatedStorage.Model.Parts.GPU.<รุ่น> (ใหม่ 2026-12-17/19) การ์ดจอรายรุ่น 11 Model ดูบันทึก "การ์ดจอ 3D รายรุ่น" | Model | PartPreview (ไม่มี = warn แล้วใช้ Short / Long แทน) |
+| ReplicatedStorage.Model.Parts.RAM.<รุ่น> (ใหม่ 2026-12-19) FURY_Beast_DDR4, FURY_Beast_DDR5, Ripjaws_V, Trident_Z5, Vengeance_DDR5 | Model | PartPreview (ไม่มี = warn แล้วใช้ DDR4 / DDR5 แทน) |
 
 ## บันทึกเซสชัน
 
@@ -387,7 +388,7 @@ BudgetController, BalanceController, OrderController, ResultController, UIContro
 ปั้นการ์ดจอด้วยสคริปต์ Blender ครบทุกรุ่นในแคตตาล็อก (10 รุ่น) + GTX 1050 Ti (ไม่อยู่ในแคตตาล็อก)
 - ขนาดจริงจากหน้าสเปกของรุ่นย่อยเดียวกับ docs/CRITERIA.md (ลิงก์อยู่บนสุดของ build.py แต่ละใบ) ดีไซน์และสีเป็นของเราเอง ไม่มีโลโก้แบรนด์
 - `models/gpu_common.py` เครื่องมือร่วม / `models/gpu_<รุ่น>/build.py` สคริปต์รายใบ ได้ .blend .fbx และภาพเรนเดอร์ 4 มุม
-  รัน: `blender --background --python build.py` (`-- none` = ไม่เรนเดอร์) / 1 stud = 70 มม. pivot = ปากช่อง PCIe เหมือน GPU.Short เดิม
+  รัน: `blender --background --python build.py` (`-- none` = ไม่เรนเดอร์) / 1 stud = 89.74 มม. pivot = ปากช่อง PCIe เหมือน GPU.Short เดิม
 - ใบพัดเป็นชิ้นแยก (Fan1-3 / FanCap1-3) จุดหมุนอยู่กลางแกน ไว้ทำพัดลมหมุนทีหลัง
 - ขาเหล็กแผ่นพับด้านบนทำสั้นกว่าของจริง ไม่งั้นโผล่ทะลุผนังหลังเคส
 
@@ -398,18 +399,32 @@ Arc_A380, RTX_3050_6GB, GTX_1660, RX_7600, RTX_3060_12GB, RX_9060_XT, RTX_5060, 
 - **อีกคนต้อง import การ์ดชุดนี้** (export โฟลเดอร์ GPU เป็น .rbxm จากเครื่อง how2egypt) ถ้าไม่มี เกมยังเล่นได้ปกติเพราะยังไม่มีโค้ดใช้
 
 ตรวจใน Studio (ไม่ได้ playtest): ทุกใบใส่เคส Tower ได้
-- **⚠️ เคส Compact ใส่การ์ดได้จริงแค่ราว 287 มม.** แต่ `case_matx_budget` ในแคตตาล็อกยอม 320 มม.
-  RX 9070 XT (320) ทะลุผนังหน้า 0.25 stud / RTX 5070 Ti (303) ชนพัดลมหน้า 0.22 stud / RX 9070 (280) ใส่ได้ ห่างพัดลม 0.11 stud
-  ยังไม่ตัดสินใจ: ขยายโมเดลเคส Compact (แนะนำ) หรือลด maxGpuLengthMM
-- ในเคส Compact ช่องต่อจอโผล่พ้นผนังหลัง 0.04 stud ทุกใบ (ขาเหล็ก GPU.Short เดิมก็โผล่)
-ค้าง: แก้เคส Compact, พัดลมหมุน, docs/CRITERIA.md ยังเขียนว่าความยาว A380 190 มม. ไม่มีที่มา
+- ~~เคส Compact ใส่การ์ดยาวไม่ได้~~ **ข้อสรุปเดิมผิด** เพราะการ์ดปั้นผิดสเกล (ใหญ่เกิน 28%) แก้แล้ว ดูบันทึก "แก้สเกลการ์ดจอ + แรม 3D รายรุ่น"
+ค้าง: พัดลมหมุน, docs/CRITERIA.md ยังเขียนว่าความยาว A380 190 มม. ไม่มีที่มา
   (มีแล้ว: ASRock Arc A380 Challenger ITX 190 x 124 x 39 มม.)
 
 ### 2026-12-19 (ต่อ) — how2egypt: ใช้การ์ดจอรายรุ่นในเกม
-- `src/client/UI/PartPreview.luau`: ตาราง `GPU_MODELS` (id ในแคตตาล็อก → ชื่อ model ใน Model.Parts.GPU) ใช้ทั้งการ์ดหน้า Assemble,
+- `src/client/UI/PartPreview.luau`: ตาราง `GPU_MODELS` (เปลี่ยนชื่อเป็น `OWN_MODELS` ในบันทึกถัดไป) (id ในแคตตาล็อก → ชื่อ model ใน Model.Parts.GPU) ใช้ทั้งการ์ดหน้า Assemble,
   model บนโต๊ะ / ในเคส และภาพหมุนใน Shop & Ship (ทุกที่เรียก `PartPreview.template`)
 - ไฟล์ place ที่ยังไม่มีการ์ดรายรุ่น (เช่นเครื่อง SRCS ก่อน import) → warn ครั้งเดียวแล้วใช้ Short / Long ตามความยาวเหมือนเดิม เกมไม่พัง
 - เพิ่มการ์ดจอรุ่นใหม่ในแคตตาล็อก ต้องเพิ่มชื่อใน `GPU_MODELS` ด้วย ไม่งั้นได้ Short / Long
 ทดสอบ playtest: 10 รุ่นได้ model ของตัวเองครบ (จำนวน part ตรงกับที่นำเข้า) / id ที่ไม่มีในตาราง ได้ Long + warn ตามที่ออกแบบ
 ไม่มี error ใหม่ (asset 4916510941, 203785492 และสคริปต์ anim ใน Title เป็นของเดิม)
-ยังไม่ได้ลากการ์ดใบใหม่ลงเคสใน playtest จริง (ตรวจตำแหน่งใน Edit แล้วตอนนำเข้า) / เคส Compact ยังชนการ์ด 303-320 มม. อยู่
+
+### 2026-12-19 (ต่อ) — how2egypt: แก้สเกลการ์ดจอ + แรม 3D รายรุ่น
+**สเกลของโมเดลชิ้นส่วนทุกหมวดคือ 89.74 มม. ต่อ stud** (1:70 แล้วย่อ 78%) ใช้ค่านี้กับหมวดต่อไปด้วย
+- การ์ดจอ 11 ใบปั้นไว้ที่ 70 มม. ต่อ stud จึงใหญ่เกิน 28% ย่อใน Studio เหลือ 78% แล้ว แก้ `models/gpu_common.py` และส่งออก .fbx / .blend ใหม่ทุกใบ
+  asset ที่อัปโหลดไว้ยังเป็นสเกลเดิม ถ้านำเข้าใหม่จาก asset ID ต้องย่อ 0.0078 (ปกติ 0.01)
+- ผลที่สเกลถูก: การ์ดทุกใบใส่ได้ทั้งเคส Tower และ Compact (RX 9070 XT ใน Compact ห่างพัดลมหน้า 0.47 stud) ช่องต่อจอไม่โผล่พ้นผนังหลังแล้ว
+- ตัดสินใจ: ยังไม่แก้โมเดลเคส รอปั้นเคสรายรุ่น และให้มีบางเคสเล็กจนใส่การ์ดบางใบไม่ได้ ตาม maxGpuLengthMM (เช่น NR200P 285 มม.)
+
+แรม 5 แบบ ครบทั้ง 6 รุ่นในแคตตาล็อก (FURY Beast DDR4 8GB กับ 16GB ใช้ตัวเดียวกัน) `models/ram_common.py` + `models/ram_<รุ่น>/`
+- ขนาดมีลิงก์แหล่งใน build.py แต่ละตัว ยกเว้นความหนา 8 มม. ของ Ripjaws V และ Trident Z5 เป็นค่าประมาณ ดีไซน์และสีเป็นของเราเอง
+- รอยบาก DDR4 กับ DDR5 อยู่คนละตำแหน่งตามแบบของ Kingston / ราคาและ watt ของแรมยังไม่มีแหล่งอ้างอิง
+
+แก้ใน Studio: **ReplicatedStorage.Model.Parts.RAM เพิ่ม 5 Model** (DDR4 / DDR5 เดิมไม่ได้แตะ) ห้ามกด Update package เหมือนการ์ดจอ
+- **อีกคนต้อง import โฟลเดอร์ GPU และ RAM** (export เป็น .rbxm จากเครื่อง how2egypt) ถ้ายังไม่มี เกมใช้แบบรวมแทน
+โค้ด: `PartPreview.luau` เปลี่ยน `GPU_MODELS` เป็น `OWN_MODELS` ใช้ได้หลายหมวด (หมวดที่ปั้นแล้วอยู่ใน `OWN_CATEGORIES`)
+ทดสอบ playtest: GPU 10 รุ่น + RAM 6 รุ่นได้ model ของตัวเองครบ id ที่ไม่รู้จักได้แบบรวม / ซื้อแล้วประกอบ Compact + H610M + FURY DDR4 2 แท่ง + Arc A380
+  ลากลงช่องแล้วตรงจุด snap ไม่มี error ใหม่ (มีแต่ asset 4916510941, 203785492 และสคริปต์ anim ของเดิม)
+ค้าง: ภาพแรมสีเข้มบนการ์ดหน้า Assemble เล็กและกลืนกับพื้นหลัง

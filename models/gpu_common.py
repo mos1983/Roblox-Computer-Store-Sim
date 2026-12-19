@@ -3,7 +3,8 @@ gpu_common.py — เครื่องมือปั้นการ์ดจ�
 การ์ดแต่ละใบอยู่ในโฟลเดอร์ของตัวเอง มี build.py ที่เรียกไฟล์นี้
 
 พิกัดตอนปั้น (มม.)  x = ความยาว (0 = ขอบบอร์ด, ขาเหล็กอยู่ที่ -22)  y = ความสูง (0 = ปากช่อง PCIe)  z = ความหนา (ไปทางพัดลม)
-finish() หมุนให้ตรงกับ GPU เดิมใน Roblox: ยาว +Z, สูง +Y, พัดลมหัน -X, จุดหมุน = ปากช่อง PCIe, 1 หน่วย = 1 stud = 70 มม.
+finish() หมุนให้ตรงกับ GPU เดิมใน Roblox: ยาว +Z, สูง +Y, พัดลมหัน -X, จุดหมุน = ปากช่อง PCIe, 1 stud = 89.74 มม.
+(1:70 แล้วย่อ 78% เท่ากับเคส บอร์ด และชิ้นอื่นใน Model.Parts)
 """
 import math
 import os
@@ -14,7 +15,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-MM_PER_STUD = 70.0
+MM_PER_STUD = 70.0 / 0.78
 TO_GAME = Matrix(((0, 0, -1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ Matrix.Scale(1 / MM_PER_STUD, 4)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -356,14 +357,15 @@ def _render(file_name, out_dir, length_mm):
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs[0].default_value = (0.55, 0.6, 0.7, 1)
     world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
-    zoom = length_mm / 188.0  # 188 = การ์ดใบแรก (1050 Ti) ใช้เป็นระยะกล้องมาตรฐาน
-    target = Vector((-0.25, -(length_mm / 2 - 33) / MM_PER_STUD - 0.08, 0.72))
+    k = 70.0 / MM_PER_STUD  # ระยะกล้อง/ไฟด้านล่างตั้งไว้ตอนสเกล 1:70
+    zoom = k * length_mm / 188.0  # 188 = การ์ดใบแรก (1050 Ti) ใช้เป็นระยะกล้องมาตรฐาน
+    target = Vector((-0.25, -(length_mm / 2 - 33) / 70.0 - 0.08, 0.72)) * k
 
     def light(loc, energy, size, color=(1, 1, 1)):
         d = bpy.data.lights.new("Area", "AREA")
-        d.energy, d.size, d.color = energy, size, color
+        d.energy, d.size, d.color = energy * k * k, size * k, color
         o = bpy.data.objects.new("Area", d)
-        o.location = target + Vector(loc)
+        o.location = target + Vector(loc) * k
         o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
         scene.collection.objects.link(o)
 
@@ -372,7 +374,7 @@ def _render(file_name, out_dir, length_mm):
     light((-3, 4, 1.5), 120, 2.5, (0.8, 0.88, 1))
     light((4, -1, 3), 320, 3, (1, 0.95, 0.88))
     light((2, 4, 3), 90, 2)
-    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.21))
+    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.21 * k))
     bpy.context.object.name = "Floor"
     bpy.context.object.data.materials.append(material("Floor", (64, 72, 86), 0, 0.7))
 
