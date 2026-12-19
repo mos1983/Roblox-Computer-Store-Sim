@@ -4,7 +4,7 @@
 	ใช้ร่วมกันหน้า Assemble (การ์ด + model บนโต๊ะ) และแอป Shop & Ship
 
 	model อยู่ในไฟล์ place: ReplicatedStorage.Model.Parts.<หมวด>.<แบบ> หมวดละ 2-3 แบบ เลือกตามสเปก (modelName)
-		Case: Tower / Compact   CPU: Intel / AMD
+		CPU: Intel / AMD   Case: รายรุ่นเฉพาะรุ่นที่ปั้นแล้ว ที่เหลือใช้ Tower / Compact
 		Storage: NVMe / SATA_SSD / HDD   PSU: Standard / Modular
 		Mainboard / GPU / RAM: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
 		ไม่มีในไฟล์ place = ใช้แบบรวมแทน (Mainboard: ATX / mATX, GPU: Short / Long ตามความยาว, RAM: DDR4 / DDR5)
@@ -42,6 +42,7 @@ local GPU_LONG_MM: number = 270
 local PSU_MODULAR_WATT: number = 750
 -- model รายรุ่น: id ในแคตตาล็อก → ชื่อ model ใน Model.Parts.<หมวด> (เพิ่มรุ่นใหม่ต้องเพิ่มที่นี่ด้วย)
 local OWN_MODELS: { [string]: string } = {
+	case_h5_flow = "NZXT_H5_Flow",
 	mb_h610m_ddr4 = "H610M_K_D4",
 	mb_a620m_ddr5 = "A620M_K",
 	mb_b550m_ddr4 = "B550M_PRO_VDH",
@@ -67,7 +68,7 @@ local OWN_MODELS: { [string]: string } = {
 	ram_ddr5_32gb_6000 = "Trident_Z5",
 	ram_ddr5_64gb_5600 = "Vengeance_DDR5",
 }
-local OWN_CATEGORIES: { [Category]: boolean } = { Mainboard = true, GPU = true, RAM = true } -- หมวดที่ปั้นรายรุ่นแล้ว
+local OWN_CATEGORIES: { [Category]: boolean } = { Mainboard = true, GPU = true, RAM = true } -- หมวดที่ปั้นครบทุกรุ่นแล้ว (รุ่นที่ไม่อยู่ใน OWN_MODELS จะ warn)
 
 local PartPreview = {}
 
@@ -101,8 +102,8 @@ function PartPreview.template(part: AnyPart): Model?
 	if folder == nil then
 		return nil
 	end
-	if OWN_CATEGORIES[part.category] then
-		local own = OWN_MODELS[part.id]
+	local own = OWN_MODELS[part.id]
+	if own ~= nil or OWN_CATEGORIES[part.category] then
 		local model = if own ~= nil then folder:FindFirstChild(own) else nil
 		if model ~= nil and model:IsA("Model") then
 			return model

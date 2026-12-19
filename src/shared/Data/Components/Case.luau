@@ -1,76 +1,88 @@
 --!strict
--- Case.luau — แคตตาล็อกเคส 4 รุ่น
+-- Case.luau — แคตตาล็อกเคส 5 รุ่น (ATX Mid Tower ทั้งหมด)
 -- เคสไม่กินไฟ ใส่ watt = 0 เสมอ
 --
--- กฎการรองรับเมนบอร์ด: เคสใหญ่ใส่บอร์ดเล็กกว่าได้เสมอ (แต่กลับกันไม่ได้)
---   เคส ATX      -> ATX, mATX, Mini-ITX (3 ขนาด)
---   เคส mATX     -> mATX, Mini-ITX (2 ขนาด)
---   เคส Mini-ITX -> Mini-ITX อย่างเดียว
+-- ทุกรุ่นใส่บอร์ดได้ทั้ง ATX, mATX, Mini-ITX และใช้ PSU ขนาด ATX ยาวได้อย่างน้อย 200mm (PSU ในแคตตาล็อกเป็น ATX ทั้งหมด)
+-- (เคส Mini-ITX เดิม NR200P ใช้ได้แค่ PSU แบบ SFX จึงเอาออก)
 --
--- GPU ที่ยาวที่สุดในแคตตาล็อกคือ RX 9070 XT 320mm
--- -> ใส่ไม่ได้แค่ case_itx_sff (285mm) ส่วน case_matx_budget (320mm) พอดีเป๊ะ
--- ถ้าเพิ่มการ์ดจอที่ยาวกว่านี้ ต้องกลับมาเช็ค maxGpuLengthMM ที่นี่
+-- การ์ดจอที่ยาวที่สุดในแคตตาล็อกคือ RX 9070 XT 320mm ใส่ได้ทุกเคส
+-- จะเพิ่มเคสที่เล็กเกินการ์ดจอบางใบทีหลัง ต้องเช็คด้วยว่าใช้ PSU ขนาด ATX ได้
 --
--- ราคาเป็นบาท อ้างอิงราคาตลาดไทยโดยประมาณ (JIB/Advice) ไว้ปรับได้ที่นี่ที่เดียว
+-- สเปก (ขนาด, maxGpuLengthMM, fanSlots) มาจากหน้าผู้ผลิต ราคาเป็นราคาเฉลี่ยใน Pangoly × 33.973 บาท ดู docs/CRITERIA.md ข้อ 3
+-- fanSlots = จำนวนพัดลม 120mm ที่ติดได้สูงสุด
 -- perfScore ต้องอยู่ในช่วงของ tier: t1=0-20, t2=21-40, t3=41-60, t4=61-80, t5=81-100
 
 local Types = require(script.Parent.Parent.Parent.Types)
 
 local Cases: { Types.Case } = {
-	-- tier 1 — เคส mATX ราคาประหยัด ตัวเลือกเริ่มต้นของเครื่องออฟฟิศ
+	-- tier 1 — ถูกที่สุด ช่องกว้าง ลมผ่านดี
 	{
-		id = "case_matx_budget",
-		name = "Tsunami Halo M1 (mATX)",
+		id = "case_air_903_base",
+		name = "Montech AIR 903 BASE",
 		category = "Case",
-		price = 1190,
+		price = 2210,
 		watt = 0,
 		perfScore = 14,
 		tier = 1,
-		supportedFormFactors = { "mATX", "Mini-ITX" },
-		maxGpuLengthMM = 320,
-		fanSlots = 3,
+		supportedFormFactors = { "ATX", "mATX", "Mini-ITX" },
+		maxGpuLengthMM = 400,
+		fanSlots = 9,
 	},
 
-	-- tier 2 — เคส ATX มิดทาวเวอร์ ใส่ได้ทุกอย่างรวมถึงการ์ดจอที่ยาวที่สุด
+	-- tier 2 — ตัวยอดนิยม ขนาดกะทัดรัด
 	{
-		id = "case_atx_mid",
-		name = "NZXT H5 Flow (ATX Mid Tower)",
+		id = "case_h5_flow",
+		name = "NZXT H5 Flow (2024)",
 		category = "Case",
-		price = 2490,
+		price = 2990,
 		watt = 0,
 		perfScore = 34,
 		tier = 2,
 		supportedFormFactors = { "ATX", "mATX", "Mini-ITX" },
-		maxGpuLengthMM = 340,
-		fanSlots = 4,
+		maxGpuLengthMM = 410,
+		fanSlots = 8,
 	},
 
-	-- tier 3 — เคส Mini-ITX ทรงเล็ก จ่ายแพงขึ้นเพื่อขนาดที่เล็กลง แลกกับพื้นที่การ์ดจอ
+	-- tier 3 — เคสมาตรฐานที่คนประกอบเครื่องใช้กันเยอะ
 	{
-		id = "case_itx_sff",
-		name = "Cooler Master NR200P (Mini-ITX SFF)",
+		id = "case_4000d_airflow",
+		name = "Corsair 4000D Airflow",
 		category = "Case",
-		price = 3290,
+		price = 3360,
 		watt = 0,
-		perfScore = 52,
+		perfScore = 46,
 		tier = 3,
-		supportedFormFactors = { "Mini-ITX" },
-		maxGpuLengthMM = 285, -- เคสเล็กใส่การ์ดเรือธง (303-320mm) ไม่ได้
-		fanSlots = 2,
+		supportedFormFactors = { "ATX", "mATX", "Mini-ITX" },
+		maxGpuLengthMM = 360,
+		fanSlots = 6,
 	},
 
-	-- tier 4 — ฟูลทาวเวอร์ ระบายความร้อนดีที่สุด พื้นที่เหลือเฟือ
+	-- tier 3 — ติดพัดลมได้มากที่สุดในร้าน
 	{
-		id = "case_atx_full",
-		name = "Lian Li LANCOOL III (ATX Full Tower)",
+		id = "case_lancool_216",
+		name = "Lian Li LANCOOL 216",
 		category = "Case",
-		price = 4590,
+		price = 3470,
 		watt = 0,
-		perfScore = 74,
+		perfScore = 54,
+		tier = 3,
+		supportedFormFactors = { "ATX", "mATX", "Mini-ITX" },
+		maxGpuLengthMM = 392,
+		fanSlots = 10,
+	},
+
+	-- tier 4 — จ่ายเพิ่มเพื่อวัสดุและหน้าตา (หน้าไม้วอลนัท) ไม่ได้ใส่การ์ดยาวขึ้น
+	{
+		id = "case_north",
+		name = "Fractal Design North",
+		category = "Case",
+		price = 5030,
+		watt = 0,
+		perfScore = 70,
 		tier = 4,
 		supportedFormFactors = { "ATX", "mATX", "Mini-ITX" },
-		maxGpuLengthMM = 400,
-		fanSlots = 7,
+		maxGpuLengthMM = 355,
+		fanSlots = 8,
 	},
 }
 

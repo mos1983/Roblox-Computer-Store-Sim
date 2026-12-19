@@ -544,7 +544,7 @@ local function testCompatibility()
 		GPU = "gpu_rx_9070xt",
 		Storage = "sto_nvme_1tb_gen4",
 		PSU = "psu_750w_gold",
-		Case = "case_atx_mid",
+		Case = "case_h5_flow",
 	}
 	-- expected = ข้อความปัญหาแรก (nil = ต้องไม่มีปัญหา)
 	local function expectIssue(label: string, changes: BuildRules.BuildSelection, expected: string?): ()
@@ -571,9 +571,10 @@ local function testCompatibility()
 	expectIssue("แรม DDR4 บนบอร์ด DDR5", { RAM = "ram_ddr4_16gb_3200" }, "DDR4 RAM won't fit DDR5 board")
 	expectIssue("แรม 4 แถวบนบอร์ด 2 สล็อต", { RAM = "ram_ddr5_64gb_5600", Mainboard = "mb_a620m_ddr5" }, "4 sticks, board has 2 slots")
 	expectIssue("แรม 4 แถวบนบอร์ด 4 สล็อต", { RAM = "ram_ddr5_64gb_5600" }, nil)
-	expectIssue("บอร์ด ATX ในเคส mATX", { Case = "case_matx_budget" }, "ATX board won't fit this case")
-	expectIssue("การ์ดจอ 320mm ในเคส 320mm (พอดี)", { Case = "case_matx_budget", Mainboard = "mb_a620m_ddr5" }, nil)
-	expectIssue("การ์ดจอยาวเกินเคส", { Case = "case_itx_sff", Mainboard = "mb_b650i_itx" }, "GPU is 320mm, case fits 285mm")
+	-- การ์ดจอที่ยาวที่สุดต้องใส่ได้ทุกเคสในร้าน
+	for _, case in Components.Case do
+		expectIssue(`การ์ดจอ 320mm ใน {case.name} ({case.maxGpuLengthMM}mm)`, { Case = case.id }, nil)
+	end
 	expectIssue("PSU ต่ำกว่าที่การ์ดจอแนะนำ", { PSU = "psu_550w_bronze" }, "Needs 750W PSU, has 550W")
 	expectIssue("AM4 + DDR4", { CPU = "cpu_r7_5800x3d", Mainboard = "mb_b550_atx", RAM = "ram_ddr4_32gb_3600" }, nil)
 	-- กำลังไฟรวม × 1.2 มากกว่าค่าที่การ์ดแนะนำ: 219+65+10+160+6 = 460W × 1.2 = 552W (การ์ดแนะนำแค่ 450W)
@@ -589,6 +590,18 @@ local function testCompatibility()
 			and CompatibilityRules.storageFitsBoard(Components.getById("sto_sata_1tb") :: Types.Storage, smallBoard))
 	expectTrue("แรมเกินความจุที่บอร์ดรับได้",
 		not CompatibilityRules.ramFitsBoard(Components.getById("ram_ddr5_32gb_6000") :: Types.RAM, smallBoard))
+
+	-- เคสในร้านใส่ได้ทุกบอร์ดและทุกการ์ดจอ จึงเทสกติกาของเคสด้วยเคสจำลอง
+	local smallCase = table.clone(Components.getById("case_h5_flow") :: any) :: Types.Case
+	smallCase.supportedFormFactors = { "mATX", "Mini-ITX" }
+	smallCase.maxGpuLengthMM = 320
+	local longGpu = Components.getById("gpu_rx_9070xt") :: Types.GPU
+	expectTrue("บอร์ด ATX ใส่เคส mATX ไม่ได้ แต่ mATX ใส่ได้",
+		not CompatibilityRules.boardFitsCase(Components.getById("mb_b650_atx") :: Types.Mainboard, smallCase)
+			and CompatibilityRules.boardFitsCase(Components.getById("mb_a620m_ddr5") :: Types.Mainboard, smallCase))
+	expectTrue("การ์ดจอ 320mm ในเคส 320mm (พอดี)", CompatibilityRules.gpuFitsCase(longGpu, smallCase))
+	smallCase.maxGpuLengthMM = 319
+	expectTrue("การ์ดจอยาวเกินเคส 1mm ใส่ไม่ได้", not CompatibilityRules.gpuFitsCase(longGpu, smallCase))
 
 	-- ทุกชิ้นในร้านต้องมีเครื่องที่ใส่ได้ ไม่งั้นเป็นของตายในร้าน
 	for _, cpu in Components.CPU do
