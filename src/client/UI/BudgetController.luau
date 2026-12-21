@@ -16,10 +16,10 @@
 	ทำ UI จริงเสร็จแล้ววาง Frame ชื่อ "OrderBudget" ไว้ใน GUI.WorkshopHUD โมดูลนี้จะใช้ตัวนั้นแทนเอง
 	ชื่อที่ใช้ข้างใน (อยู่ลึกแค่ไหนก็ได้ ไม่มีตัวไหน = warn แล้วข้ามตัวนั้น)
 		Header     TextLabel  "UNDER BUDGET BY" / "OVER BUDGET BY"
-		Remaining  TextLabel  ส่วนต่างจากงบ "13,370" / เกินงบ "−1,740"
-		Change     TextLabel  ยอดที่เพิ่งเปลี่ยน "−3,290" / "+3,290" ขึ้นมาแล้วจางหาย
-		Equation   TextLabel  "28,400 budget − 15,030 PC price"
-		Profit     TextLabel  "Profit 14,873 if it fits the request"
+		Remaining  TextLabel  ส่วนต่างจากงบ "$390" / เกินงบ "−$51"
+		Change     TextLabel  ยอดที่เพิ่งเปลี่ยน "−$97" / "+$97" ขึ้นมาแล้วจางหาย
+		Equation   TextLabel  "$840 budget − $450 PC price"
+		Profit     TextLabel  "Profit $435 if it fits the request"
 		Fill       GuiObject  แถบงบที่เหลือ ยาวตาม Size.X.Scale 0-1
 ]]
 
@@ -143,20 +143,16 @@ local function findIn(root: Instance, name: string, className: string): Instance
 	return nil
 end
 
-local function signed(amount: number): string
-	return if amount < 0 then MINUS .. Format.number(-amount) else Format.number(amount)
-end
-
 local function render(): ()
 	local total = budget
 	local remaining = if total ~= nil then total - spent else 0
 	if remainingLabel ~= nil then
-		remainingLabel.Text = if total ~= nil then signed(remaining) else "-"
+		remainingLabel.Text = if total ~= nil then Format.money(remaining) else "-"
 		remainingLabel.TextColor3 = if remaining < 0 then RED else WHITE
 	end
 	if equationLabel ~= nil then
 		equationLabel.Text = if total ~= nil
-			then `{Format.number(total)} budget {MINUS} {Format.number(spent)} PC price`
+			then `{Format.money(total)} budget {MINUS} {Format.money(spent)} PC price`
 			else "No order yet"
 	end
 	if headerLabel ~= nil then
@@ -167,8 +163,8 @@ local function render(): ()
 		local profit = if total ~= nil then total - partsCost else 0
 		profitLabel.Text = if total == nil or partsCost == 0
 			then ""
-			elseif profit < 0 then `Loss {Format.number(-profit)} even if it fits the request`
-			else `Profit {Format.number(profit)} if it fits the request`
+			elseif profit < 0 then `Loss {Format.money(-profit)} even if it fits the request`
+			else `Profit {Format.money(profit)} if it fits the request`
 		profitLabel.TextColor3 = if profit < 0 then RED else WHITE
 	end
 	local bar = fill
@@ -192,7 +188,7 @@ local function showChange(amount: number): ()
 	if label == nil then
 		return
 	end
-	label.Text = if amount > 0 then "+" .. Format.number(amount) else signed(amount)
+	label.Text = if amount > 0 then "+" .. Format.money(amount) else Format.money(amount)
 	label.TextColor3 = if amount > 0 then GREEN else ORANGE
 	label.TextTransparency = 0
 	UIAnimator.tween(label, CHANGE_FADE_INFO, { TextTransparency = 1 })

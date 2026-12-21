@@ -910,7 +910,7 @@ local function makeCard(current: Ui, part: AnyPart, order: number): ()
 	card.Visible = true
 	setText(card, "ModelName", part.name)
 	setText(card, "Spec", PartText.spec(part))
-	setText(card, "Price", Format.number(part.price))
+	setText(card, "Price", Format.money(part.price))
 	if previews ~= nil then
 		previews.add(card:FindFirstChild("Preview"), part)
 	end

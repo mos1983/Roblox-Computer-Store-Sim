@@ -2,7 +2,7 @@
 -- Storage.luau — แคตตาล็อกที่เก็บข้อมูล 5 รุ่น ครบทั้ง HDD / SATA_SSD / NVMe
 -- แกนหลักที่ผู้เล่นต้องเรียนรู้: HDD จุเยอะแต่ช้ามาก, NVMe เร็วสุดแต่แพงต่อ GB
 -- readSpeedMBps = ความเร็วอ่านต่อเนื่องสูงสุดตามสเปกผู้ผลิต
--- ราคาเป็นบาท อ้างอิงราคาตลาดไทยโดยประมาณ (JIB/Advice) ไว้ปรับได้ที่นี่ที่เดียว
+-- ราคาเป็นดอลลาร์สหรัฐ ณ วันที่ 3 ธ.ค. 2026 (Pangoly) ปัดเป็นดอลลาร์เต็ม ค่าก่อนปัดอยู่ท้ายบรรทัด
 -- perfScore คือ "ความเร็ว" = 100 × Disk Mark / 83,682 (Samsung 9100 PRO = 100) ปัดครึ่งขึ้น
 -- ความจุและ "ต้องเป็น SSD" ไม่รวมในคะแนน โจทย์ลูกค้าตรวจจาก sizeGB / storageKind ตรงๆ (ดู SpecRules.luau)
 -- ที่มาและสูตรทั้งหมดอยู่ใน docs/CRITERIA.md (ค่าจาก PassMark อัปเดต 14 ธ.ค. 2026)
@@ -16,7 +16,7 @@ local Storages: { Types.Storage } = {
 		id = "sto_hdd_2tb",
 		name = "Seagate BarraCuda 2TB 7200RPM",
 		category = "Storage",
-		price = 1690,
+		price = 160, -- 160.00 USD
 		watt = 6, -- มอเตอร์จานหมุนกินไฟมากกว่า SSD
 		perfScore = 2, -- Disk Mark 1,351
 		tier = 1,
@@ -30,7 +30,7 @@ local Storages: { Types.Storage } = {
 		id = "sto_sata_480gb",
 		name = "Kingston A400 480GB SATA SSD",
 		category = "Storage",
-		price = 990,
+		price = 96, -- 95.99 USD
 		watt = 3,
 		perfScore = 4, -- Disk Mark 3,264
 		tier = 1,
@@ -42,7 +42,7 @@ local Storages: { Types.Storage } = {
 		id = "sto_sata_1tb",
 		name = "Crucial BX500 1TB SATA SSD",
 		category = "Storage",
-		price = 1990,
+		price = 191, -- 190.50 USD
 		watt = 4,
 		perfScore = 3, -- Disk Mark 2,911
 		tier = 1,
@@ -56,7 +56,7 @@ local Storages: { Types.Storage } = {
 		id = "sto_nvme_1tb_gen4",
 		name = "WD Black SN770 1TB NVMe Gen4",
 		category = "Storage",
-		price = 2490,
+		price = 100, -- 99.99 USD
 		watt = 6,
 		perfScore = 42, -- Disk Mark 35,421
 		tier = 3,
@@ -68,7 +68,7 @@ local Storages: { Types.Storage } = {
 		id = "sto_nvme_2tb_gen5",
 		name = "Samsung 9100 PRO 2TB NVMe Gen5",
 		category = "Storage",
-		price = 6990,
+		price = 380, -- 379.99 USD
 		watt = 9,
 		perfScore = 100, -- Disk Mark 83,682
 		tier = 5,

@@ -1,8 +1,10 @@
-# เกณฑ์อ้างอิงคะแนน (ฉบับที่ 5 ตรงกับโค้ดแล้ว)
+# เกณฑ์อ้างอิงคะแนน (ฉบับที่ 6 ตรงกับโค้ดแล้ว)
 
 > **ตัวเลขและสูตรในไฟล์นี้อยู่ในโค้ดแล้ว** (อนุมัติสูตร 2026-12-15) ถ้าแก้ค่าใดในโค้ดต้องแก้ไฟล์นี้ด้วย
 > ฉบับที่ 5 (2026-12-16): เปลี่ยนรายการ CPU / GPU ใหม่ทั้งชุด GPU ที่ได้ 100 คะแนนเปลี่ยนเป็น RTX 5070 Ti
 > คะแนน GPU ที่เกมต้องการจึงคำนวณใหม่ทั้งหมด และเพิ่มกติกาความเข้ากันได้ (ข้อ 2.9)
+> ฉบับที่ 6 (2026-12-21): **ทั้งเกมใช้ดอลลาร์สหรัฐ** ราคาวันที่ 3 ธ.ค. 2026 ปัดเป็นดอลลาร์เต็ม เปลี่ยนชิ้นส่วน 7 รุ่น
+> คะแนนแรมคิดใหม่ (ตัวที่ได้ 100 เปลี่ยน) และปรับเงินของร้านใหม่ (ข้อ 2.10)
 > คอลัมน์ "เดิม" คือค่าก่อนเปลี่ยน เก็บไว้เทียบเฉยๆ
 > เข้าถึงแหล่งข้อมูล 2026-12-14 ถึง 2026-12-15 (PassMark ระบุว่าอัปเดต 14 ธ.ค. 2026 และตัวเลขขยับทุกวัน
 > ในเล่มต้องยึดวันที่เข้าถึงวันเดียว)
@@ -28,7 +30,7 @@
 
 ### 2.1 คะแนนชิ้นส่วน
 
-`คะแนน = 100 × ผลวัดของรุ่นนั้น / ผลวัดของรุ่นที่สูงสุดในร้าน` (ปัดเป็นจำนวนเต็ม ปัดครึ่งขึ้น)
+`คะแนน = 100 × ผลวัดของรุ่นนั้น / ผลวัดของรุ่นที่สูงสุดในร้าน` (ปัดเป็นดอลลาร์เต็ม ปัดครึ่งขึ้น)
 
 - ✅ หลักการหารด้วยเครื่องอ้างอิง: SPEC CPU 2017 ก็คิดคะแนนเป็นอัตราส่วนเทียบกับ reference machine ([SPEC](https://www.spec.org/cpu2017/Docs/overview.html))
 - 📐 การเลือกให้ตัวสูงสุดในร้าน = 100 เป็นของเรา ถ้าเพิ่มรุ่นที่แรงกว่าต้องคำนวณใหม่ทั้งหมวด
@@ -37,7 +39,7 @@
 |---|---|---|
 | CPU | PassMark CPU Mark | Ryzen 9 9950X 65,679 |
 | GPU | PassMark G3D Mark | RTX 5070 Ti 32,339 |
-| RAM | PassMark Memory Threaded (MB/s) | Corsair CMK64GX5M4B5600C36 71,399 |
+| RAM | PassMark Memory Threaded (MB/s) | Corsair CMK64GX5M4B6600C32 70,520 |
 | Storage | PassMark Disk Mark | Samsung 9100 PRO 2TB 83,682 |
 
 ### 2.2 แรม: แยกความจุกับความเร็วออกจากกัน
@@ -146,58 +148,61 @@
 
 | รายการ | สูตร | สถานะ |
 |---|---|---|
-| ต้นทุนชิ้นส่วน | ราคาในแคตตาล็อก × 0.90 ปัดเป็นจำนวนเต็ม | ✅ / 📐 อัตรากำไรขั้นต้นของ Advice 10.32% (6 เดือนแรก 2025, [SET](https://lssmedia.setlink.set.or.th/2025/6M/ADVICE-6M68-ListedCompanySnapshot-EN.html)) ปัดเป็น 10% และใช้เท่ากันทุกหมวด |
+| ต้นทุนชิ้นส่วน | ราคาในแคตตาล็อก × 0.90 ปัดเป็นดอลลาร์เต็ม | ✅ / 📐 อัตรากำไรขั้นต้นของ Advice 10.32% (6 เดือนแรก 2025, [SET](https://lssmedia.setlink.set.or.th/2025/6M/ADVICE-6M68-ListedCompanySnapshot-EN.html)) ปัดเป็น 10% และใช้เท่ากันทุกหมวด |
 | ลูกค้าจ่าย เมื่อ Fit = 100 | `budgetMax` | 📐 |
 | ลูกค้าจ่าย เมื่อ 0 < Fit < 100 | `budgetMax × Fit/100 × 0.75` (หัก 25%) | 📐 |
 | Fit = 0 | ลูกค้าไม่รับเครื่อง ไม่จ่าย ชิ้นส่วนกลับเข้าคลังครบ ไม่นับเป็นความคืบหน้าของเควส | 📐 |
-| ขายของคืนผู้จำหน่าย | ต้นทุน × 0.80 ปัดเป็นจำนวนเต็ม | 📐 |
-| เริ่มเกม | เงิน 11,000 คลังว่าง | 📐 |
+| ขายของคืนผู้จำหน่าย | ต้นทุน × 0.80 ปัดเป็นดอลลาร์เต็ม | 📐 |
+| เริ่มเกม | เงิน $500 คลังว่าง | 📐 |
 | ลูกค้าคนแรก | ระดับ Easy เสมอ (`RequestConfig.FIRST_CUSTOMER_DIFFICULTY`) คนต่อไปสุ่มตามปกติ | 📐 |
 
-- ตัวอย่าง: งบสูงสุด 10,000 เครื่อง Fit 80 ลูกค้าจ่าย 10,000 × 0.80 × 0.75 = 6,000
-- ทำไมหัก 25%: ถ้าหักน้อยกว่า 21% จะมีเครื่องต่ำกว่าสเปกที่ได้กำไรมากกว่าเครื่องที่ตรงโจทย์ (ตารางใน docs/STOCK_PLAN.md ข้อ 4)
-  DevTest ข้อ 10 ตรวจให้ทุกครั้ง ตอนนี้เครื่องที่ตรงโจทย์ได้กำไรมากกว่าอย่างน้อย 1,567 บาท
+- ตัวอย่าง: งบสูงสุด $1,000 เครื่อง Fit 80 ลูกค้าจ่าย 1,000 × 0.80 × 0.75 = $600
+- ทำไมหัก 25%: ถ้าหักน้อยกว่า 14.5% จะมีเครื่องต่ำกว่าสเปกที่ได้กำไรมากกว่าเครื่องที่ตรงโจทย์ (ตอนใช้ราคาบาทเส้นนี้อยู่ที่ 21% ดู docs/STOCK_PLAN.md ข้อ 4)
+  DevTest ข้อ 10 ตรวจให้ทุกครั้ง ตอนนี้เครื่องที่ตรงโจทย์ได้กำไรมากกว่าอย่างน้อย $143
 - โจทย์ที่สุ่มให้ลูกค้าต้องทำไหว: ต้นทุนของที่ยังขาดของชุดที่ถูกที่สุด (หักของในคลังแล้ว) ไม่เกินเงินสด 📐
   ถ้าทำไม่ไหวสักโจทย์ ใช้โจทย์ที่ขาดเงินน้อยที่สุด
-- เงิน 11,000 ทำไหวแค่ VALORANT (ต้นทุน 10,233) ลูกค้าคนแรกจึงเป็น VALORANT เสมอ และเหลือเงินเผื่อผิด 767
+- เงิน $500 ทำไหวแค่ VALORANT (ต้นทุน $441) ลูกค้าคนแรกจึงเป็น VALORANT เสมอ และเหลือเงินเผื่อผิด $59
+- งบลูกค้าปัดเป็นหลัก $10 (`BUDGET_ROUND_TO`) 📐
+- ราคาอัปเกรด $10 / $20 / $30 ตาม Store Level และรางวัลเควส $25 / $40 / $50 / $60 / $75 📐
 
 ## 3. ฝั่งชิ้นส่วน
 
 ### CPU ✅ ([ตาราง Intel](https://www.cpubenchmark.net/cpu-list/) / [ตาราง AMD](https://www.cpubenchmark.net/cpu-list/amd))
-| รุ่น | ซ็อกเก็ต | CPU Mark | คะแนน | USD | บาทในเกม | วัตต์ |
+| รุ่น | ซ็อกเก็ต | CPU Mark | คะแนน | USD | ในเกม ($) | วัตต์ |
 |---|---|---|---|---|---|---|
-| Intel 300 | LGA1700 | 7,231 | 11 | 109.99 | 3,740 | 46 |
-| Intel Core i3-12100F | LGA1700 | 13,948 | 21 | 145.99 | 4,960 | 89 🔎 |
-| AMD Ryzen 5 5600 | AM4 | 21,490 | 33 | 123.56 | 4,200 | 65 |
-| Intel Core i5-14400 | LGA1700 | 24,899 | 38 | 169.97 | 5,770 | 148 |
-| AMD Ryzen 5 7500F | AM5 | 26,487 | 40 | 114.21 | 3,880 | 65 |
-| AMD Ryzen 5 7600 | AM5 | 26,961 | 41 | 310.73 | 10,560 | 65 |
-| AMD Ryzen 7 5800X3D | AM4 | 28,294 | 43 | 369.99 | 12,570 | 105 |
-| AMD Ryzen 7 7800X3D | AM5 | 34,283 | 52 | 339.00 | 11,520 | 120 |
-| Intel Core i5-14600KF | LGA1700 | 38,188 | 58 | 229.63 | 7,800 | 181 |
-| Intel Core i7-14700F | LGA1700 | 41,239 | 63 | 304.99 | 10,360 | 219 |
-| Intel Core i9-14900F | LGA1700 | 46,412 | 71 | 544.00 | 18,480 | 219 |
-| AMD Ryzen 9 9950X | AM5 | 65,679 | 100 | 489.00 | 16,610 | 170 |
+| Intel 300 | LGA1700 | 7,231 | 11 | 109.99 | 110 | 46 |
+| Intel Core i3-12100F | LGA1700 | 13,948 | 21 | 145.99 | 146 | 89 🔎 |
+| AMD Ryzen 5 5600 | AM4 | 21,490 | 33 | 123.56 | 124 | 65 |
+| Intel Core i5-14400 | LGA1700 | 24,899 | 38 | 169.97 | 170 | 148 |
+| AMD Ryzen 5 7500F | AM5 | 26,487 | 40 | 114.21 | 114 | 65 |
+| AMD Ryzen 5 7600 | AM5 | 26,961 | 41 | 310.73 | 311 | 65 |
+| AMD Ryzen 7 5800X3D | AM4 | 28,294 | 43 | 369.99 | 370 | 105 |
+| AMD Ryzen 7 7800X3D | AM5 | 34,283 | 52 | 339.00 | 339 | 120 |
+| Intel Core i5-14600KF | LGA1700 | 38,188 | 58 | 229.63 | 230 | 181 |
+| Intel Core i7-14700F | LGA1700 | 41,239 | 63 | 304.99 | 305 | 219 |
+| Intel Core i9-14900F | LGA1700 | 46,412 | 71 | 544.00 | 544 | 219 |
+| AMD Ryzen 9 9950X | AM5 | 65,679 | 100 | 489.00 | 489 | 170 |
 
-- ราคา: Pangoly (ร้านในสหรัฐฯ) วันที่ 3 ธ.ค. 2026 × 33.973 บาท ([อัตราอ้างอิง ธปท.](https://app.bot.or.th/BTWS_STAT/statistics/BOTWEBSTAT.aspx?reportID=123&language=eng) วันเดียวกัน 🔎) ปัดเป็นหลักสิบ
+- ราคาทุกหมวด (ยกเว้น Case): Pangoly (ร้านในสหรัฐฯ) วันที่ 3 ธ.ค. 2026 ปัดเป็นดอลลาร์เต็ม ลิงก์รายรุ่นอยู่ใน docs/Semester 2/references.txt ข้อ 2
+  ใช้ราคาต่ำสุดของวันจากทุกร้าน ตัดราคาผู้ขายรายย่อยที่ลดแค่วันเดียว / ไม่มีข้อมูลวันนั้นใช้วันที่ใกล้ที่สุด / ไม่มีราคาเลยเปลี่ยนเป็นรุ่นใกล้เคียง
 - i3-12100F 89W ยังไม่ได้เปิดหน้า Intel ยืนยัน
 - [i7-14700F](https://www.intel.com/content/www/us/en/products/sku/236854/intel-core-i7-processor-14700f-33m-cache-up-to-5-40-ghz/specifications.html) / [i5-14400](https://www.intel.com/content/www/us/en/products/sku/236788/intel-core-i5-processor-14400-20m-cache-up-to-4-70-ghz/specifications.html) / [5800X3D](https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-7-5800x3d.html) / [7800X3D](https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7800x3d.html) 🔎 ที่เหลือดู docs/parts-list.txt
 CPU Mark เป็นค่าเฉลี่ยของการทดสอบ 8 แบบ ([วิธีวัด](https://www.cpubenchmark.net/cpu_test_info.html)) ไม่ได้วัดเกม
 **ข้อจำกัดที่ต้องเขียนในเล่ม:** Ryzen 7 7800X3D และ 5800X3D เป็น CPU สำหรับเกม แต่ได้แค่ 52 และ 43
 
 ### GPU ✅ ([ตารางรวม](https://www.videocardbenchmark.net/gpu_list.php))
-| รุ่น | G3D Mark | คะแนน | USD | บาทในเกม | วัตต์ | ยาว (มม.) | PSU ที่แนะนำ | สเปกอ้างอิงจาก 🔎 |
+| รุ่น | G3D Mark | คะแนน | USD | ในเกม ($) | วัตต์ | ยาว (มม.) | PSU ที่แนะนำ | สเปกอ้างอิงจาก 🔎 |
 |---|---|---|---|---|---|---|---|---|
-| Intel Arc A380 | 6,348 | 20 | 189.99 | 6,450 | 75 | 190 ❌ | 500 | [ASRock Challenger ITX](https://www.pccasegear.com/products/74315/asrock-intel-arc-a380-challenger-oc-gddr6-6gb) |
-| GeForce RTX 3050 6GB | 10,739 | 33 | 278.88 | 9,470 | 70 | 189 | 300 | [MSI VENTUS 2X](https://www.msi.com/Graphics-Card/GeForce-RTX-3050-VENTUS-2X-6G-OC/Specification) |
-| GeForce GTX 1660 | 11,612 | 36 | 199.00 | 6,760 | 120 | 216 | 450 | [ZOTAC Twin Fan](https://www.zotac.com/download/mediadrivers/External/GraphicsCard/1660/Brochure/ZT-T16600M-10M-brochure.pdf) |
-| Radeon RX 7600 | 16,431 | 51 | 455.68 | 15,480 | 165 | 240 | 550 | [AMD](https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600.html) / [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-7600-8g-gddr6) |
-| GeForce RTX 3060 12GB | 16,692 | 52 | 480.99 | 16,340 | 170 | 235 | 550 | [MSI VENTUS 2X](https://www.msi.com/Graphics-Card/GeForce-RTX-3060-VENTUS-2X-12G-OC/Specification) |
-| Radeon RX 9060 XT 16GB | 20,150 | 62 | 796.57 | 27,060 | 160 | 240 | 450 | [AMD](https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt.html) / [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9060-xt-16g-gddr6) |
-| GeForce RTX 5060 | 20,569 | 64 | 516.66 | 17,550 | 145 | 197 | 550 | [NVIDIA](https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-family/) / [MSI VENTUS 2X](https://www.msi.com/Graphics-Card/GeForce-RTX-5060-8G-VENTUS-2X-OC/Specification) |
-| Radeon RX 9070 | 25,382 | 78 | 860.56 | 29,240 | 220 | 280 | 650 | [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-16g-gddr6) |
-| Radeon RX 9070 XT | 26,933 | 83 | 1,067.24 | 36,260 | 304 | 320 | 750 | [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-xt-16g-gddr6) |
-| GeForce RTX 5070 Ti | 32,339 | 100 | 1,463.97 | 49,740 | 300 | 303 | 750 | [MSI VENTUS 3X](https://www.msi.com/Graphics-Card/GeForce-RTX-5070-Ti-16G-VENTUS-3X-OC/Specification) |
+| Intel Arc A380 | 6,348 | 20 | 189.99 | 190 | 75 | 190 ❌ | 500 | [ASRock Challenger ITX](https://www.pccasegear.com/products/74315/asrock-intel-arc-a380-challenger-oc-gddr6-6gb) |
+| GeForce RTX 3050 6GB | 10,739 | 33 | 278.88 | 279 | 70 | 189 | 300 | [MSI VENTUS 2X](https://www.msi.com/Graphics-Card/GeForce-RTX-3050-VENTUS-2X-6G-OC/Specification) |
+| GeForce GTX 1660 | 11,612 | 36 | 199.00 | 199 | 120 | 216 | 450 | [ZOTAC Twin Fan](https://www.zotac.com/download/mediadrivers/External/GraphicsCard/1660/Brochure/ZT-T16600M-10M-brochure.pdf) |
+| Radeon RX 7600 | 16,431 | 51 | 455.68 | 456 | 165 | 240 | 550 | [AMD](https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600.html) / [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-7600-8g-gddr6) |
+| GeForce RTX 3060 12GB | 16,692 | 52 | 480.99 | 481 | 170 | 235 | 550 | [MSI VENTUS 2X](https://www.msi.com/Graphics-Card/GeForce-RTX-3060-VENTUS-2X-12G-OC/Specification) |
+| Radeon RX 9060 XT 16GB | 20,150 | 62 | 796.57 | 797 | 160 | 240 | 450 | [AMD](https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt.html) / [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9060-xt-16g-gddr6) |
+| GeForce RTX 5060 | 20,569 | 64 | 516.66 | 517 | 145 | 197 | 550 | [NVIDIA](https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-family/) / [MSI VENTUS 2X](https://www.msi.com/Graphics-Card/GeForce-RTX-5060-8G-VENTUS-2X-OC/Specification) |
+| Radeon RX 9070 | 25,382 | 78 | 860.56 | 861 | 220 | 280 | 650 | [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-16g-gddr6) |
+| Radeon RX 9070 XT | 26,933 | 83 | 1,067.24 | 1,067 | 304 | 320 | 750 | [Sapphire PULSE](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-xt-16g-gddr6) |
+| GeForce RTX 5070 Ti | 32,339 | 100 | 1,463.97 | 1,464 | 300 | 303 | 750 | [MSI VENTUS 3X](https://www.msi.com/Graphics-Card/GeForce-RTX-5070-Ti-16G-VENTUS-3X-OC/Specification) |
 | ออนบอร์ด Intel UHD 710 (Intel 300) | 1,044 | 3 | | | | | | |
 | ออนบอร์ด Intel UHD 730 (i5-14400) | 1,545 | 5 | | | | | | |
 | ออนบอร์ด Ryzen 5 7600 | 1,662 | 5 | | | | | | |
@@ -207,28 +212,32 @@ CPU Mark เป็นค่าเฉลี่ยของการทดสอ�
 - ความยาวการ์ดต่างกันตามยี่ห้อ ค่านี้คือรุ่นย่อยที่อ้างอิงเท่านั้น (A380 ยาว 190 เป็นค่าเดิมในเกม ยังไม่มีแหล่ง)
 - ราคาคิดแบบเดียวกับ CPU ราคาเป็นค่าเฉลี่ยทุกยี่ห้อ จึงไม่ใช่ราคาของรุ่นย่อยในคอลัมน์ขวา
 ### RAM ✅ ([DDR4](https://www.memorybenchmark.net/threaded_ddr4.html) / [DDR5](https://www.memorybenchmark.net/threaded_ddr5.html) PassMark วัดและแสดงผลรายรุ่นของโมดูล)
-| ชุดในร้าน | รุ่นใน PassMark | Threaded MB/s | จำนวนผล | ใหม่ | เดิม |
-|---|---|---|---|---|---|
-| FURY Beast DDR4 8GB (2x4) 3200 | KF3200C16D4/4GX | 39,407 | **25** | 55 | 12 |
-| FURY Beast DDR4 16GB (2x8) 3200 | KF3200C16D4/8GX | 39,824 | 11,256 | 56 | 19 |
-| Ripjaws V DDR4 32GB (2x16) 3600 | F4-3600C18-16GVK | 43,593 | 2,744 | 61 | 42 |
-| **เปลี่ยนรุ่น:** Kingston FURY Beast DDR5 16GB (2x8) 5600 | KF556C40-8 | 63,318 | 763 | 89 | 28 |
-| Trident Z5 DDR5 32GB (2x16) 6000 | F5-6000J3636F16G | 68,647 | 13,512 | 96 | 62 |
-| **เปลี่ยนรุ่น:** Corsair Vengeance DDR5 64GB (4x16) **5600** | CMK64GX5M4B5600C36 | 71,399 | **41** | 100 | 88 |
+| ชุดในร้าน | รุ่นใน PassMark | Threaded MB/s | จำนวนผล | คะแนน | ฉบับที่ 5 | USD | ในเกม ($) |
+|---|---|---|---|---|---|---|---|
+| **เปลี่ยนรุ่น:** Crucial DDR4 8GB (2x4) 3200 | ยืม Corsair CMK8GX4M2B3200C16 | 35,617 | 366 | 51 | 55 | 72.88 | 73 |
+| FURY Beast DDR4 16GB (2x8) 3200 | KF3200C16D4/8GX | 39,824 | 11,256 | 56 | 56 | 239.99 | 240 |
+| Ripjaws V DDR4 32GB (2x16) 3600 | F4-3600C18-16GVK | 43,593 | 2,744 | 62 | 61 | 249.99 | 250 |
+| FURY Beast DDR5 16GB (2x8) 5600 CL36 | KF556C36-8 | 68,715 | 1,496 | 97 | 89 | 399.99 | 400 |
+| Trident Z5 DDR5 32GB (2x16) 6000 | F5-6000J3636F16G | 68,647 | 13,512 | 97 | 96 | 562.99 | 563 |
+| **เปลี่ยนรุ่น:** Corsair Vengeance DDR5 64GB (4x16) **6600** | CMK64GX5M4B6600C32 | 70,520 | **33** | 100 | 100 | 1,347.99 | 1,348 |
 
-- Corsair DDR5 16GB (2x8) 5600 และ 64GB (4x16) 6000 ของเดิมหาผลวัดที่ตรงรุ่นไม่เจอ จึงเปลี่ยนรุ่น
+- เปลี่ยนรุ่นเพราะรุ่นเดิมไม่มีราคาใหม่ตั้งแต่ ธ.ค. 2025: Kingston DDR4 8GB (2x4) → Crucial CT2K4G4DFS632A / Corsair 64GB 5600 → 6600
+- Crucial ไม่มีผลวัดใน PassMark จึงใช้ผลของ Corsair ที่สเปกเดียวกัน (2x4GB 3200) แทน และราคาเป็นของวันที่ 17 พ.ย. 2026 (วันที่ใกล้ที่สุด)
+- FURY DDR5 เปลี่ยนจากผลของรุ่น CL40 เป็น CL36 ให้ตรงกับชุดที่ใช้ราคา (KF556C36BBEK2-16)
+- ชุด 6600 ใส่ 4 แถวบนบอร์ดจริงมักวิ่งช้ากว่า 6600 (MSI PRO B760M-P ระบุ 4 แถวได้ราว 6000) เกมไม่ได้จำลองเรื่องนี้
+- ค่าแรมสองชุดใหม่และ FURY DDR5 อ่านวันที่ 21 ธ.ค. 2026 ที่เหลือวันที่ 14 ธ.ค. 2026
 - แรมคู่ที่ต่างกันไม่ถึง 10% ให้ถือว่าเร็วพอๆ กัน ตามหมายเหตุของ PassMark
-- จำนวนผลที่เป็นตัวหนามีน้อย และตัวที่ได้ 100 คะแนนมีแค่ 41 ผล ต้องเขียนเป็นข้อจำกัด
+- จำนวนผลที่เป็นตัวหนามีน้อย และตัวที่ได้ 100 คะแนนมีแค่ 33 ผล ต้องเขียนเป็นข้อจำกัด
 
 ### Storage (ผลวัด ✅ [ตารางรวม](https://www.harddrivebenchmark.net/hdd-mega-page.html))
-| รุ่น | Disk Mark | จำนวนผล | อ่านจริง MB/s | สเปกผู้ผลิต MB/s | ใหม่ | เดิม |
-|---|---|---|---|---|---|---|
-| **เปลี่ยนรุ่น:** Seagate BarraCuda 2TB (ST2000DM006) | 1,351 | 262 | 201 | 210 ✅ | 2 | 12 |
-| Crucial BX500 1TB | 2,911 | 2,741 | 477 | 540 🔎 | 3 | 43 |
-| Kingston A400 480GB | 3,264 | 11,870 | 468 | 500 🔎 | 4 | 28 |
-| WD Black SN770 1TB | 35,421 | 11,606 | 4,349 | 5,150 🔎 | 42 | 64 |
-| Samsung 9100 PRO 2TB | 83,682 | 7,090 | 12,122 | 14,700 ✅ | 100 | 92 |
-| **เอาออกแล้ว:** Toshiba P300 4TB (HDWD240) | 1,141 | **5** | 183 | ไม่เปิดเผย ✅ | – | 19 |
+| รุ่น | Disk Mark | จำนวนผล | อ่านจริง MB/s | สเปกผู้ผลิต MB/s | คะแนน | เดิม | USD | ในเกม ($) |
+|---|---|---|---|---|---|---|---|---|
+| **เปลี่ยนรุ่น:** Seagate BarraCuda 2TB (ST2000DM006) | 1,351 | 262 | 201 | 210 ✅ | 2 | 12 | 160.00 | 160 |
+| Crucial BX500 1TB | 2,911 | 2,741 | 477 | 540 🔎 | 3 | 43 | 190.50 | 191 |
+| Kingston A400 480GB | 3,264 | 11,870 | 468 | 500 🔎 | 4 | 28 | 95.99 | 96 |
+| WD Black SN770 1TB | 35,421 | 11,606 | 4,349 | 5,150 🔎 | 42 | 64 | 99.99 | 100 |
+| Samsung 9100 PRO 2TB | 83,682 | 7,090 | 12,122 | 14,700 ✅ | 100 | 92 | 379.99 | 380 |
+| **เอาออกแล้ว:** Toshiba P300 4TB (HDWD240) | 1,141 | **5** | 183 | ไม่เปิดเผย ✅ | – | 19 | – | – |
 
 รุ่น HDD ที่ตรวจแล้วไม่เลือก:
 
@@ -243,18 +252,41 @@ CPU Mark เป็นค่าเฉลี่ยของการทดสอ�
 - Toshiba P300 4TB ในโค้ดเขียน 7200RPM แต่ [เอกสาร Toshiba](https://www.toshiba-storage.com/wp/wp-content/uploads/2025/05/TOSH_16421_P300_GB_15_04.pdf) ระบุ 5,400 rpm ✅
 - Samsung 9100 PRO ในโค้ดใส่ 7,000 MB/s แต่ [datasheet](https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_NVMe_SSD_9100_PRO_Datasheet_Rev.2.0.pdf) ระบุ 14,700 MB/s (รุ่น 2TB) ✅
 
-### Case ✅ (ATX Mid Tower 5 รุ่น เข้าถึง 2026-12-19)
-| รุ่น | ลึก×กว้าง×สูง (มม.) | การ์ดจอยาวสุด | PSU ยาวสุด | พัดลม 120 มม. สูงสุด | ราคาเฉลี่ย USD | บาทในเกม |
-|---|---|---|---|---|---|---|
-| [Montech AIR 903 BASE](https://www.montechpc.com/air-903-base) | 478×230×493 | 400 | 240 | 9 | [65](https://pangoly.com/en/price-history/montech-air-903-base) | 2,210 |
-| [NZXT H5 Flow (2024)](https://support.nzxt.com/hc/en-us/articles/40225168535451-H5-Flow-2024-Specs) | 430×225×465 | 410 | 200 | 8 | [88](https://pangoly.com/en/price-history/nzxt-h5-flow-2024) | 2,990 |
-| [Corsair 4000D Airflow](https://www.corsair.com/us/en/p/pc-cases/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-black-cc-9011200-ww) | 453×230×466 | 360 | 220 | 6 | [99](https://pangoly.com/en/price-history/corsair-4000d-airflow) | 3,360 |
-| [Lian Li LANCOOL 216](https://lian-li.com/product/lancool-216/) | 481×235×492 | 392 | 220 | 10 | [114](https://pangoly.com/en/price-history/lian-li-lancool-216rw) | 3,870 |
-| [Fractal Design North](https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/) | 447×215×469 | 355 | 255 | 8 | [148](https://pangoly.com/en/price-history/fractal-design-north) | 5,030 |
+- SN770 1TB (NVMe) ถูกกว่า BX500 1TB (SATA) ในวันนั้นจริง เพราะ BestBuy ลดราคา (วันที่ 1 ธ.ค. ผู้ขายรายย่อยขาย 166.88) ไม่ใช่พิมพ์ผิด
 
-- LANCOOL 216 ใช้ราคารุ่น 216RW (ขาว ARGB) ให้ตรงกับโมเดลสีขาวในเกม เพราะสีขาวไม่มีรุ่นไม่มีไฟ (เดิมอ้างรุ่นดำ 216X เฉลี่ย $102 = 3,470)
+### Mainboard (ราคา ✅ Pangoly 3 ธ.ค. 2026 / สเปกดู docs/parts-list.txt ข้อ 4)
+| รุ่น | ซ็อกเก็ต | แรม | USD | ในเกม ($) | หมายเหตุ |
+|---|---|---|---|---|---|
+| MSI B550M PRO-VDH WIFI | AM4 | DDR4 | 89.99 | 90 | |
+| ASUS PRIME H610M-K D4 | LGA1700 | DDR4 | 104.71 | 105 | มีแต่ผู้ขายรายย่อย ราคาแกว่ง 70-114 |
+| **เปลี่ยนรุ่น:** MSI PRO B760M-P | LGA1700 | DDR5 | 119.99 | 120 | แทน PRO B760M-A WIFI ที่ไม่มีราคาใหม่ตั้งแต่ ต.ค. 2025 |
+| ASUS PRIME A620M-K | AM5 | DDR5 | 125.99 | 126 | มีแต่ผู้ขายรายย่อย |
+| GIGABYTE B650 EAGLE AX | AM5 | DDR5 | 139.99 | 140 | |
+| ASRock B650I Lightning WiFi | AM5 | DDR5 | 199.99 | 200 | |
+| MSI MAG Z790 TOMAHAWK WIFI | LGA1700 | DDR5 | 209.99 | 210 | |
+| MSI MAG B550 TOMAHAWK | AM4 | DDR4 | 271.37 | 271 | มีแต่ผู้ขายรายย่อย จึงแพงผิดปกติ |
+
+### PSU (ราคา ✅ Pangoly 3 ธ.ค. 2026)
+| รุ่น | วัตต์ | มาตรฐาน | USD | ในเกม ($) | แทนรุ่น |
+|---|---|---|---|---|---|
+| **เปลี่ยนรุ่น:** Thermaltake Smart 500W | 500 | 80+ | 39.99 | 40 | Cooler Master Elite 500 (รุ่นไฟ 230V ไม่มีราคาในสหรัฐฯ) |
+| **เปลี่ยนรุ่น:** [MSI MAG A550BN](https://www.msi.com/Power-Supply/MAG-A550BN/Specification) | 550 | 80+ Bronze ✅ | 49.99 | 50 | Antec CSK550 |
+| **เปลี่ยนรุ่น:** [MSI MAG A650BN](https://www.msi.com/Power-Supply/MAG-A650BN/Specification) | 650 | 80+ Bronze ✅ | 59.99 | 60 | Corsair CV650 |
+| MSI MAG A750GL | 750 | 80+ Gold | 79.99 | 80 | |
+| **เปลี่ยนรุ่น:** [be quiet! Power Zone 2 850W](https://www.bequiet.com/en/powersupply/5764) | 850 | 80+ Platinum ✅ | 129.90 | 130 | Seasonic PRIME PX-850 |
+
+### Case ✅ (ATX Mid Tower 5 รุ่น เข้าถึง 2026-12-19)
+| รุ่น | ลึก×กว้าง×สูง (มม.) | การ์ดจอยาวสุด | PSU ยาวสุด | พัดลม 120 มม. สูงสุด | ราคาเฉลี่ย USD | ในเกม ($) |
+|---|---|---|---|---|---|---|
+| [Montech AIR 903 BASE](https://www.montechpc.com/air-903-base) | 478×230×493 | 400 | 240 | 9 | [65](https://pangoly.com/en/price-history/montech-air-903-base) | 65 |
+| [NZXT H5 Flow (2024)](https://support.nzxt.com/hc/en-us/articles/40225168535451-H5-Flow-2024-Specs) | 430×225×465 | 410 | 200 | 8 | [88](https://pangoly.com/en/price-history/nzxt-h5-flow-2024) | 88 |
+| [Corsair 4000D Airflow](https://www.corsair.com/us/en/p/pc-cases/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-black-cc-9011200-ww) | 453×230×466 | 360 | 220 | 6 | [99](https://pangoly.com/en/price-history/corsair-4000d-airflow) | 99 |
+| [Lian Li LANCOOL 216](https://lian-li.com/product/lancool-216/) | 481×235×492 | 392 | 220 | 10 | [114](https://pangoly.com/en/price-history/lian-li-lancool-216rw) | 114 |
+| [Fractal Design North](https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/) | 447×215×469 | 355 | 255 | 8 | [148](https://pangoly.com/en/price-history/fractal-design-north) | 148 |
+
+- LANCOOL 216 ใช้ราคารุ่น 216RW (ขาว ARGB) ให้ตรงกับโมเดลสีขาวในเกม เพราะสีขาวไม่มีรุ่นไม่มีไฟ (รุ่นดำ 216X เฉลี่ย $102)
 - 4000D รับ PSU 220 มม. เมื่อถอดกล่องไดรฟ์ออก ถ้ามีกล่องไดรฟ์รับได้ 180 มม. ([Newegg](https://www.newegg.com/p/N82E16811139157))
-- ราคาใช้ค่าเฉลี่ยตลอดช่วงที่ Pangoly เก็บ × 33.973 (อัตราเดียวกับ CPU / GPU) ปัดเป็นหลักสิบ ไม่ใช้ราคารายวันเหมือน CPU / GPU เพราะราคาเคสแกว่งมาก
+- ราคาใช้ค่าเฉลี่ยตลอดช่วงที่ Pangoly เก็บ ไม่ใช้ราคาวันที่ 3 ธ.ค. เหมือนหมวดอื่น เพราะราคาเคสแกว่งมาก
 - เอา Tsunami Halo M1 ออกเพราะหาแหล่งอ้างอิงไม่พบ / เอา NR200P ออกเพราะ [Cooler Master](https://www.coolermaster.com/en-global/products/masterbox-nr200p.html) รองรับแค่ PSU แบบ SFX ส่วน PSU ในเกมเป็น ATX ทั้งหมด / เอา LANCOOL III ออกเพราะไม่มีราคาใหม่ตั้งแต่ ส.ค. 2025
 - ผลที่ตามมา: บอร์ดทุกขนาดและการ์ดจอทุกใบ (ยาวสุด 320 มม.) ใส่ได้ทุกเคส กติกาเคสในข้อ 2.9 ยังทำงานแต่ไม่มีคู่ไหนในร้านที่ติด
 
@@ -287,23 +319,24 @@ CPU Mark เป็นค่าเฉลี่ยของการทดสอ�
 - **BARK เอาคำว่าม็อดออกจากชื่อ** เพราะสเปกทางการเป็นของเกมเปล่า ไม่รวมม็อด
 
 ### ชุดที่ถูกที่สุดของแต่ละโจทย์
-คำนวณด้วยโค้ดจริงใน Studio จากราคาปัจจุบัน (ราคายังไม่มีแหล่ง ตัวเลขจะเปลี่ยนเมื่อจดราคาจริง)
+คำนวณด้วยโค้ดจริงใน Studio จากราคาดอลลาร์ (2026-12-21) ต้นทุน = ราคา × 0.90 ปัดทีละชิ้น
 
-| เกม | ระดับ | CPU | GPU | แรม | ราคา |
-|---|---|---|---|---|---|
-| VALORANT | min, rec | Intel 300 | ออนบอร์ด | 8 GB | 11,370 |
-| PUBG | min | Intel 300 | Arc A380 | 8 GB | 17,820 |
-| | rec | Intel 300 | GTX 1660 | 16 GB | 18,630 |
-| GTA V | min | Intel 300 | Arc A380 | 8 GB | 17,820 |
-| | rec | Ryzen 5 5600 | RX 7600 | 16 GB | 28,550 |
-| ELDEN RING | min | Ryzen 5 5600 | GTX 1660 | 16 GB | 19,690 |
-| | rec | Ryzen 5 5600 | RX 7600 | 16 GB | 28,550 |
-| Cyberpunk 2077 | min | Ryzen 5 5600 | Arc A380 | 16 GB | 19,380 |
-| | rec | i5-14600KF | RX 7600 | 16 GB | 31,550 |
-| ARK | min | Ryzen 5 5600 | RX 7600 | 16 GB | 28,550 |
-| | rec | Ryzen 5 5600 | RX 9070 | 32 GB | 44,210 |
+| เกม | ระดับ | CPU | GPU | แรม | ราคา ($) | ต้นทุน ($) |
+|---|---|---|---|---|---|---|
+| VALORANT | min, rec | Intel 300 | ออนบอร์ด | 8 GB | 489 | 441 |
+| PUBG | min | Ryzen 5 5600 | Arc A380 | 8 GB | 678 | 611 |
+| | rec | Ryzen 5 5600 | GTX 1660 | 16 GB | 854 | 769 |
+| GTA V | min | Ryzen 5 5600 | Arc A380 | 8 GB | 678 | 611 |
+| | rec | Ryzen 5 5600 | RX 7600 | 16 GB | 1,121 | 1,009 |
+| ELDEN RING | min | Ryzen 5 5600 | GTX 1660 | 16 GB | 854 | 769 |
+| | rec | Ryzen 5 5600 | RX 7600 | 16 GB | 1,121 | 1,009 |
+| Cyberpunk 2077 | min | Ryzen 5 5600 | Arc A380 | 16 GB | 845 | 761 |
+| | rec | i5-14600KF | RX 7600 | 16 GB | 1,242 | 1,118 |
+| ARK | min | Ryzen 5 5600 | RX 7600 | 16 GB | 1,121 | 1,009 |
+| | rec | Ryzen 5 5600 | RX 9070 | 32 GB | 1,546 | 1,392 |
 
-- Ryzen 5 5600 เป็นคำตอบ 6 จาก 12 โจทย์ (50%) และ Intel 300 อีก 5 โจทย์
+- **Ryzen 5 5600 เป็นคำตอบ 9 จาก 12 โจทย์ (75%)** เพิ่มจาก 6 เพราะคู่ 5600 + B550M ($214) ถูกกว่า Intel 300 + H610M ($215) อยู่ $1
+  Intel 300 เหลือ 2 โจทย์ (VALORANT ที่ต้องใช้การ์ดจอในตัว) และ i5-14600KF 1 โจทย์
 - **VALORANT Minimum กับ Recommended ได้ชุดเดียวกัน** เพราะชิ้นที่อ่อนที่สุดในร้านเกินทั้งสองระดับ
 - CPU AM5 ทุกตัวไม่เคยเป็นคำตอบที่ถูกที่สุด เพราะบอร์ดและแรม DDR5 แพงกว่า ผู้เล่นยังใช้ได้ถ้างบถึง
 นี่เป็นผลของการใช้ค่าตามจริง ไม่ใช่ข้อผิดพลาดของสูตร
@@ -335,12 +368,12 @@ CPU Mark เป็นค่าเฉลี่ยของการทดสอ�
 | งบสูงสุด Easy / Normal / Hard | × 1.30 / 1.20 / 1.10 | 📐 | ปรับจากผลทดสอบกับผู้เล่น |
 | เพดานเกินงบ | 10% | 📐 | ใช้คิด BudgetScore อย่างเดียว ไม่ห้ามส่งเครื่อง |
 | ต้นทุนชิ้นส่วน | × 0.90 | ✅ / 📐 | ข้อ 2.10 |
-| ส่วนหักเมื่อไม่ถึงสเปก | 25% | 📐 | ข้อ 2.10 ห้ามต่ำกว่า 21% |
+| ส่วนหักเมื่อไม่ถึงสเปก | 25% | 📐 | ข้อ 2.10 ห้ามต่ำกว่า 14.5% |
 | ขายคืนผู้จำหน่าย | × 0.80 ของต้นทุน | 📐 | ข้อ 2.10 |
-| เงินและของเริ่มต้น | 11,000 คลังว่าง | 📐 | ข้อ 2.10 |
+| เงินและของเริ่มต้น | $500 คลังว่าง | 📐 | ข้อ 2.10 |
 | เส้นตัดเกรด A / B / C / D | 90 / 80 / 70 / 60 | 📐 | ข้อ 2.8 ปรับจากผลทดสอบกับผู้เล่น |
-| ราคา CPU / GPU | USD 3 ธ.ค. 2026 × 33.973 | ✅ / 🔎 | Pangoly ✅ อัตราแลกเปลี่ยน ธปท. 🔎 เป็นราคาสหรัฐฯ ไม่ใช่ราคาไทย |
-| ราคาหมวดอื่น (ยกเว้น Case) | "ราคาตลาดไทยโดยประมาณ" | ❌ | จดราคาจากร้านจริงพร้อม URL และวันที่ (3 รุ่นที่เพิ่มใหม่มาจากหน้าร้าน JIB / BNN แต่คนละวันที่) |
+| ราคาทุกหมวด (ยกเว้น Case) | USD 3 ธ.ค. 2026 ปัดเป็นดอลลาร์เต็ม | ✅ | Pangoly ลิงก์รายรุ่นอยู่ใน references.txt ข้อ 2 เป็นราคาสหรัฐฯ ไม่ใช่ราคาไทย (ข้อยกเว้น Crucial 8GB = 17 พ.ย. 2026) |
+| ราคาอัปเกรด / รางวัลเควส | 10-20-30 / 25-40-50-60-75 | 📐 | ข้อ 2.10 |
 | วัตต์ของบอร์ด AM4 สองรุ่น | 40 / 46 | ❌ | ประมาณเทียบบอร์ดรุ่นใกล้กัน |
 | ขนาดเคส, ความยาวการ์ดจอ, ราคาเคส | ผู้ผลิต / Pangoly | ✅ | ข้อ 3 หัวข้อ Case |
 | watt ของหมวดอื่น | ไม่มี URL | ❌ | เก็บจาก spec sheet ผู้ผลิตทุกรุ่น |

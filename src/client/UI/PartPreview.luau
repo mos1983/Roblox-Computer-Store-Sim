@@ -65,12 +65,12 @@ local OWN_MODELS: { [string]: string } = {
 	gpu_rx_9070 = "RX_9070",
 	gpu_rx_9070xt = "RX_9070_XT",
 	gpu_rtx_5070ti = "RTX_5070_Ti",
-	ram_ddr4_8gb_3200 = "FURY_Beast_DDR4",
+	ram_ddr4_8gb_3200 = "DDR4",
 	ram_ddr4_16gb_3200 = "FURY_Beast_DDR4",
 	ram_ddr5_16gb_5600 = "FURY_Beast_DDR5",
 	ram_ddr4_32gb_3600 = "Ripjaws_V",
 	ram_ddr5_32gb_6000 = "Trident_Z5",
-	ram_ddr5_64gb_5600 = "Vengeance_DDR5",
+	ram_ddr5_64gb_6600 = "Vengeance_DDR5",
 }
 local OWN_CATEGORIES: { [Category]: boolean } = { Case = true, Mainboard = true, GPU = true, RAM = true } -- หมวดที่ปั้นครบทุกรุ่นแล้ว (รุ่นที่ไม่อยู่ใน OWN_MODELS จะ warn)
 

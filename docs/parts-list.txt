@@ -1,10 +1,9 @@
-สรุปรายการชิ้นส่วนใหม่ (ใส่ในเกมแล้ว 16 ธ.ค. 2569)
+สรุปรายการชิ้นส่วนใหม่ (ใส่ในเกมแล้ว 16 ธ.ค. 2569 / ใช้ดอลลาร์ทั้งเกม 21 ธ.ค. 2569)
 ================================================================
 จัดทำ             : 16 ธ.ค. 2569 (2026-12-16)
 วันอ้างอิงราคา     : 3 ธ.ค. 2569 (2026-12-03) สกุลเงิน USD
 แหล่งราคา         : Pangoly (pangoly.com) ร้านในสหรัฐฯ ไม่รวม Amazon
-ราคาในเกม         : บาท = USD x 33.973 (อัตราอ้างอิง ธปท. 3 ธ.ค. 2569) ปัดเป็นหลักสิบ
-                    ใช้เฉพาะ CPU / GPU หมวดอื่นยังเป็นราคาบาทเดิม
+ราคาในเกม         : USD ปัดเป็นดอลลาร์เต็ม ทุกหมวด (ลิงก์รายรุ่นอยู่ใน docs/Semester 2/references.txt ข้อ 2)
 แหล่งคะแนน        : PassMark (cpubenchmark.net / videocardbenchmark.net)
 สูตรคะแนน         : 100 x ผลวัดของรุ่นนั้น / ผลวัดของรุ่นที่สูงสุดในรายการ
                     CPU 100 = Ryzen 9 9950X (65,679)
@@ -64,62 +63,67 @@ Ryzen 3 3200G      -> Intel 300
 GTX 1050 Ti        -> Arc A380
 GTX 1660 SUPER     -> GTX 1660
 Elite V4 450W      -> Elite 500 230V V4 (PSU)
+เปลี่ยนเพิ่ม 21 ธ.ค. 2569 เพราะรุ่นเดิมไม่มีราคา
+PRO B760M-A WIFI          -> PRO B760M-P
+Kingston FURY DDR4 8GB    -> Crucial DDR4 8GB
+Corsair Vengeance 64GB 5600 -> 6600
+Elite 500 230V V4         -> Thermaltake Smart 500W
+Antec CSK550              -> MSI MAG A550BN
+Corsair CV650             -> MSI MAG A650BN
+Seasonic PRIME PX-850     -> be quiet! Power Zone 2 850W
 
 
-4. เมนบอร์ด 8 รุ่น (เดิม 6 + เสนอเพิ่ม 2)
+4. เมนบอร์ด 8 รุ่น
 ----------------------------------------------------------------
 รุ่น                           ซ็อกเก็ต  แรม   ขนาด      สล็อต  แรมสูงสุด  M.2
 ASUS PRIME H610M-K D4         LGA1700  DDR4  mATX      2     64 GB     1
-MSI PRO B760M-A WIFI          LGA1700  DDR5  mATX      4     256 GB *  2
+MSI PRO B760M-P               LGA1700  DDR5  mATX      4     256 GB *  2
 MSI MAG Z790 TOMAHAWK WIFI    LGA1700  DDR5  ATX       4     256 GB *  4
 ASUS PRIME A620M-K            AM5      DDR5  mATX      2     96 GB     1
 GIGABYTE B650 EAGLE AX        AM5      DDR5  ATX       4     256 GB *  3
 ASRock B650I Lightning WiFi   AM5      DDR5  Mini-ITX  2     128 GB *  2
-[เพิ่ม] MSI B550M PRO-VDH WIFI  AM4      DDR4  mATX      4     128 GB    2
-[เพิ่ม] MSI MAG B550 TOMAHAWK   AM4      DDR4  ATX       4     128 GB    2
+MSI B550M PRO-VDH WIFI        AM4      DDR4  mATX      4     128 GB    2
+MSI MAG B550 TOMAHAWK         AM4      DDR4  ATX       4     128 GB    2
 
 *  แก้ในเกมแล้ว (เดิม 192 GB, B650I เดิม 96 GB)
    เอกสารบางฉบับของผู้ผลิตยังเขียนค่าต่ำกว่านี้ ตารางนี้ยึดหน้าสเปกของรุ่น
    ไม่กระทบการประกอบ เพราะแรมในเกมสูงสุดแค่ 64 GB
--  ราคา USD: ยังไม่มี (ดูข้อ 10)
+-  ราคา USD: H610M-K D4 104.71 [ย] / B760M-P 119.99 / Z790 209.99 / A620M-K 125.99 [ย]
+             B650 EAGLE AX 139.99 / B650I 199.99 / B550M PRO-VDH 89.99 / B550 TOMAHAWK 271.37 [ย]
+   [ย] = มีแต่ราคาจากผู้ขายรายย่อย
 
 
 5. แรม 6 ชุดที่มีในเกม
 ----------------------------------------------------------------
 รุ่น                              ชนิด   แถว    MHz   แรงดัน
-Kingston FURY Beast 8GB (2x4)    DDR4  2     3200  1.35V
+Crucial 8GB (2x4)                DDR4  2     3200  [ฉ]
 Kingston FURY Beast 16GB (2x8)   DDR4  2     3200  1.35V
 G.SKILL Ripjaws V 32GB (2x16)    DDR4  2     3600  1.35V
 Kingston FURY Beast 16GB (2x8)   DDR5  2     5600  1.25V
 G.SKILL Trident Z5 32GB (2x16)   DDR5  2     6000  1.35V
-Corsair Vengeance 64GB (4x16)    DDR5  4     5600  1.25V
+Corsair Vengeance 64GB (4x16)    DDR5  4     6600  [ฉ]
 
 -  แรงดันของ G.SKILL, Corsair และ FURY DDR5 มาจากหน้าร้านค้าหรือเอกสาร
    ตัวแทนจำหน่าย ต้องเปิดหน้าผู้ผลิตยืนยันก่อนใส่ในเล่ม
--  ราคา USD: ยังไม่มี (ดูข้อ 10)
+[ฉ] เปลี่ยนรุ่น 21 ธ.ค. แรงดันยังไม่ได้ยืนยันจากหน้าผู้ผลิต
+-  ราคา USD: Crucial 8GB 72.88 (17 พ.ย. ไม่มีข้อมูลวันที่ 3) / FURY DDR4 16GB 239.99 / Ripjaws 249.99
+             FURY DDR5 16GB 399.99 [ย] / Trident Z5 562.99 / Corsair 64GB 1,347.99
 
 
-6. PSU 5 รุ่น (เดิม 4 + เปลี่ยน 1)
+6. PSU 5 รุ่น (เปลี่ยน 4 รุ่นเมื่อ 21 ธ.ค. 2569)
 ----------------------------------------------------------------
-รุ่น                             วัตต์   มาตรฐาน         โมดูลาร์   หัวไฟการ์ดจอ
-[เปลี่ยน] CM Elite 500 230V V4   500    80+            ไม่        6+2 pin x2 [จ]
-Antec CSK550                   550    80+ Bronze     ไม่        6+2 pin x2
-Corsair CV650                  650    80+ Bronze     ไม่        6+2 pin x2
-MSI MAG A750GL PCIE5           750    80+ Gold       ใช่        6+2 pin x3, 16-pin x1 (450W)
-Seasonic PRIME PX-850          850    80+ Platinum   ใช่        6+2 pin x6
+รุ่น                             วัตต์   มาตรฐาน         โมดูลาร์   หัวไฟการ์ดจอ              USD
+Thermaltake Smart 500W         500    80+            ไม่        6+2 pin x2              39.99
+MSI MAG A550BN                 550    80+ Bronze     ไม่        6+2 pin x2              49.99
+MSI MAG A650BN                 650    80+ Bronze     ไม่        6+2 pin x2              59.99
+MSI MAG A750GL PCIE5           750    80+ Gold       ใช่        6+2 pin x3, 16-pin x1   79.99
+be quiet! Power Zone 2 850W    850    80+ Platinum   ใช่        6+2 pin x3, 16-pin x1   129.90
 
-[จ] ชื่อเต็ม Cooler Master Elite 500 230V - V4 (80+ Standard 230V EU)
-    ใช้แทน Elite V4 450W ที่อยู่ในเกม เพราะหาหน้าผู้ผลิตของรุ่น 450W ไม่เจอ
-    เป็นรุ่นไฟ 230V อาจไม่มีราคาจากร้านในสหรัฐฯ
-    ยังไม่ได้ยืนยันว่าไม่เป็นโมดูลาร์ (อ้างจาก Elite 400 V4 ซีรีส์เดียวกัน)
--  วัตต์ มาตรฐาน และโมดูลาร์ของอีก 4 รุ่นตรงกับค่าในเกม
--  หัวไฟของ Antec, Corsair และ Seasonic มาจากหน้าร้านค้า
-   ต้องเปิดหน้าผู้ผลิตยืนยันก่อนใส่ในเล่ม
--  PX-850: มีร้านหนึ่งเขียนว่า semi-modular แต่แหล่งอื่นเขียนว่า fully modular
--  ราคา USD: ยังไม่มี (ดูข้อ 10)
+-  A550BN, A650BN และ Power Zone 2 อ่านจากหน้าผู้ผลิตแล้ว
+-  Smart 500W มาจากผลค้นหา ต้องเปิดหน้าผู้ผลิตยืนยันก่อนใส่ในเล่ม
 
 
-7. SSD 4 รุ่นที่มีในเกม
+7. SSD 4 รุ่น และ HDD 1 รุ่น
 ----------------------------------------------------------------
 รุ่น                     ชนิด        ขนาด      อ่าน      เขียน     TBW     คะแนน
                                             MB/s     MB/s
@@ -131,15 +135,15 @@ Samsung 9100 PRO 2TB   NVMe Gen5  M.2 2280  14,700   13,400   1,200   100
 *  มาจากเว็บรีวิว ไม่ใช่เอกสารของ WD
 -  ความเร็วอ่านตรงกับค่าในเกมทุกรุ่น คะแนนคือค่าที่อยู่ในเกมตอนนี้ (PassMark Disk Mark)
 -  กำลังไฟตามผู้ผลิต: A400 สูงสุด 1.5W (ในเกม 3W), 9100 PRO เฉลี่ย 8.1W (ในเกม 9W)
--  เกมมี HDD อีก 1 รุ่น คือ Seagate BarraCuda 2TB ไม่รวมในตารางนี้
--  ราคา USD: ยังไม่มี (ดูข้อ 10)
+-  HDD คือ Seagate BarraCuda 2TB (ST2000DM006)
+-  ราคา USD: A400 95.99 [ย] / BX500 190.50 / SN770 99.99 / 9100 PRO 379.99 / BarraCuda 160.00 [ย]
 
 
 8. อะไรใส่กับอะไรได้
 ----------------------------------------------------------------
 CPU กับเมนบอร์ด
   LGA1700 : Intel 300, i3-12100F, i5-14400, i5-14600KF, i7-14700F, i9-14900F
-            -> H610M-K D4, B760M-A, Z790 TOMAHAWK
+            -> H610M-K D4, B760M-P, Z790 TOMAHAWK
   AM4     : Ryzen 5 5600, Ryzen 7 5800X3D
             -> B550M PRO-VDH, B550 TOMAHAWK
   AM5     : Ryzen 5 7500F, Ryzen 5 7600, Ryzen 7 7800X3D
@@ -154,7 +158,7 @@ CPU กับเมนบอร์ด
   DDR4 ทั้ง 3 ชุด    -> H610M-K D4, B550M PRO-VDH, B550 TOMAHAWK
                       (Ripjaws V 3600: สเปก H610M-K D4 ระบุถึงแค่ 3200)
   DDR5 16GB, 32GB   -> บอร์ด DDR5 ทั้ง 5 รุ่น
-  DDR5 64GB (4 แถว) -> เฉพาะบอร์ด 4 สล็อต: B760M-A, Z790 TOMAHAWK, B650 EAGLE AX
+  DDR5 64GB (4 แถว) -> เฉพาะบอร์ด 4 สล็อต: B760M-P, Z790 TOMAHAWK, B650 EAGLE AX
 
 SSD กับเมนบอร์ด
   SATA SSD          -> ใช้ได้ทุกบอร์ด
@@ -164,9 +168,9 @@ SSD กับเมนบอร์ด
 
 PSU กับการ์ดจอ (ค่าที่ผู้ผลิตแนะนำของครบทั้ง 10 รุ่นอยู่ใน docs/CRITERIA.md ข้อ 3)
   รุ่น              การ์ดกินไฟ   PSU ที่ผู้ผลิตแนะนำ   -> PSU ในเกมที่ใช้ได้
-  RTX 5070 Ti      300W        750W               -> A750GL, PX-850
-  RX 9070 XT       304W        750W               -> A750GL, PX-850
-  RX 9070          220W        650W               -> CV650, A750GL, PX-850
+  RTX 5070 Ti      300W        750W               -> A750GL, Power Zone 2
+  RX 9070 XT       304W        750W               -> A750GL, Power Zone 2
+  RX 9070          220W        650W               -> A650BN, A750GL, Power Zone 2
 
 
 9. กติกาสำหรับระบบความเข้ากันได้ (ครบทุกข้ออยู่ในเกมแล้ว: src/shared/CompatibilityRules.luau)
@@ -202,11 +206,8 @@ Enums.luau มีค่า AM4 อยู่แล้ว ไม่ต้องแ
 
 10. งานค้าง
 ----------------------------------------------------------------
-[ ] ราคา USD ณ 3 ธ.ค. ของเมนบอร์ด 8 รุ่น, แรม 6 ชุด, PSU 5 รุ่น และ SSD 4 รุ่น
-    (Pangoly จำกัดการเข้าถึงชั่วคราว บางรุ่นอาจไม่มีราคาของวันนั้น)
-[ ] HDD และ Case ยังไม่ได้หาทั้งสเปกและราคา USD
-    ต้องมีราคาครบทุกหมวดก่อนเปลี่ยนสกุลเงินทั้งเกม
-[x] Elite 500 อยู่ในเกมแล้ว (id psu_500w_std)
+[x] ราคา USD ครบทุกหมวด และเปลี่ยนทั้งเกมเป็นดอลลาร์แล้ว (21 ธ.ค. 2569)
+[ ] ยืนยันแรงดันแรม Crucial 8GB กับ Corsair 64GB 6600 จากหน้าผู้ผลิต
 [x] กำลังไฟและ PSU ที่แนะนำของการ์ดจอครบ 10 รุ่น
 [ ] ยืนยันรายชื่อซีพียูที่รองรับของบอร์ดที่เหลือ 7 รุ่น
 [x] แก้ docs/CRITERIA.md ให้ตรงกับเกมแล้ว
@@ -223,7 +224,7 @@ Enums.luau มีค่า AM4 อยู่แล้ว ไม่ต้องแ
   https://www.videocardbenchmark.net/gpu_list.php
 เมนบอร์ด
   https://www.asus.com/my/motherboards-components/motherboards/prime/prime-h610m-k-d4/techspec/
-  https://www.msi.com/Motherboard/PRO-B760M-A-WIFI/Specification
+  https://www.msi.com/Motherboard/PRO-B760M-P/Specification
   https://www.msi.com/Motherboard/MAG-Z790-TOMAHAWK-WIFI/Specification
   https://www.asus.com/motherboards-components/motherboards/prime/prime-a620m-k/techspec/
   https://www.gigabyte.com/Motherboard/B650-EAGLE-AX-rev-10-11/sp
@@ -237,11 +238,11 @@ CPU
 แรม
   https://www.kingston.com/dataSheets/KF432C16BBK2_16.pdf
 PSU
-  https://coolermaster.com/catalog/power-supplies/elite-series/elite-v4-230v-500w/
-  https://antec.com/product/power/csk-550-bronze
-  https://www.corsair.com/uk/en/p/psu/cp-9020236-uk/cv-series-cv650-650-watt-80-plus-bronze-certified-psu-cp-9020236-uk
+  https://thermaltakeusa.com/products/smart-500w-ps-spd-0500npcwus-w
+  https://www.msi.com/Power-Supply/MAG-A550BN/Specification
+  https://www.msi.com/Power-Supply/MAG-A650BN/Specification
   https://storage-asset.msi.com/datasheet/power-supply/global/MAG-A750GL-PCIE5.pdf
-  https://seasonic.com/prime-px/
+  https://www.bequiet.com/en/powersupply/5764
 SSD
   https://www.kingston.com/datasheets/SA400S37_us.pdf
   https://www.crucial.com/ssd/bx500/ct1000bx500ssd1

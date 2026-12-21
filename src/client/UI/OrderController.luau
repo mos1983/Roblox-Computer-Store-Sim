@@ -81,7 +81,7 @@ end
 local function rewardText(npcId: string): string
 	local model = SafeFind.path(workspace, `{CUSTOMERS_PATH}.{npcId}`)
 	local budgetMax = if model ~= nil then model:GetAttribute(ScoreConfig.ATTRIBUTES.BUDGET_MAX) else nil
-	return if typeof(budgetMax) == "number" then `up to {Format.number(budgetMax)}` else "-"
+	return if typeof(budgetMax) == "number" then `up to {Format.money(budgetMax)}` else "-"
 end
 
 local function showOrder(npcId: string, npcType: string, needs: string): ()

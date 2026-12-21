@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Format.luau — แปลงค่าเป็นข้อความบน GUI ให้ทุกหน้าจอเขียนแบบเดียวกัน
-	เงินไม่มีสัญลักษณ์ ใช้แค่จุลภาคคั่นหลักพัน เช่น 1500 → "1,500"
+	เงินเป็นดอลลาร์สหรัฐ: ยอดเงินข้างไอคอนใช้ number ("1,500") ที่อื่นใช้ money ("$1,500")
 	ข้อความ task ของเควส กับ requirement ของ Store Level ใช้ประโยค "Purchase ..." ชุดเดียวกัน
 ]]
 
@@ -24,6 +24,11 @@ function Format.number(value: number): string
 		text, count = string.gsub(text, "^(-?%d+)(%d%d%d)", "%1,%2")
 	until count == 0
 	return text
+end
+
+-- เงินพร้อมสัญลักษณ์ เช่น 1500 → "$1,500" / -20 → "−$20"
+function Format.money(value: number): string
+	return if value < 0 then `−${Format.number(-value)}` else `${Format.number(value)}`
 end
 
 -- ความคืบหน้าในวงเล็บ ไม่เกินเป้า เช่น (1/2), (2/2)

@@ -210,7 +210,7 @@ local function createUnlockedCard(template: GuiObject, upgrade: UpgradeDef, snap
 	local card = addCard(template, upgrade.id, layoutOrder)
 	setCardText(card, "UpgradeTitle", upgrade.title)
 	setCardText(card, "UpgradeDesc", upgrade.description)
-	setCardText(card, "PriceTag", Format.number(upgrade.price))
+	setCardText(card, "PriceTag", Format.money(upgrade.price))
 
 	local button = findIn(card, "PurchaseButton", "GuiButton") :: GuiButton?
 	if button ~= nil then

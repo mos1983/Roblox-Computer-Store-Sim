@@ -8,7 +8,7 @@
 -- การ์ดจอที่ยาวที่สุดในแคตตาล็อกคือ RX 9070 XT 320mm ใส่ได้ทุกเคส
 -- จะเพิ่มเคสที่เล็กเกินการ์ดจอบางใบทีหลัง ต้องเช็คด้วยว่าใช้ PSU ขนาด ATX ได้
 --
--- สเปก (ขนาด, maxGpuLengthMM, fanSlots) มาจากหน้าผู้ผลิต ราคาเป็นราคาเฉลี่ยใน Pangoly × 33.973 บาท ดู docs/CRITERIA.md ข้อ 3
+-- สเปก (ขนาด, maxGpuLengthMM, fanSlots) มาจากหน้าผู้ผลิต ราคาเป็นดอลลาร์สหรัฐ ใช้ราคาเฉลี่ยใน Pangoly ดู docs/CRITERIA.md ข้อ 3
 -- fanSlots = จำนวนพัดลม 120mm ที่ติดได้สูงสุด
 -- perfScore ต้องอยู่ในช่วงของ tier: t1=0-20, t2=21-40, t3=41-60, t4=61-80, t5=81-100
 
@@ -20,7 +20,7 @@ local Cases: { Types.Case } = {
 		id = "case_air_903_base",
 		name = "Montech AIR 903 BASE",
 		category = "Case",
-		price = 2210,
+		price = 65, -- 65 USD
 		watt = 0,
 		perfScore = 14,
 		tier = 1,
@@ -34,7 +34,7 @@ local Cases: { Types.Case } = {
 		id = "case_h5_flow",
 		name = "NZXT H5 Flow (2024)",
 		category = "Case",
-		price = 2990,
+		price = 88, -- 88 USD
 		watt = 0,
 		perfScore = 34,
 		tier = 2,
@@ -48,7 +48,7 @@ local Cases: { Types.Case } = {
 		id = "case_4000d_airflow",
 		name = "Corsair 4000D Airflow",
 		category = "Case",
-		price = 3360,
+		price = 99, -- 99 USD
 		watt = 0,
 		perfScore = 46,
 		tier = 3,
@@ -62,7 +62,7 @@ local Cases: { Types.Case } = {
 		id = "case_lancool_216",
 		name = "Lian Li LANCOOL 216",
 		category = "Case",
-		price = 3870,
+		price = 114, -- 114 USD
 		watt = 0,
 		perfScore = 54,
 		tier = 3,
@@ -76,7 +76,7 @@ local Cases: { Types.Case } = {
 		id = "case_north",
 		name = "Fractal Design North",
 		category = "Case",
-		price = 5030,
+		price = 148, -- 148 USD
 		watt = 0,
 		perfScore = 70,
 		tier = 4,

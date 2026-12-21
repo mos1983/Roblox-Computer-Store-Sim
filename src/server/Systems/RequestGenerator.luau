@@ -38,7 +38,7 @@ export type Wallet = {
 
 type Order = { software: Types.SoftwareRequirement, tier: SpecTier }
 
-local BUDGET_ROUND_TO = 100 -- ปัดงบขึ้นเป็นหลักร้อย ลูกค้าไม่พูดเลขเศษ
+local BUDGET_ROUND_TO = 10 -- ปัดงบขึ้นเป็นหลักสิบ (ดอลลาร์) ลูกค้าไม่พูดเลขเศษ
 
 local RequestGenerator = {}
 
@@ -117,7 +117,7 @@ function RequestGenerator.countAffordable(wallet: Wallet): number
 end
 
 -- ปัดขึ้นเสมอ งบจึงไม่ต่ำกว่าราคาชุดที่ถูกที่สุด
--- (ปัดเป็นบาทก่อน กันเศษทศนิยมจากการคูณ เช่น 11000.000000000002 ถูกปัดขึ้นเป็น 11,100)
+-- (ปัดเป็นดอลลาร์เต็มก่อน กันเศษทศนิยมจากการคูณ เช่น 600.0000000000001 ถูกปัดขึ้นเป็น 610)
 local function roundBudget(amount: number): number
 	return math.ceil(math.round(amount) / BUDGET_ROUND_TO) * BUDGET_ROUND_TO
 end
@@ -171,7 +171,7 @@ function RequestGenerator.debugPrint(request: Types.CustomerRequest)
 	print(string.format("  targetSpec: CPU %d / GPU %d / RAM %dGB / Storage %dGB%s",
 		spec.CPU, spec.GPU, spec.ramGB, spec.storageGB, if spec.needsSSD then " SSD" else ""))
 	print(string.format("  weights: CPU %.2f / GPU %.2f", request.weights.CPU, request.weights.GPU))
-	print(string.format("  budget: %d - %d บาท", request.budgetMin, request.budgetMax))
+	print(string.format("  budget: $%d - $%d", request.budgetMin, request.budgetMax))
 end
 
 return table.freeze(RequestGenerator)

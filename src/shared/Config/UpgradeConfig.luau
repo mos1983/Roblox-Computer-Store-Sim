@@ -32,20 +32,20 @@ local CATEGORIES: { CategoryDef } = table.freeze({
 	id ห้ามซ้ำกัน (client ส่ง id นี้มาตอนกดซื้อ)
 ]]
 local UPGRADES: { UpgradeDef } = table.freeze({
-	table.freeze({ id = "Cat1_1", category = "Cat1", title = "Cat1 Upgrade 1", description = PLACEHOLDER_DESCRIPTION, price = 200, requiredLevel = 1 }),
-	table.freeze({ id = "Cat1_2", category = "Cat1", title = "Cat1 Upgrade 2", description = PLACEHOLDER_DESCRIPTION, price = 200, requiredLevel = 1 }),
-	table.freeze({ id = "Cat1_3", category = "Cat1", title = "Cat1 Upgrade 3", description = PLACEHOLDER_DESCRIPTION, price = 400, requiredLevel = 2 }),
-	table.freeze({ id = "Cat1_4", category = "Cat1", title = "Cat1 Upgrade 4", description = PLACEHOLDER_DESCRIPTION, price = 600, requiredLevel = 3 }),
+	table.freeze({ id = "Cat1_1", category = "Cat1", title = "Cat1 Upgrade 1", description = PLACEHOLDER_DESCRIPTION, price = 10, requiredLevel = 1 }),
+	table.freeze({ id = "Cat1_2", category = "Cat1", title = "Cat1 Upgrade 2", description = PLACEHOLDER_DESCRIPTION, price = 10, requiredLevel = 1 }),
+	table.freeze({ id = "Cat1_3", category = "Cat1", title = "Cat1 Upgrade 3", description = PLACEHOLDER_DESCRIPTION, price = 20, requiredLevel = 2 }),
+	table.freeze({ id = "Cat1_4", category = "Cat1", title = "Cat1 Upgrade 4", description = PLACEHOLDER_DESCRIPTION, price = 30, requiredLevel = 3 }),
 
-	table.freeze({ id = "Cat2_1", category = "Cat2", title = "Cat2 Upgrade 1", description = PLACEHOLDER_DESCRIPTION, price = 200, requiredLevel = 1 }),
-	table.freeze({ id = "Cat2_2", category = "Cat2", title = "Cat2 Upgrade 2", description = PLACEHOLDER_DESCRIPTION, price = 200, requiredLevel = 1 }),
-	table.freeze({ id = "Cat2_3", category = "Cat2", title = "Cat2 Upgrade 3", description = PLACEHOLDER_DESCRIPTION, price = 400, requiredLevel = 2 }),
-	table.freeze({ id = "Cat2_4", category = "Cat2", title = "Cat2 Upgrade 4", description = PLACEHOLDER_DESCRIPTION, price = 600, requiredLevel = 3 }),
+	table.freeze({ id = "Cat2_1", category = "Cat2", title = "Cat2 Upgrade 1", description = PLACEHOLDER_DESCRIPTION, price = 10, requiredLevel = 1 }),
+	table.freeze({ id = "Cat2_2", category = "Cat2", title = "Cat2 Upgrade 2", description = PLACEHOLDER_DESCRIPTION, price = 10, requiredLevel = 1 }),
+	table.freeze({ id = "Cat2_3", category = "Cat2", title = "Cat2 Upgrade 3", description = PLACEHOLDER_DESCRIPTION, price = 20, requiredLevel = 2 }),
+	table.freeze({ id = "Cat2_4", category = "Cat2", title = "Cat2 Upgrade 4", description = PLACEHOLDER_DESCRIPTION, price = 30, requiredLevel = 3 }),
 
-	table.freeze({ id = "Cat3_1", category = "Cat3", title = "Cat3 Upgrade 1", description = PLACEHOLDER_DESCRIPTION, price = 200, requiredLevel = 1 }),
-	table.freeze({ id = "Cat3_2", category = "Cat3", title = "Cat3 Upgrade 2", description = PLACEHOLDER_DESCRIPTION, price = 200, requiredLevel = 1 }),
-	table.freeze({ id = "Cat3_3", category = "Cat3", title = "Cat3 Upgrade 3", description = PLACEHOLDER_DESCRIPTION, price = 400, requiredLevel = 2 }),
-	table.freeze({ id = "Cat3_4", category = "Cat3", title = "Cat3 Upgrade 4", description = PLACEHOLDER_DESCRIPTION, price = 600, requiredLevel = 3 }),
+	table.freeze({ id = "Cat3_1", category = "Cat3", title = "Cat3 Upgrade 1", description = PLACEHOLDER_DESCRIPTION, price = 10, requiredLevel = 1 }),
+	table.freeze({ id = "Cat3_2", category = "Cat3", title = "Cat3 Upgrade 2", description = PLACEHOLDER_DESCRIPTION, price = 10, requiredLevel = 1 }),
+	table.freeze({ id = "Cat3_3", category = "Cat3", title = "Cat3 Upgrade 3", description = PLACEHOLDER_DESCRIPTION, price = 20, requiredLevel = 2 }),
+	table.freeze({ id = "Cat3_4", category = "Cat3", title = "Cat3 Upgrade 4", description = PLACEHOLDER_DESCRIPTION, price = 30, requiredLevel = 3 }),
 } :: { UpgradeDef })
 
 --[[

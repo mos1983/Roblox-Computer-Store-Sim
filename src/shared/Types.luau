@@ -15,7 +15,7 @@ export type Difficulty = Enums.Difficulty
 
 --[[
 	field ร่วมที่ชิ้นส่วนทุกหมวดต้องมี
-	- price   : ราคา (บาท) ใช้คิด BudgetScore
+	- price   : ราคา (ดอลลาร์สหรัฐ) ใช้คิด BudgetScore
 	- watt    : กำลังไฟที่ "กิน" (วัตต์) — PSU ให้ใส่ 0 แล้วไปดู wattOutput แทน
 	- perfScore : คะแนนประสิทธิภาพ 0-100 จากผลวัดจริง (ดู docs/CRITERIA.md) CPU กับ GPU ใช้คิด FitScore
 	- tier    : ระดับสินค้า 1-5 (1 = เริ่มต้น, 5 = เรือธง) ใช้จัดกลุ่มในร้าน

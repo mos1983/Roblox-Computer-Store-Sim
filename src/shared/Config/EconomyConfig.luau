@@ -19,7 +19,7 @@ export type EconomyConfig = {
 local START_STOCK: { [string]: number } = table.freeze({} :: { [string]: number })
 
 local EconomyConfig: EconomyConfig = table.freeze({
-	START_BALANCE = 11000, -- เงินตอนเริ่มเกม ต้องพอซื้อชุดของโจทย์ที่ถูกที่สุด (ต้นทุน 10,233) DevTest ข้อ 10 ตรวจให้
+	START_BALANCE = 500, -- เงินตอนเริ่มเกม (ดอลลาร์) ต้องพอซื้อชุดของโจทย์ที่ถูกที่สุด (ต้นทุน 441) DevTest ข้อ 10 ตรวจให้
 	START_STOCK = START_STOCK,
 
 	-- ต้นทุนที่ร้านซื้อเข้า = ราคาในแคตตาล็อก × ค่านี้ (อัตรากำไรขั้นต้นของ Advice 10.32% ปัดเป็น 10%)

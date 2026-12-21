@@ -311,7 +311,7 @@ local function testEverySpec()
 					software.id, tier, if score ~= nil then string.format("%.2f", score.total) else "nil"))
 				continue
 			end
-			print(string.format("[DevTest]   ✔ %s (%s) %d บาท: %s + %s + %s + %s", software.name, tier, build.totalPrice,
+			print(string.format("[DevTest]   ✔ %s (%s) $%d: %s + %s + %s + %s", software.name, tier, build.totalPrice,
 				build.CPU.name, if build.GPU ~= nil then build.GPU.name else "ออนบอร์ด", build.RAM.name, build.Storage.name))
 		end
 	end
@@ -569,8 +569,8 @@ local function testCompatibility()
 	expectIssue("7800X3D (120W) บนบอร์ดที่รับ 120W (พอดี)", { CPU = "cpu_r7_7800x3d", Mainboard = "mb_a620m_ddr5" }, nil)
 	expectIssue("9950X บนบอร์ดที่ไม่ระบุเพดาน", { CPU = "cpu_r9_9950x" }, nil)
 	expectIssue("แรม DDR4 บนบอร์ด DDR5", { RAM = "ram_ddr4_16gb_3200" }, "DDR4 RAM won't fit DDR5 board")
-	expectIssue("แรม 4 แถวบนบอร์ด 2 สล็อต", { RAM = "ram_ddr5_64gb_5600", Mainboard = "mb_a620m_ddr5" }, "4 sticks, board has 2 slots")
-	expectIssue("แรม 4 แถวบนบอร์ด 4 สล็อต", { RAM = "ram_ddr5_64gb_5600" }, nil)
+	expectIssue("แรม 4 แถวบนบอร์ด 2 สล็อต", { RAM = "ram_ddr5_64gb_6600", Mainboard = "mb_a620m_ddr5" }, "4 sticks, board has 2 slots")
+	expectIssue("แรม 4 แถวบนบอร์ด 4 สล็อต", { RAM = "ram_ddr5_64gb_6600" }, nil)
 	-- การ์ดจอที่ยาวที่สุดต้องใส่ได้ทุกเคสในร้าน
 	for _, case in Components.Case do
 		expectIssue(`การ์ดจอ 320mm ใน {case.name} ({case.maxGpuLengthMM}mm)`, { Case = case.id }, nil)
@@ -697,7 +697,7 @@ local function testEconomy(seed: number): ()
 				end
 			end
 			for difficulty, range in RequestConfig.BudgetRange do
-				-- ไม่ปัดงบ ใช้ค่าก่อนปัดขึ้นเป็นหลักร้อย (งบจริงสูงกว่านี้เล็กน้อย)
+				-- ไม่ปัดงบ ใช้ค่าก่อนปัดขึ้นเป็นหลักสิบ (งบจริงสูงกว่านี้เล็กน้อย)
 				local budgetMax = reference.totalPrice * range.max
 				local profit = budgetMax - referenceCost
 				local name = `{software.name} {tier} {difficulty}`

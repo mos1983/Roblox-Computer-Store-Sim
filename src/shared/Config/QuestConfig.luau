@@ -16,18 +16,18 @@ export type QuestConfig = {
 
 --[[
 	1 เควสมีได้สูงสุด 3 task (QuestBox มี 3 แถว) ทุก task เสร็จ = ได้ reward แล้วขึ้นเควสถัดไป
-	ราคาอัปเกรดกับรางวัลยังเล็กมากเมื่อเทียบกับกำไรต่อเครื่อง (หลักพันถึงหมื่น) ต้องตั้งใหม่ตอนปรับสมดุล
+	ราคาอัปเกรดกับรางวัลยังเล็กมากเมื่อเทียบกับกำไรต่อเครื่อง (หลักร้อยดอลลาร์) ต้องตั้งใหม่ตอนปรับสมดุล
 ]]
 local QUESTS: { QuestDef } = table.freeze({
 	table.freeze({
-		reward = 500,
+		reward = 25,
 		tasks = table.freeze({
 			table.freeze({ kind = "TalkToCustomer", goal = 1 }),
 			table.freeze({ kind = "PurchaseUpgrade", goal = 1 }),
 		}),
 	}),
 	table.freeze({
-		reward = 800,
+		reward = 40,
 		tasks = table.freeze({
 			table.freeze({ kind = "PurchaseUpgrade", goal = 1, category = "Cat2" }),
 			table.freeze({ kind = "PurchaseUpgrade", goal = 1, category = "Cat3" }),
@@ -35,21 +35,21 @@ local QUESTS: { QuestDef } = table.freeze({
 		}),
 	}),
 	table.freeze({
-		reward = 1000,
+		reward = 50,
 		tasks = table.freeze({
 			table.freeze({ kind = "PurchaseUpgrade", goal = 2, category = "Cat1" }),
 			table.freeze({ kind = "ReachStoreLevel", goal = 2 }),
 		}),
 	}),
 	table.freeze({
-		reward = 1200,
+		reward = 60,
 		tasks = table.freeze({
 			table.freeze({ kind = "PurchaseUpgrade", goal = 6 }),
 			table.freeze({ kind = "TalkToCustomer", goal = 2 }),
 		}),
 	}),
 	table.freeze({
-		reward = 1500,
+		reward = 75,
 		tasks = table.freeze({
 			table.freeze({ kind = "ReachStoreLevel", goal = 3 }),
 		}),
@@ -62,7 +62,7 @@ local QuestConfig: QuestConfig = table.freeze({
 	NEXT_QUEST_DELAY = 1.5,
 	-- ทำครบทุกเควส: แสดงใน QuestBox.Body.Quest1 (แถวอื่นซ่อน) และ QuestBox.Reward
 	END_TEXT = "End of this Version",
-	END_REWARD_TEXT = "999,999",
+	END_REWARD_TEXT = "$999,999",
 })
 
 return QuestConfig

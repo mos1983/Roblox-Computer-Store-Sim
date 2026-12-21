@@ -324,7 +324,7 @@ local function refreshCard(card: Card): ()
 		card.stock.TextColor3 = if owned > 0 then COLORS.GREEN else COLORS.MUTED
 	end
 	if card.price ~= nil then
-		card.price.Text = Format.number(unitPrice(part))
+		card.price.Text = Format.money(unitPrice(part))
 	end
 	local action = card.action
 	if action == nil then
@@ -461,7 +461,7 @@ local function refreshCart(): ()
 		end
 		row.root.LayoutOrder = index
 		setText(row.quantity, tostring(quantity))
-		setText(row.price, Format.number(unitPrice(part) * quantity))
+		setText(row.price, Format.money(unitPrice(part) * quantity))
 		if row.plus ~= nil then
 			local enabled = canAddMore(part)
 			row.plus.Interactable = enabled
@@ -475,8 +475,8 @@ local function refreshCart(): ()
 	local after = if buying then balance - total else balance + total
 	setText(cartTitle, `{if buying then "CART" else "SELL CART"} ({count})`)
 	setText(cartTotalTitle, if buying then "TOTAL" else "YOU GET")
-	setText(cartTotal, Format.number(total))
-	setText(cartAfter, if after < 0 then `-{Format.number(-after)}` else Format.number(after))
+	setText(cartTotal, Format.money(total))
+	setText(cartAfter, Format.money(after))
 	if cartAfter ~= nil then
 		cartAfter.TextColor3 = if after < 0 then COLORS.RED else COLORS.MUTED
 	end

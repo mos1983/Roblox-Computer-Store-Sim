@@ -41,17 +41,17 @@ local Intents: { string } = table.freeze({
 
 -- คลังคำ: ประโยคบอกงบ ตัวแปร {min} {max} คือช่วงงบที่จัดรูปแล้ว
 local BudgetPhrases: { string } = table.freeze({
-	"My budget is about {min} to {max} baht.",
-	"I can spend somewhere between {min} and {max} baht.",
-	"Let's keep it in the {min} to {max} baht range.",
-	"I've got roughly {min} to {max} baht set aside.",
-	"Anything from {min} up to {max} baht works for me.",
-	"I'd like to stay within the {min} to {max} baht mark.",
-	"I've got around {min} to {max} baht to drop on this.",
-	"Looking at {min} to {max} baht for the whole setup.",
-	"I'd say {min} to {max} baht is what I'm willing to spend.",
-	"I can start at {min} baht, but absolutely no more than {max} baht.",
-	"Please keep the total between {min} and {max} baht.",
+	"My budget is about {min} to {max}.",
+	"I can spend somewhere between {min} and {max}.",
+	"Let's keep it in the {min} to {max} range.",
+	"I've got roughly {min} to {max} set aside.",
+	"Anything from {min} up to {max} works for me.",
+	"I'd like to stay within the {min} to {max} mark.",
+	"I've got around {min} to {max} to drop on this.",
+	"Looking at {min} to {max} for the whole setup.",
+	"I'd say {min} to {max} is what I'm willing to spend.",
+	"I can start at {min}, but absolutely no more than {max}.",
+	"Please keep the total between {min} and {max}.",
 })
 
 --[[
@@ -163,7 +163,7 @@ local function fill(template: string, values: { [string]: string }): string
 	return text
 end
 
--- จัดรูปจำนวนเงิน: ปัดเป็นจำนวนเต็มแล้วคั่นหลักพันด้วยคอมมา เช่น 24500 → "24,500"
+-- จัดรูปจำนวนเงิน: ปัดเป็นจำนวนเต็มแล้วคั่นหลักพันด้วยคอมมา เช่น 1450 → "$1,450"
 local function formatMoney(amount: number): string
 	local text = tostring(math.floor(amount + 0.5))
 	while true do
@@ -173,7 +173,7 @@ local function formatMoney(amount: number): string
 			break
 		end
 	end
-	return text
+	return "$" .. text
 end
 
 -- จัดรูปความจุแบบที่คนพูด: 480 → "480GB", 1000 → "1TB", 4000 → "4TB"

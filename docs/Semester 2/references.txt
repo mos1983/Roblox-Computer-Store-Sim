@@ -4,6 +4,7 @@
 รวบรวมเมื่อ     : 16 ธันวาคม 2026 (2569)
 วันที่เข้าถึงข้อมูล : 14-15 ธ.ค. 2026  เกณฑ์คะแนน สเปกเกม ผลวัดแรมและไดรฟ์
                  16 ธ.ค. 2026     CPU / GPU ชุดใหม่ ราคา เมนบอร์ด PSU กำลังไฟ
+                 21 ธ.ค. 2026     ราคาเมนบอร์ด แรม SSD / HDD PSU และชิ้นส่วน 7 รุ่นที่เปลี่ยน
 ตัวเลขทุกตัวอยู่ใน : docs/CRITERIA.md และ docs/parts-list.txt (ไฟล์นี้เก็บเฉพาะที่มา)
 
 สถานะของแต่ละแหล่ง
@@ -44,6 +45,8 @@ RAM (Memory Threaded)  [อ่านแล้ว]
   DDR4: https://www.memorybenchmark.net/threaded_ddr4.html
   DDR5: https://www.memorybenchmark.net/threaded_ddr5.html
   หมายเหตุการอ่านผล: https://www.memorybenchmark.net/graph_notes.html
+  Crucial 8GB ไม่มีผลวัด ใช้ผลของ Corsair CMK8GX4M2B3200C16 (2x4GB 3200 เหมือนกัน) แทน
+  Corsair 64GB 6600, Crucial และ FURY DDR5 อ่านเมื่อ 21 ธ.ค. 2026
 Storage (Disk Mark)  [อ่านแล้ว]
   https://www.harddrivebenchmark.net/hdd-mega-page.html
   วิธีวัด: https://www.harddrivebenchmark.net/hdd_test_info.html
@@ -91,25 +94,57 @@ GPU = ราคาเฉลี่ยทุกยี่ห้อของวั�
   Arc A380           189.99   https://pangoly.com/en/price-history/asrock-intel-arc-a380-challenger-itx-6gb-oc
   GTX 1660           199.00   https://pangoly.com/en/price-history/zotac-gaming-geforce-gtx-1660
 
-2.2 อัตราแลกเปลี่ยน 33.973 บาท ต่อ 1 USD วันที่ 3 ธ.ค. 2026  [ผลค้นหา]
+2.2 เมนบอร์ด / แรม / SSD / HDD / PSU: Pangoly ราคาสหรัฐฯ วันที่ 3 ธ.ค. 2026  [อ่านแล้ว 21 ธ.ค. 2026]
 ----------------------------------------------------------------
-ธนาคารแห่งประเทศไทย อัตราอ้างอิงถัวเฉลี่ย
-  https://app.bot.or.th/BTWS_STAT/statistics/BOTWEBSTAT.aspx?reportID=123&language=eng
-ราคาในเกม = USD x 33.973 ปัดเป็นหลักสิบ
+ราคาต่ำสุดของวันจากทุกร้าน (USD) ตัดราคาผู้ขายรายย่อยที่ลดแค่วันเดียวออก
+ลิงก์ = https://pangoly.com/en/price-history/ ตามด้วยชื่อในคอลัมน์ขวา
+[ย] = มีแต่ราคาจากผู้ขายรายย่อย (marketplace)   [ป] = เปลี่ยนรุ่นเพราะรุ่นเดิมไม่มีราคา
 
-2.3 ราคาบาทจากร้านในไทย  [ผลค้นหา]
-----------------------------------------------------------------
-  MSI B550M PRO-VDH WIFI      2,890   JIB (5 ต.ค. 2026)
-    https://www.jib.co.th/web/product/readProduct/63813
-  MSI MAG B550 TOMAHAWK       5,390   BNN
-    https://www.bnn.in.th/en/p/msi-mainboard-mag-b550-tomahawk-am4-4719072728625_zwk7gz
-  Cooler Master Elite 500     1,450   JIB (หน้าเว็บอัปเดตราคาล่าสุด 20 ธ.ค. 2023)
-    https://www.jib.co.th/web/product/readProduct/48285/
+เมนบอร์ด
+  ASUS PRIME H610M-K D4            104.71  [ย]  asus-prime-h610m-k-d4  (ราคาแกว่ง 70-114)
+  ASUS PRIME A620M-K               125.99  [ย]  asus-prime-a620m-k
+  MSI B550M PRO-VDH WIFI            89.99       msi-b550m-pro-vdh-wifi  (Newegg)
+  MSI PRO B760M-P                  119.99  [ป]  msi-pro-b760m-p  (ร้าน MSI)
+  MSI MAG B550 TOMAHAWK            271.37  [ย]  msi-mag-b550-tomahawk
+  GIGABYTE B650 EAGLE AX           139.99       gigabyte-b650-eagle-ax  (BestBuy)
+  ASRock B650I Lightning WiFi      199.99       asrock-b650i-lightning-wifi  (Newegg)
+  MSI MAG Z790 TOMAHAWK WIFI       209.99       msi-mag-z790-tomahawk-wifi  (Newegg / MSI)
 
-2.4 ราคาที่เหลือ  [ไม่มีแหล่ง]
+แรม (ชุด)
+  Crucial DDR4 8GB (2x4) 3200       72.88  [ป][ย]  crucial-8gb-2x4gb-ddr4-3200-mt-s
+                                                (CT2K4G4DFS632A ไม่มีข้อมูลวันที่ 3 ใช้วันที่ใกล้ที่สุดคือ 17 พ.ย. 2026)
+  Kingston FURY DDR4 16GB 3200     239.99       kingston-fury-beast-16gb-2x8gb-ddr4-3200mhz  (KF432C16BBK2/16)
+  Kingston FURY DDR5 16GB 5600     399.99  [ย]  kingston-fury-beast-16gb-2-x-8gb-ddr5-5600  (KF556C36BBEK2-16)
+  G.SKILL Ripjaws V 32GB 3600      249.99       g-skill-ripjaws-v-32gb-ddr4-k2-32gvk-2x16gb-3600mhz  (F4-3600C18D-32GVK, Newegg)
+  G.SKILL Trident Z5 32GB 6000     562.99       g-skill-trident-z5-32gb-2x16gb-ddr5-6000-cl36  (F5-6000J3636F16GX2-TZ5K, Newegg)
+  Corsair Vengeance 64GB 6600    1,347.99  [ป]  corsair-vengeance-64gb-4-x-16gb-ddr5-6600  (CMK64GX5M4B6600C32, ร้าน Corsair)
+
+SSD / HDD
+  Seagate BarraCuda 2TB            160.00  [ย]  seagate-barracuda-2tb-st2000dm006
+  Kingston A400 480GB               95.99  [ย]  kingston-a400-ssd-480gb
+  Crucial BX500 1TB                190.50       crucial-bx500-1tb  (B&H)
+  WD Black SN770 1TB                99.99       wd-black-sn770-1tb  (BestBuy)
+  Samsung 9100 PRO 2TB             379.99       samsung-9100-pro-2tb
+
+PSU
+  Thermaltake Smart 500W            39.99  [ป]  thermaltake-smart-500w-80-white  (PS-SPD-0500NPCWUS-W ราคาเท่ากัน 5 ร้าน)
+  MSI MAG A550BN                    49.99  [ป]  msi-mag-a550bn
+  MSI MAG A650BN                    59.99  [ป]  msi-mag-a650bn
+  MSI MAG A750GL PCIE5              79.99       msi-mag-a750gl-pcie-5  (Newegg)
+  be quiet! Power Zone 2 850W      129.90  [ป]  be-quiet-power-zone-2-850w  (BP007US, Newegg)
+
+2.3 เคส: ราคาเฉลี่ยตลอดช่วงที่ Pangoly เก็บ ไม่ใช่ราคาวันที่ 3 ธ.ค.  [อ่านแล้ว 19 ธ.ค. 2026 โดย how2egypt]
 ----------------------------------------------------------------
-เมนบอร์ด 6 รุ่นเดิม, แรม 6 ชุด, PSU 4 รุ่น, SSD / HDD 5 รุ่น, เคส 4 รุ่น
-ในโค้ดเขียนแค่ "ราคาตลาดไทยโดยประมาณ (JIB/Advice)" ไม่มีลิงก์และวันที่
+  Montech AIR 903 BASE    65   https://pangoly.com/en/price-history/montech-air-903-base
+  NZXT H5 Flow (2024)     88   https://pangoly.com/en/price-history/nzxt-h5-flow-2024
+  Corsair 4000D Airflow   99   https://pangoly.com/en/price-history/corsair-4000d-airflow
+  Lian Li LANCOOL 216    114   https://pangoly.com/en/price-history/lian-li-lancool-216rw
+  Fractal Design North   148   https://pangoly.com/en/price-history/fractal-design-north
+
+2.4 ราคาในเกม = USD ปัดเป็นดอลลาร์เต็ม (ตั้งแต่ 21 ธ.ค. 2026)
+----------------------------------------------------------------
+ก่อนหน้านั้นเกมใช้เงินบาท (CPU / GPU / เคส = USD x 33.973 หมวดอื่นเป็นราคาไทยที่ไม่มีลิงก์)
+เลิกใช้อัตราแลกเปลี่ยนและราคาบาททั้งหมดแล้ว ไม่ต้องอ้างในเล่ม
 
 
 3. สเปก CPU
@@ -180,8 +215,8 @@ AMD  [ผลค้นหา]
     https://www.msi.com/Motherboard/MAG-B550-TOMAHAWK/Specification
   ASUS PRIME H610M-K D4  [ผลค้นหา]
     https://www.asus.com/my/motherboards-components/motherboards/prime/prime-h610m-k-d4/techspec/
-  MSI PRO B760M-A WIFI  [ผลค้นหา]
-    https://www.msi.com/Motherboard/PRO-B760M-A-WIFI/Specification
+  MSI PRO B760M-P (แทน PRO B760M-A WIFI ตั้งแต่ 21 ธ.ค. 2026)  [อ่านแล้ว]
+    https://www.msi.com/Motherboard/PRO-B760M-P/Specification
   MSI MAG Z790 TOMAHAWK WIFI  [ผลค้นหา]
     https://www.msi.com/Motherboard/MAG-Z790-TOMAHAWK-WIFI/Specification
   GIGABYTE B650 EAGLE AX  [ผลค้นหา]
@@ -196,26 +231,27 @@ AMD  [ผลค้นหา]
 ================================================================
   Kingston FURY Beast DDR4 16GB (2x8) 3200  [ผลค้นหา]
     https://www.kingston.com/dataSheets/KF432C16BBK2_16.pdf
-  อีก 5 ชุด (Kingston DDR4 8GB, Kingston DDR5 16GB, G.SKILL 2 ชุด, Corsair 64GB)
+  อีก 5 ชุด (Crucial DDR4 8GB, Kingston DDR5 16GB, G.SKILL 2 ชุด, Corsair 64GB)
     แรงดันไฟมาจากหน้าร้านค้าหรือเอกสารตัวแทนจำหน่าย ยังไม่มีลิงก์หน้าผู้ผลิต
   ผลวัดความเร็วดูข้อ 1
 
 
 7. สเปก PSU
 ================================================================
-ใช้อ้างอิงวัตต์ มาตรฐาน 80 PLUS และโมดูลาร์  ทั้งหมด  [ผลค้นหา]
+ใช้อ้างอิงวัตต์ มาตรฐาน 80 PLUS และโมดูลาร์ (เปลี่ยน 4 รุ่นเมื่อ 21 ธ.ค. 2026)
 
-  Cooler Master Elite 500 230V V4
-    https://coolermaster.com/catalog/power-supplies/elite-series/elite-v4-230v-500w/
-  Antec CSK550
-    https://antec.com/product/power/csk-550-bronze
-  Corsair CV650
-    https://www.corsair.com/uk/en/p/psu/cp-9020236-uk/cv-series-cv650-650-watt-80-plus-bronze-certified-psu-cp-9020236-uk
-  MSI MAG A750GL PCIE5
+  Thermaltake Smart 500W (PS-SPD-0500NPCWUS-W)  [ผลค้นหา]
+    https://thermaltakeusa.com/products/smart-500w-ps-spd-0500npcwus-w
+  MSI MAG A550BN  [อ่านแล้ว]
+    https://www.msi.com/Power-Supply/MAG-A550BN/Specification
+  MSI MAG A650BN  [อ่านแล้ว]
+    https://www.msi.com/Power-Supply/MAG-A650BN/Specification
+  MSI MAG A750GL PCIE5  [ผลค้นหา]
     https://storage-asset.msi.com/datasheet/power-supply/global/MAG-A750GL-PCIE5.pdf
-  Seasonic PRIME PX-850
-    https://seasonic.com/prime-px/
-  หัวไฟการ์ดจอของ Antec, Corsair, Seasonic มาจากหน้าร้านค้า ยังไม่มีลิงก์ผู้ผลิต
+  be quiet! Power Zone 2 850W (BP007US)  [อ่านแล้ว]
+    https://www.bequiet.com/en/powersupply/5764
+    โมดูลาร์ทั้งหมดมาจากหน้าร้านค้า:
+    https://www.bhphotovideo.com/c/product/1974622-REG/be_quiet_bp007us_power_zone_2_850w.html
 
 
 8. สเปก SSD / HDD
@@ -240,10 +276,9 @@ AMD  [ผลค้นหา]
     https://www.canvio.jp/en/support/download/hdd/ot_ihdd/pdf/P300_Data_Sheet.pdf
 
 
-9. เคส  [ไม่มีแหล่ง]
+9. เคส  [อ่านแล้ว 19 ธ.ค. 2026 โดย how2egypt]
 ================================================================
-Tsunami Halo M1, NZXT H5 Flow, Cooler Master NR200P, Lian Li LANCOOL III
-ขนาดบอร์ดที่รองรับและความยาวการ์ดจอสูงสุดยังไม่มีลิงก์อ้างอิง
+ลิงก์สเปกผู้ผลิตครบ 5 รุ่นอยู่ใน docs/CRITERIA.md ข้อ 3 หัวข้อ Case
 
 
 10. สเปกที่เกมต้องการ (System Requirements ทางการ)  [อ่านแล้ว]
@@ -287,7 +322,8 @@ PSU ต้องไม่ต่ำกว่าที่ผู้ผลิตก�
   อัตรากำไรขั้นต้นของ Advice 10.32% (6 เดือนแรก 2025) เราปัดเป็น 10% และใช้เท่ากันทุกหมวด
 
 กติกาที่ตั้งเอง  [ออกแบบเอง]
-  - ไม่ถึงสเปกหักเงินที่ลูกค้าจ่าย 25% / ขายคืน 80% ของต้นทุน / เริ่มเกมเงิน 10,000 คลังว่าง ลูกค้าคนแรกเป็น Easy
+  - ไม่ถึงสเปกหักเงินที่ลูกค้าจ่าย 25% / ขายคืน 80% ของต้นทุน / เริ่มเกมเงิน $500 คลังว่าง ลูกค้าคนแรกเป็น Easy
+  - ราคาอัปเกรด $10 / $20 / $30 และรางวัลเควส $25 / $40 / $50 / $60 / $75
   - ให้รุ่นที่แรงที่สุดในร้านเป็น 100 คะแนน
   - สัดส่วนคะแนนรวม Fit 62.5% / Budget 37.5%
   - งบลูกค้า x 1.30 / 1.20 / 1.10 ตามระดับ Easy / Normal / Hard
@@ -300,12 +336,12 @@ PSU ต้องไม่ต่ำกว่าที่ผู้ผลิตก�
 
 12. ข้อมูลที่ยังไม่มีแหล่ง
 ================================================================
-[ ] ราคาของเมนบอร์ด 6 รุ่นเดิม, แรม, PSU 4 รุ่น, SSD / HDD และเคส
-[ ] ขนาดที่เคสรองรับทั้ง 4 รุ่น
+[ ] ผลวัด PassMark ของแรม Crucial 8GB (ตอนนี้ยืมของ Corsair สเปกเดียวกัน)
 [ ] กำลังไฟของเมนบอร์ด แรม และไดรฟ์ที่ใช้ในเกม (บอร์ด B550 สองรุ่นเป็นค่าประมาณ)
 [ ] กำลังไฟ i3-12100F (89W)
 [ ] หน้าสเปก AMD ของ Ryzen 5 7500F และ Ryzen 5 7600
 [ ] ความยาว Arc A380 (190 มม.)
+[ ] ขนาดพัดลมซีพียู (โมเดลชั่วคราว ใช้ค่าประมาณ)
 [ ] หน้าผู้ผลิตของแรม 5 ชุด
 [ ] คะแนน perfScore ของเมนบอร์ด PSU และเคส (ตั้งเอง แสดงบนจอแต่ไม่ใช้คิดคะแนน)
 [ ] เอกสารของ PassMark ที่อธิบายวิธีวัด Memory Threaded
@@ -316,6 +352,8 @@ PSU ต้องไม่ต่ำกว่าที่ผู้ผลิตก�
 ================================================================
 - แหล่งที่เป็น [ผลค้นหา] ทุกอันต้องเปิดหน้าจริง ตรวจตัวเลข แล้วจดวันที่เข้าถึงใหม่
 - PassMark และ Pangoly เปลี่ยนค่าทุกวัน ควรเก็บภาพหน้าจอไว้เป็นหลักฐาน
-- ราคา CPU / GPU เป็นราคาสหรัฐฯ แปลงเป็นบาท ไม่ใช่ราคาขายในไทย
+- ราคาทุกหมวดเป็นราคาสหรัฐฯ ไม่ใช่ราคาขายในไทย
+- รุ่นที่มีเครื่องหมาย [ย] ในข้อ 2.2 เป็นราคาผู้ขายรายย่อย อาจสูงกว่าราคาปกติ เช่น B550 TOMAHAWK
+- ราคาแรมปลายปี 2026 สูงกว่าปี 2025 มาก ต้องระบุวันที่ของราคาทุกครั้ง
 - แหล่งที่เป็นร้านค้าหรือเว็บรีวิว ควรเปลี่ยนเป็นหน้าผู้ผลิตถ้าหาได้
 - ถ้าเปลี่ยนตัวเลขหรือแหล่ง ให้แก้ docs/CRITERIA.md และไฟล์นี้พร้อมกัน

@@ -15,7 +15,7 @@
 	NEXT_QUEST_DELAY ถ้าแสดงตามทันทีผู้เล่นจะไม่เคยเห็นติ๊ก จึงพักการแสดงไว้ระหว่าง Main ซ่อน
 	กลับมาหน้าร้านแล้วค่อยเล่นต่อ: ติ๊กเควสเก่าให้ครบ → ค้างไว้ NEXT_QUEST_DELAY → เควสถัดไป
 	(ข้ามไปหลายเควสก็ไล่ทีละอัน) ทำครบทุกเควส: Quest1 = "End of this Version"
-	แถวอื่น + StatusBox1 + Line1 ซ่อน และ Reward = "999,999"
+	แถวอื่น + StatusBox1 + Line1 ซ่อน และ Reward = "$999,999"
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -125,7 +125,7 @@ local function showQuest(index: number, quest: QuestDef, progress: { number }): 
 		end
 		local reward = rewardLabel
 		if reward ~= nil then
-			reward.Text = Format.number(quest.reward)
+			reward.Text = Format.money(quest.reward)
 		end
 	end
 

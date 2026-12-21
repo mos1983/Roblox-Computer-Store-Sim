@@ -49,7 +49,6 @@ type Ui = {
 
 local ROOT_NAME: string = "Result"
 local CUSTOMERS_PATH: string = "NPCs.MainNPCs"
-local MINUS: string = "−"
 local REFUSED_SUMMARY: string = "Order refused. The parts are back in your stock."
 local EDGE: UIAnimator.Edge = "Top"
 local BAR_INFO = TweenInfo.new(0.8, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.35)
@@ -268,17 +267,17 @@ end
 
 local function budgetNote(price: number, budgetMax: number): string
 	if price <= budgetMax then
-		return `{Format.number(price)} of {Format.number(budgetMax)} baht`
+		return `{Format.money(price)} of {Format.money(budgetMax)}`
 	end
-	return `{Format.number(price)} baht, {Format.number(price - budgetMax)} over budget`
+	return `{Format.money(price)}, {Format.money(price - budgetMax)} over budget`
 end
 
--- จำนวนเงินมีเครื่องหมายนำหน้า เช่น "+9,223" / "−5,805" / "0"
+-- จำนวนเงินมีเครื่องหมายนำหน้า เช่น "+$272" / "−$171" / "$0"
 local function signed(amount: number): string
 	if amount == 0 then
-		return "0"
+		return "$0"
 	end
-	return if amount > 0 then `+{Format.number(amount)}` else MINUS .. Format.number(-amount)
+	return if amount > 0 then `+{Format.money(amount)}` else Format.money(amount)
 end
 
 local function showMoney(current: Ui, payment: number, cost: number): ()

@@ -6,7 +6,7 @@
 		GUI.Workshop.Balance.Current              หน้า Workshop
 		GUI.AssembleDock.Dock.BalanceBox.Current  แผงซ้ายหน้า Assemble
 		GUI.ShopShip ... Balance                  หัวแอป Shop & Ship (หาแบบ recursive)
-	ค่ามาจาก snapshot ของ server (State/ShopState) แสดงแบบมีจุลภาค ไม่มีสัญลักษณ์เงิน เช่น "1,500"
+	ค่ามาจาก snapshot ของ server (State/ShopState) จุดที่มีไอคอน $ อยู่แล้วแสดง "1,500" / หน้า Upgrade กับ Shop & Ship ไม่มีไอคอนจึงแสดง "$1,500"
 	ก่อน snapshot แรกมาถึง (ยังไม่กด Play) label แสดงค่าที่ตั้งไว้ใน Studio
 	label ไหนหาไม่เจอจะ warn แล้วข้ามเฉพาะตัวนั้น
 ]]
@@ -52,16 +52,17 @@ function BalanceController.init(
 	end
 	initialized = true
 
-	local labels: { TextLabel } = {}
+	local labels: { TextLabel } = {} -- มีไอคอน $ ข้างๆ
+	local signedLabels: { TextLabel } = {} -- ไม่มีไอคอน ต้องใส่ $ ในข้อความ
 	findLabel(main, "Balance.Current", labels)
-	findLabel(upgrade, "Body.Header.BalanceBox.Current", labels)
+	findLabel(upgrade, "Body.Header.BalanceBox.Current", signedLabels)
 	findLabel(workshop, "Balance.Current", labels)
 	findLabel(assembleDock, "Dock.BalanceBox.Current", labels)
 	local shopLabel = if shopShip ~= nil then UIKit.findIn(shopShip, "Balance", "TextLabel") :: TextLabel? else nil
 	if shopLabel ~= nil then
-		table.insert(labels, shopLabel)
+		table.insert(signedLabels, shopLabel)
 	end
-	if #labels == 0 then
+	if #labels + #signedLabels == 0 then
 		return
 	end
 
@@ -69,6 +70,10 @@ function BalanceController.init(
 		local text = Format.number(snapshot.balance)
 		for _, label in labels do
 			label.Text = text
+		end
+		local signedText = Format.money(snapshot.balance)
+		for _, label in signedLabels do
+			label.Text = signedText
 		end
 	end)
 end
