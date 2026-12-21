@@ -203,6 +203,8 @@ Workspace.AssemblePlaced                 Folder สร้างตอนรั�
 ReplicatedStorage.Model.Parts.<หมวด>.<แบบ>  model ของแต่ละรุ่น/แบบ ใช้ทั้งบนโต๊ะและใน Preview (เลือกแบบใน PartPreview)
                                          pivot = จุดที่เสียบ จุดปลายทาง = Attachment "Snap_..." ฝาเคส = part ชื่อขึ้นต้น Lid
 ReplicatedStorage.Model.Parts.SocketCover   ฝาพลาสติกซ็อกเก็ต LGA1700 / AM5
+ReplicatedStorage.Model.Parts.Cooler        พัดลมซีพียู LGA1700 / AM5 / AM4 (ชั่วคราว สร้างจาก models/Cooler/build_placeholder.luau)
+                                         ไม่มี = warn ครั้งเดียวแล้วข้ามขั้นใส่พัดลม
 Workspace.NPCs.MainNPCs                  ที่อยู่ของ NPC ที่ clone มา
 Workspace.NPCs.MainNPCsPath              Part: Checkpoint1 / Checkpoint2_1 / Checkpoint2_2
                                          จุดหมุนของ NPC = CFrame ของ part พอดี (ตำแหน่ง + ทิศ)
@@ -241,7 +243,7 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
 
 ไฟล์ฝั่ง client (init.client.luau ทำให้ src/client เป็น LocalScript ชื่อ Client ไฟล์อื่นเป็น ModuleScript ลูกของมัน)
   init.client.luau                     เริ่มระบบตามลำดับ Camera → Interaction → ShopState → UI (ห่อ pcall แยกกัน)
-  Util/Format.luau                     ตัวเลขเงิน "1,500" / ความคืบหน้า "(1/2)" / ข้อความ task และ requirement
+  Util/Format.luau                     number "1,500" / money "$1,500" / ความคืบหน้า "(1/2)" / ข้อความ task และ requirement
   Util/PartText.luau                   สเปกสั้นๆ ของชิ้นส่วนบนการ์ด (Assemble และ Shop & Ship)
   State/ShopState.luau                 เก็บ snapshot ล่าสุดจาก Remotes.StateChanged + subscribe (แสดงผลอย่างเดียว)
   UI/UIController.luau                 ตาราง SCREENS, goTo(), ผูกปุ่ม, ลงทะเบียนวัตถุ 3D ที่คลิกได้
@@ -267,7 +269,7 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
   UI/DialogueController.luau           รับ DialoguePayload แสดงทีละท่อน กล่องขึ้น/ปุ่ม Setting+Workshop หลบลง กดตรงไหนก็ได้เพื่อไปต่อ
                                        พิมพ์ทีละตัว + เสียง TextSFX หลังกล่องเลื่อนขึ้นเสร็จ (ค่าจังหวะอยู่บนสุดของไฟล์)
                                        หยุดนานขึ้นหลัง , . ! ? ที่ตามด้วยช่องว่าง พักการพิมพ์ระหว่าง Main ถูกซ่อน
-  UI/BalanceController.luau            ยอดเงินทุกจุด: Main / Upgrade.Header / Workshop / AssembleDock / ShopShip
+  UI/BalanceController.luau            ยอดเงินทุกจุด: Main / Workshop / AssembleDock "1,500" (มีไอคอน $) / Upgrade.Header / ShopShip "$1,500"
   UI/QuestController.luau              QuestBox (พักการแสดงระหว่าง Main ซ่อน กลับมาแล้วติ๊กเควสเก่าให้เห็นก่อนขึ้นเควสใหม่)
   UI/UpgradeController.luau            ปุ่มหมวด / การ์ด clone จาก template / Footer ส่ง PurchaseUpgrade, UpgradeStore
                                        การ์ดสร้างใหม่ทั้งหมดทุกครั้งที่ snapshot เปลี่ยนหรือเปลี่ยนหมวด
@@ -288,7 +290,8 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
 - ลำดับ: Case → Mainboard → ที่เหลือลำดับไหนก็ได้ / เอา Case หรือ Mainboard ออกไม่ได้ถ้ายังมีชิ้นที่วางหลังมัน
 - เคสมาแบบตั้งและปิดฝา ผู้เล่นถอดฝาและกดนอนเคสเอง ต้องครบทั้งสองอย่างก่อนวางชิ้นอื่น
 - คลิกการ์ด = ติดตั้ง (ไม่ลากจากการ์ดแล้ว) / คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออก / คลิกชิ้นบนโต๊ะ = สลับแท็บ
-- CPU คลิกทีละขั้น: LGA1700 / AM5 5 ขั้น, AM4 3 ขั้น (ไม่มีฝาโลหะและฝาพลาสติก) / ชิ้นอื่นเสียบเอง
+- CPU คลิกทีละขั้น: LGA1700 / AM5 6 ขั้น, AM4 4 ขั้น (ไม่มีฝาโลหะและฝาพลาสติก) ขั้นสุดท้ายคือวางพัดลมซีพียู / ชิ้นอื่นเสียบเอง
+  พัดลมเป็นลูกของ model CPU บนโต๊ะ เอา CPU ออกหรือ CANCEL แล้วพัดลมหายไปด้วย
 - แรมทีละแท่ง: กดค้างแล้วลากลงจนล็อก ช่วงท้ายฝืด ปล่อยก่อนล็อก = ลอยกลับขึ้นไป (ค่าความฝืดอยู่บนสุดของ Installer)
 - มุมกล้องหลักเปลี่ยนเฉพาะตอนนอนเคส (มองจากด้านบน) หรือตั้งเคส (มองจากด้านหน้า) เลือกเคสแล้วกล้องไม่ขยับ
 - CANCEL หรือออกจากโต๊ะกลางทาง = คาน ฝา และจำนวนในคลังกลับเหมือนเดิม
@@ -298,7 +301,8 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
 ## Shop System (เงิน / คลัง / อัปเกรด / เควส)
 - server เป็นเจ้าของข้อมูล (ShopState) client ได้แค่ snapshot ไว้แสดงผล คำขอจาก client ตรวจซ้ำที่ server เสมอ
 - เก็บในหน่วยความจำของ server เท่านั้น ยังไม่ใช้ DataStore (ตั้งใจ) ออกจากเกมแล้วเริ่มใหม่
-- เริ่มเกมเงิน 11,000 คลังว่าง (EconomyConfig) ร้านออกเงินซื้อชิ้นส่วนเอง งบลูกค้าคือเงินที่จะได้รับ ไม่ใช่เงินซื้อของ
+- เงินทั้งเกมเป็นดอลลาร์สหรัฐ จำนวนเต็ม (ราคา Pangoly 3 ธ.ค. 2026) แสดงด้วย Format.money
+- เริ่มเกมเงิน $500 คลังว่าง (EconomyConfig) ร้านออกเงินซื้อชิ้นส่วนเอง งบลูกค้าคือเงินที่จะได้รับ ไม่ใช่เงินซื้อของ
 - เงินเข้า: ลูกค้าจ่ายค่าเครื่อง + รางวัลเควส + ขายชิ้นส่วนคืน
   เงินออก: สั่งชิ้นส่วน + ซื้ออัปเกรด / อัปเลเวลร้านไม่เสียเงิน
 - สูตรเงินอยู่ใน EconomyRules ที่เดียว: ต้นทุน = ราคา × 0.90 / ขายคืน = ต้นทุน × 0.80

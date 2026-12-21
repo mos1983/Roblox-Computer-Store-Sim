@@ -15,6 +15,7 @@
 		จุด snap เป็น Attachment ในเคส: Snap_Mainboard / Snap_PSU / Snap_SSD / Snap_HDD
 		และในเมนบอร์ด: Snap_CPU / Snap_RAM1-4 / Snap_GPU / Snap_M2 (สล็อต RAM ชื่อ RamSlot1-4)
 		ReplicatedStorage.Model.Parts.SocketCover.<ซ็อกเก็ต>  ฝาพลาสติกบนซ็อกเก็ต (ไม่มี = ข้าม)
+		ReplicatedStorage.Model.Parts.Cooler.<ซ็อกเก็ต>       พัดลมซีพียูที่แถมมากับ CPU วางที่ Snap_Cooler ของ CPU (ไม่มี = warn แล้วข้าม)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,6 +47,7 @@ local LID_TIME: number = 0.45
 local TILT_TIME: number = 0.8 -- วินาทีที่เคสใช้เอนลงหรือตั้งขึ้น
 local MAX_RAM_SLOTS: number = 4 -- สล็อต RAM ใน model เมนบอร์ด (บอร์ด 2 สล็อตซ่อนช่อง 3-4)
 local COVER_NAME: string = "SocketCover"
+local COOLER_NAME: string = "Cooler"
 local STANDING_FOCUS: number = 2.6 -- กลางเคสที่ตั้งอยู่ (ค่าเดียวทุกรุ่น เปลี่ยนเคสแล้วกล้องไม่ขยับ)
 local FACING_YAW: number = -90 -- มองเข้าหาฝากระจก ด้านบนเคสอยู่ด้านบนจอทั้งตอนตั้งและตอนนอน
 
@@ -192,6 +194,31 @@ function Workbench.clear(): ()
 	end
 end
 
+-- ===== ของที่แยกตามซ็อกเก็ต (ไม่ใช่ชิ้นในแคตตาล็อก) =====
+
+-- ReplicatedStorage.Model.Parts.<folderName>.<ซ็อกเก็ต>
+local function socketTemplate(folderName: string, socket: string): Model?
+	local root = ReplicatedStorage:FindFirstChild("Model")
+	local templates = if root ~= nil then root:FindFirstChild(folderName, true) else nil
+	local template = if templates ~= nil then templates:FindFirstChild(socket) else nil
+	return if template ~= nil and template:IsA("Model") then template else nil
+end
+
+-- พัดลมที่แถมมากับซีพียูซ็อกเก็ตนี้ ผู้เรียกต้อง Clone เอง
+function Workbench.coolerTemplate(socket: string): Model?
+	local template = socketTemplate(COOLER_NAME, socket)
+	if template == nil and not warned[COOLER_NAME] then
+		warned[COOLER_NAME] = true
+		warn(`[Workbench] ไม่มี Model ReplicatedStorage.Model.Parts.{COOLER_NAME}.{socket} ข้ามขั้นใส่พัดลมซีพียู`)
+	end
+	return template
+end
+
+-- จุดวางพัดลมบนฝาโลหะของซีพียูที่วางอยู่
+function Workbench.coolerTarget(): CFrame?
+	return snapIn(placed.CPU, "Snap_Cooler")
+end
+
 -- ===== ฝาพลาสติกบนซ็อกเก็ต =====
 
 -- ใส่ฝาพลาสติกบนซ็อกเก็ตที่ยังไม่มีซีพียู (AM4 ไม่มีฝา / ไฟล์ place ไม่มี model = ข้าม)
@@ -201,11 +228,9 @@ function Workbench.addSocketCover(): ()
 		or model:FindFirstChild("SocketPlate", true) == nil then
 		return
 	end
-	local parts = ReplicatedStorage:FindFirstChild("Model")
-	local covers = if parts ~= nil then parts:FindFirstChild(COVER_NAME, true) else nil
-	local template = if covers ~= nil then covers:FindFirstChild(board.socket) else nil
+	local template = socketTemplate(COVER_NAME, board.socket)
 	local target = snapIn(model, "Snap_CPU")
-	if template == nil or not template:IsA("Model") or target == nil then
+	if template == nil or target == nil then
 		return
 	end
 	local cover = template:Clone()

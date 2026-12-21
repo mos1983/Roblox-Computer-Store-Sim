@@ -46,10 +46,11 @@
   เหลือ: เงินกู้ / ปฏิเสธออเดอร์ / Game Over, Tutorial, ปรับราคาอัปเกรดและรางวัลเควส, UI จริงของ Desktop + Shop & Ship + แผงงบ
   (⚠️ ตอนนี้ถ้าใช้เงินจนประกอบเครื่องไม่ครบ เกมจะไปต่อไม่ได้ ต้องเข้าเกมใหม่)
 - **Assemble System V2** — รอบแรกใช้ในเกมแล้ว (2026-12-21: กล้องหมุน/ซูม, เคสตั้ง ถอดฝา นอนเคส, ใส่ CPU และแรมทีละขั้น)
-  เหลือ: มินิเกมจับจังหวะ, โหมด challenge + บทลงโทษ, พัดลมซีพียู, เสียง, UI จริง ข้อตกลง คำถาม และรายการ asset อยู่ใน **docs/ASSEMBLE_V2.md**
+  เหลือ: มินิเกมจับจังหวะ, โหมด challenge + บทลงโทษ, โมเดลพัดลมซีพียูตัวจริง (ใช้ตัวชั่วคราวอยู่), เสียง, UI จริง ข้อตกลง คำถาม และรายการ asset อยู่ใน **docs/ASSEMBLE_V2.md**
 - **ที่ดูสเปกเกมในเกม** (Guidebook) — Normal / Hard ไม่บอกสเปก ผู้เล่นยังไม่มีที่เปิดดู System Requirements
   (มีไอคอนจองที่ไว้บนหน้า Desktop แล้ว กดยังไม่ได้)
-- **แหล่งข้อมูลที่ยังขาด** — ราคาของ Mainboard / RAM / PSU / Storage (docs/CRITERIA.md ข้อ 6)
+- **แหล่งข้อมูลที่ยังขาด** — ราคาครบทุกหมวดแล้ว (2026-12-21) เหลือตามรายการใน docs/Semester 2/references.txt ข้อ 12
+- **ป้ายราคาโน้ตบุ๊ก 5 ป้ายในร้านยังเป็น ฿** — `Workspace.Store.Laptops.<ชื่อเครื่อง>.PriceTag.SurfaceGui.TextLabel` (อยู่ในไฟล์ place ต้องแก้ใน Studio)
 - ผลของอัปเกรดต่อเกม (ตอนนี้นับแค่จำนวน)
 
 ### UI
@@ -644,3 +645,54 @@ SRCS เลือก: ใส่ CPU แบบคลิกทีละขั้�
 
 ยังค้าง: มินิเกมจับจังหวะ, challenge + บทลงโทษ, พัดลมซีพียู, ซิลิโคน, เสียง (คาน ฝา สลัก), UI จริง
 CLAUDE.md อัปเดตแล้ว (SRCS อนุญาต): หน้าประกอบ V2, คลังสินค้า, Desktop, หน้าคะแนน และระบบส่งเครื่อง กฎการทำงานไม่เปลี่ยน
+
+### 2026-12-21 (ต่อ) — SRCS: ทั้งเกมเป็นดอลลาร์สหรัฐ + ราคาจริงครบทุกหมวด
+- ราคาทุกชิ้นเป็น USD ของวันที่ 3 ธ.ค. 2026 จาก Pangoly ปัดเป็นดอลลาร์เต็ม (เคสใช้ราคาเฉลี่ยของ how2egypt เหมือนเดิม) ลิงก์รายรุ่นอยู่ใน docs/Semester 2/references.txt ข้อ 2
+- **เปลี่ยน 7 รุ่น** เพราะรุ่นเดิมไม่มีราคา:
+
+| id | เดิม | ใหม่ |
+|---|---|---|
+| `mb_b760m_ddr5` | MSI PRO B760M-A WIFI | MSI PRO B760M-P |
+| `ram_ddr4_8gb_3200` | Kingston FURY Beast 8GB | Crucial DDR4 8GB (2x4GB) |
+| `ram_ddr5_64gb_5600` → **`ram_ddr5_64gb_6600`** | Corsair Vengeance 64GB 5600 | Corsair Vengeance 64GB 6600 |
+| `psu_500w_std` | Cooler Master Elite 500 | Thermaltake Smart 500W |
+| `psu_550w_bronze` | Antec CSK550 | MSI MAG A550BN |
+| `psu_650w_bronze` | Corsair CV650 | MSI MAG A650BN |
+| `psu_850w_platinum` | Seasonic PRIME PX-850 | be quiet! Power Zone 2 850W |
+
+- เงินใหม่: เริ่มเกม $500 / อัปเกรด $10-20-30 / รางวัลเควส $25-40-50-60-75 / งบลูกค้าปัดเป็นหลัก $10 สูตรเงินไม่เปลี่ยน
+- ข้อความทุกหน้าเป็น `$` ผ่าน `Format.money` (ใหม่) บทพูดลูกค้าไม่มีคำว่า baht แล้ว
+- คะแนนแรมคิดใหม่ (Corsair 6600 = 100)
+ไฟล์: `Data/Components/*` ทั้ง 7, `EconomyConfig`, `UpgradeConfig`, `QuestConfig`, `RequestGenerator`, `RequestDialogue`, `DevTest`, `Format`, controller ที่แสดงเงินทั้ง 8 ตัว, `PartPreview`
+`Types.luau` และ `EconomyRules.luau` แก้แค่คอมเมนต์ / ไม่มี Remote ใหม่ ไม่แก้ไฟล์ place
+
+ทดสอบใน Studio: DevTest ผ่านทั้งชุด / เล่น 1 ออเดอร์ได้เกรด A ลูกค้าจ่าย $640 ต้นทุน $441 กำไร $199 เงิน 59 → 699 / Shop & Ship, Upgrade, Assemble, เควส, หน้าคะแนนแสดง `$` ถูกต้อง ไม่มี error ใหม่
+  (ออเดอร์นี้ประกอบถึงขั้นแรมแล้วส่งด้วยคำสั่ง ไม่ได้กดประกอบจนครบ)
+
+**ฝาก how2egypt**
+- แรม Crucial ใช้ model `DDR4` แบบทั่วไป และ B760M-P ใช้ model `PRO_B760M_A` เดิมไปก่อน ถ้าปั้นรุ่นใหม่ให้แก้ใน `PartPreview`
+- PSU 4 รุ่นเปลี่ยนยี่ห้อ ก่อนปั้น PSU ให้ดูตารางข้างบน
+
+**เรื่องสมดุลที่ควรรู้:** Ryzen 5 5600 เป็นคำตอบที่ถูกที่สุด 9 จาก 12 โจทย์ (เดิม 6) เพราะ B550M ถูกกว่า H610M ในวันอ้างอิง
+
+### 2026-12-21 (ต่อ) — SRCS: พัดลมซีพียู (โมเดลชั่วคราว) + ขั้นวางพัดลม
+- ใส่ CPU เสร็จแล้วพัดลมลอยขึ้นมาเหนือ CPU คลิกแล้วเลื่อนลงวางบนฝาโลหะ หมุด/น็อต 4 มุมกดลงเอง → LGA1700 / AM5 เป็น 6 ขั้น, AM4 เป็น 4 ขั้น
+- แถมมากับ CPU ตามที่ตกลง: ไม่มีราคา ไม่นับในคลัง ไม่มีหมวดใหม่ เอา CPU ออกหรือ CANCEL แล้วพัดลมหายไปด้วย
+- Intel ขอบฟ้าแกนทองแดง ยึดด้วยหมุด / AMD ขอบส้มแกนอลูมิเนียม ยึดด้วยน็อต ไม่มีโลโก้ **ขนาดเป็นค่าประมาณ ไม่ได้มาจากสเปกผู้ผลิต**
+ไฟล์: `Assemble/Installer` (installCooler), `Assemble/Workbench` (coolerTemplate, coolerTarget), `models/Cooler/build_placeholder.luau` (ใหม่) ไม่มี Remote ใหม่ ไม่แก้จุดเชื่อม
+
+**ต้องเพิ่ม instance นี้ในไฟล์ place ของอีกคนด้วย**
+
+| path | ชนิด |
+|---|---|
+| `ReplicatedStorage.Model.Parts.Cooler` | Folder |
+| `ReplicatedStorage.Model.Parts.Cooler.LGA1700` | Model |
+| `ReplicatedStorage.Model.Parts.Cooler.AM5` | Model |
+| `ReplicatedStorage.Model.Parts.Cooler.AM4` | Model |
+
+วิธีเพิ่ม: เปิดไฟล์ place โหมด Edit แล้ววางเนื้อหา `models/Cooler/build_placeholder.luau` ลงใน Command Bar แล้ว Save ถ้ายังไม่มี เกม warn ครั้งเดียวแล้วข้ามขั้นนี้
+
+**ฝาก how2egypt:** ตัวจริงให้แทนที่ด้วยชื่อเดิม ข้อตกลงของ model อยู่หัวไฟล์ build_placeholder (จุดหมุน และชื่อ `Fastener*`)
+
+ทดสอบใน Studio (เคส AIR 903): LGA1700, AM5, AM4 วางได้ครบขั้น / ลากแรมข้างพัดลมได้ / ตั้งเคสและปิดฝาไม่ทะลุ / CANCEL ที่ขั้นพัดลมและเอา CPU ออกแล้วกลับเหมือนเดิม / ไม่มีโมเดลแล้วข้ามขั้น ไม่มี error ใหม่
+ดูด้วยตาบนบอร์ดทั้ง 8 รุ่นพร้อมแรมเต็มช่องแล้วไม่เห็นชนกัน (B650I ชิดแรมที่สุด) ยังไม่ได้ลองกับเคสอีก 4 รุ่น

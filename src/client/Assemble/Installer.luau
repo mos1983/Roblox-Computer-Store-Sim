@@ -5,6 +5,8 @@
 	- CPU  คลิกจุดเขียวทีละขั้นตามของจริง
 	       LGA1700 / AM5: ยกคาน → เปิดฝาโลหะ → วาง CPU → ปิดฝา (ฝาพลาสติกเด้งออก) → กดคาน
 	       AM4: ยกคาน → วาง CPU → กดคาน
+	       แล้ววางพัดลมที่แถมมา คลิกพัดลมที่ลอยอยู่ = ลงบน CPU แล้วขายึดกดลงเอง (part ชื่อขึ้นต้น Fastener)
+	       พัดลมอยู่ใน model ของ CPU เอา CPU ออกแล้วพัดลมไปด้วย ไม่มีพัดลมในไฟล์ place = ข้ามขั้นนี้
 	- RAM  ทีละแท่ง: แท่งลอยเหนือช่อง กดค้างแล้วลากลงจนสลักสองข้างล็อก ช่วงท้ายฝืดเหมือนกดลงสล็อตจริง
 	       ปล่อยก่อนล็อก = แท่งลอยกลับขึ้นไป (Snap_RAM1-2 = ช่องคู่ dual channel บนบอร์ด 4 ช่อง)
 	- ที่เหลือ  เลื่อนลงเสียบเอง ไม่ต้องคลิก
@@ -42,6 +44,9 @@ local DROP_TIME: number = 0.55
 local DROP_HEIGHT: number = 1.4 -- stud ที่ชิ้นเริ่มลอยเหนือช่อง
 local ZOOM_TIME: number = 0.5 -- รอกล้องซูมก่อนชิ้นเริ่มเลื่อนลง
 local COVER_POP_HEIGHT: number = 0.7
+local COOLER_HOVER: number = 0.75 -- พัดลมลอยรอเหนือ CPU เท่านี้
+local FASTENER_PATTERN: string = "^Fastener"
+local FASTENER_TRAVEL: number = 0.08 -- ระยะที่ขายึดกดลง
 
 -- การลากแรมลงสล็อต (หน่วย stud)
 local RAM_HOVER: number = 0.9 -- แท่งลอยรออยู่เหนือช่องเท่านี้
@@ -187,12 +192,53 @@ local function lookAt(part: AnyPart, template: Model, target: CFrame): ()
 	OrbitCamera.setView(Workbench.closeUp(center, distance, 62))
 end
 
+-- พัดลมลอยรอเหนือ CPU คลิกแล้วเลื่อนลงแตะฝาโลหะ จากนั้นขายึดกดลง (step = แสดงขั้นตอนแล้วรอคลิก)
+local function installCooler(template: Model, step: (cframe: CFrame, size: Vector3, glow: Model) -> ()): ()
+	local cpu, target = Workbench.get("CPU"), Workbench.coolerTarget()
+	if cpu == nil or target == nil then
+		return
+	end
+	OrbitCamera.setView(Workbench.closeUp(target.Position + Vector3.new(0, COOLER_HOVER / 2, 0), 3.4, 48))
+	local cooler = template:Clone()
+	local fasteners: { [BasePart]: CFrame } = {} -- ตำแหน่งที่กดลงสุด เทียบกับจุดหมุนพัดลม
+	for _, descendant in cooler:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant.Name:find(FASTENER_PATTERN) ~= nil then
+			fasteners[descendant] = cooler:GetPivot():ToObjectSpace(descendant.CFrame)
+		end
+	end
+	-- lift = พัดลมลอยเหนือ CPU กี่ stud / raised = 1 ขายึดยังไม่กด 0 = กดสุด
+	local function pose(lift: number, raised: number): ()
+		local pivot = target + Vector3.new(0, lift, 0)
+		cooler:PivotTo(pivot)
+		for fastener, home in fasteners do
+			fastener.CFrame = pivot * CFrame.new(0, FASTENER_TRAVEL * raised, 0) * home
+		end
+	end
+	pose(DROP_HEIGHT, 1)
+	cooler.Parent = cpu
+	animate(HINGE_TIME, function(alpha: number): ()
+		pose(DROP_HEIGHT + (COOLER_HOVER - DROP_HEIGHT) * alpha, 1)
+	end)
+	local box, size = cooler:GetBoundingBox()
+	step(box, size, cooler)
+	animate(DROP_TIME, function(alpha: number): ()
+		pose(COOLER_HOVER * (1 - alpha), 1)
+	end)
+	animate(HINGE_TIME, function(alpha: number): ()
+		pose(0, 1 - alpha)
+	end)
+end
+
 local function installCpu(part: AnyPart, template: Model, target: CFrame, cb: Callbacks): ()
 	OrbitCamera.setView(Workbench.closeUp(target.Position, 2.3, 58))
 	local lever, plate = findHinge("SocketLever"), findHinge("SocketPlate")
-	local total = 1 + (if lever ~= nil then 2 else 0) + (if plate ~= nil then 2 else 0)
+	-- model CPU แบบรวม (ไฟล์ place เก่า) ไม่มีจุดวางพัดลม
+	local cooler = if template:FindFirstChild("Snap_Cooler", true) ~= nil
+		then Workbench.coolerTemplate((part :: Types.CPU).socket)
+		else nil
+	local total = 1 + (if lever ~= nil then 2 else 0) + (if plate ~= nil then 2 else 0) + (if cooler ~= nil then 1 else 0)
 	local index = 0
-	local function step(text: string, cframe: CFrame, size: Vector3, glow: BasePart?): ()
+	local function step(text: string, cframe: CFrame, size: Vector3, glow: PVInstance?): ()
 		index += 1
 		cb.onStep(index, total, text)
 		waitClick(cframe, size, glow)
@@ -238,6 +284,11 @@ local function installCpu(part: AnyPart, template: Model, target: CFrame, cb: Ca
 	if lever ~= nil then
 		step("Press the lever down to lock it", lever.part.CFrame, lever.part.Size, lever.part)
 		swing({ lever }, false)
+	end
+	if cooler ~= nil then
+		installCooler(cooler, function(cframe: CFrame, size: Vector3, glow: Model): ()
+			step("Place the cooler on the CPU", cframe, size, glow)
+		end)
 	end
 end
 
