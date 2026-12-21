@@ -60,7 +60,7 @@ type ScreenState = {
 	  ปุ่ม Workshop.BackToShopButton กลับ Store ผ่านจอโหลดด้วย loadingText ของ Store
 	  คลิก Assemble Table ได้ (ไปหน้า Assemble)
 	- WorkshopHUD (Day + Require) แสดงทั้งหน้า Workshop และ Assemble ตอนสลับสองหน้านี้จึงอยู่นิ่ง ไม่เลื่อนเข้า-ออก
-	- Assemble: คลิกโต๊ะประกอบแล้วกล้องเลื่อนจาก CamPart2 ไป CamPart3 (ห้องเดียวกัน ไม่มีจอโหลด)
+	- Assemble: คลิกโต๊ะประกอบแล้วกล้องเลื่อนจาก CamPart2 ไปหมุนรอบเคส (OrbitCamera ห้องเดียวกัน ไม่มีจอโหลด)
 	  GUI.Workshop ซ่อน (Balance / ปุ่ม / ข้อความ hint ไม่บังโต๊ะ) เหลือ WorkshopHUD กับ UI ของ AssembleController
 	  เปิดการคลิก 3D ไว้ให้คลิกช่องบนโต๊ะ (Slots) สลับหมวดใน AssembleDock (AssembleController)
 	  กดปุ่ม CloseTable ของ GUI.AssembleDock กลับหน้า Workshop / Submit แล้วกลับ Store
@@ -399,11 +399,6 @@ function UIController.init(): ()
 			UIController.goTo("Store")
 		end,
 		onSpentChanged = BudgetController.setSpent,
-		-- ระหว่างลากชิ้นส่วนปิดการเอียงกล้อง ปล่อยแล้วกลับเป็นค่าของหน้าที่อยู่ตอนนี้
-		setCameraLook = function(enabled: boolean): ()
-			local screen = current
-			CameraController.setLookEnabled(enabled and screen ~= nil and SCREENS[screen].look)
-		end,
 	})
 end
 

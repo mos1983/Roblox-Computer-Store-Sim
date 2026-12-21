@@ -7,7 +7,8 @@
 		InteractionService.register(computer, function() ... end, highlight)
 	- เคอร์เซอร์ชี้โดน target (part ไหนข้างในก็ได้) → Highlight ที่ให้มาค่อยๆ แสดง ชี้ออกแล้วค่อยๆ จาง
 	  (tween ผ่าน UIAnimator ตามกฎใน CLAUDE.md, Enabled เปิดค้างไว้ คุมด้วย transparency อย่างเดียว)
-	- คลิกโดน → เรียก onClick
+	- คลิกโดน → เรียก onClick (ตอนกดลง ไม่ใช่ตอนปล่อย จึงเรียก drag ต่อจากใน onClick ได้เลย)
+	- drag → ตามเคอร์เซอร์ทุกเฟรมจนกว่าจะปล่อยปุ่ม
 	- คลิกที่ UI รับไปแล้ว (gameProcessedEvent) จะไม่ทะลุมาถึงวัตถุ 3D
 	- part ที่ใสสนิทและไม่ใช่ target (เช่น CamPart2 หรือกำแพงล่องหน) ray จะทะลุผ่านไป
 	  ส่วนของทึบที่ไม่ใช่ target จะบังการคลิกเหมือนของจริง
@@ -151,6 +152,41 @@ function InteractionService.register(target: Instance, onClick: () -> (), highli
 			setHovered(nil)
 		end
 	end
+end
+
+--[[
+	ตามเคอร์เซอร์ระหว่างที่ผู้เล่นกดเมาส์ซ้าย (หรือนิ้ว) ค้างไว้ เรียกตอนที่ปุ่มกดอยู่แล้ว
+	onMove ได้ระยะที่เคอร์เซอร์ขยับในเฟรมนั้น (pixel) / onRelease เรียกครั้งเดียวตอนปล่อยหรือหน้าต่างเกมหลุดโฟกัส
+	คืนฟังก์ชันหยุดตาม (หยุดเองแล้ว onRelease ไม่ถูกเรียก)
+]]
+function InteractionService.drag(onMove: (delta: Vector2) -> (), onRelease: () -> ()): () -> ()
+	local connections: { RBXScriptConnection } = {}
+	local function stop(): ()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		table.clear(connections)
+	end
+	local function release(): ()
+		stop()
+		onRelease()
+	end
+
+	local last = UserInputService:GetMouseLocation()
+	table.insert(connections, RunService.RenderStepped:Connect(function(): ()
+		local now = UserInputService:GetMouseLocation()
+		local delta = now - last
+		last = now
+		onMove(delta)
+	end))
+	table.insert(connections, UserInputService.InputEnded:Connect(function(input: InputObject): ()
+		local inputType = input.UserInputType
+		if inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.Touch then
+			release()
+		end
+	end))
+	table.insert(connections, UserInputService.WindowFocusReleased:Connect(release))
+	return stop
 end
 
 -- เปิด/ปิดการชี้และคลิกวัตถุ 3D ทั้งหมด (ปิดแล้ว Highlight ที่ค้างอยู่จะค่อยๆ จางหาย ไม่วับ)

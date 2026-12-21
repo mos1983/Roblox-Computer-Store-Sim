@@ -3,7 +3,7 @@
 	UIAnimator.luau — ไฟล์เดียวในเกมที่เรียก TweenService (กฎใน CLAUDE.md)
 	ไฟล์อื่นที่อยากขยับ UI ต้องเรียกผ่านฟังก์ชันในนี้
 
-	- slideIn / slideOut : เลื่อน frame เข้า-ออกทางขอบบนหรือขอบล่างของจอ
+	- slideIn / slideOut : เลื่อน frame เข้า-ออกทางขอบบน ขอบล่าง หรือขอบซ้ายของจอ
 	  ขยับด้วย Position จึงไม่ขึ้นกับ AnchorPoint ที่ตั้งไว้ใน Studio
 	  ไม่ใช้วิธี fade เพราะ Frame ไม่มี GroupTransparency (มีแค่ CanvasGroup)
 	  มีเสียง SwipeSFX (UISound.swipe) เฉพาะตอนเลื่อนจริงและผู้เล่นมองเห็น (ไม่ instant และตัวแม่ไม่ถูกซ่อน)
@@ -12,6 +12,7 @@
 	- highlightIn / highlightOut : ค่อยๆ แสดง/จาง Highlight ของวัตถุ 3D (InteractionService ใช้ตอนชี้)
 	- fadeIn / fadeOut : ค่อยๆ แสดง/ซ่อน CanvasGroup ทั้งก้อนด้วย GroupTransparency (LoadingScreen ใช้)
 	- popIn : หมุนพร้อมขยายจาก 0 ขึ้นมาเป็นขนาด/มุมเดิม (เครื่องหมายถูกใน QuestBox)
+	- animate : ไล่ค่า 0 → 1 ให้ผู้เรียกเอาไปขยับเอง ใช้กับ model 3D ที่มีหลาย part (เคสและชิ้นส่วนในหน้า Assemble)
 
 	tween ใหม่บน instance เดิมจะยกเลิกตัวเก่าก่อนเสมอ กดรัวๆ ก็ไม่ตีกัน
 	และหน้าจอจะจบที่สถานะของคำสั่งล่าสุดเสมอ
@@ -24,12 +25,13 @@ local TweenService = game:GetService("TweenService")
 
 local UISound = require(script.Parent.UISound)
 
-export type Edge = "Top" | "Bottom"
+export type Edge = "Top" | "Bottom" | "Left"
 
--- เลื่อนไปหนึ่งช่วงความสูงของ parent (ScreenGui = ทั้งจอ) จะพ้นขอบจอพอดีไม่ว่าจอสูงเท่าไร
+-- เลื่อนไปหนึ่งช่วงความสูง (หรือความกว้าง) ของ parent จะพ้นขอบจอพอดีไม่ว่าจอใหญ่เท่าไร
 local EDGE_OFFSETS: { [Edge]: UDim2 } = {
 	Top = UDim2.fromScale(0, -1),
 	Bottom = UDim2.fromScale(0, 1),
+	Left = UDim2.fromScale(-1, 0),
 }
 
 local SLIDE_IN_INFO = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
@@ -308,6 +310,40 @@ function UIAnimator.popIn(guiObject: GuiObject, instant: boolean?): ()
 	guiObject.Rotation = homeRotation + POP_START_ROTATION
 	UIAnimator.tween(uiScale, POP_INFO, { Scale = base })
 	UIAnimator.tween(guiObject, POP_INFO, { Rotation = homeRotation })
+end
+
+--[[
+	ไล่ค่า alpha 0 → 1 ใน seconds วินาที (ออกตัวช้า-ถึงช้า) เรียก onStep ทุกเฟรม จบที่ onStep(1) เสมอแล้วเรียก onDone
+	คืนฟังก์ชันยกเลิก (หยุดทันที ไม่เรียก onDone)
+]]
+function UIAnimator.animate(seconds: number, onStep: (alpha: number) -> (), onDone: (() -> ())?): () -> ()
+	local value = Instance.new("NumberValue")
+	local running = true
+	value.Changed:Connect(function(alpha: number): ()
+		if running then
+			onStep(alpha)
+		end
+	end)
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	local tween = UIAnimator.tween(value, info, { Value = 1 })
+	tween.Completed:Connect(function(playbackState: Enum.PlaybackState): ()
+		if not running or playbackState ~= Enum.PlaybackState.Completed then
+			return
+		end
+		running = false
+		value:Destroy()
+		onStep(1)
+		if onDone ~= nil then
+			onDone()
+		end
+	end)
+	return function(): ()
+		if running then
+			running = false
+			UIAnimator.cancel(value)
+			value:Destroy()
+		end
+	end
 end
 
 return table.freeze(UIAnimator)

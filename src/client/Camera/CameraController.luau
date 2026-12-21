@@ -5,7 +5,8 @@
 	เกมเป็น point-and-click ผู้เล่นไม่มีตัวละคร กล้องจึงยึดไว้กับ part ที่วางไว้ในแมพ
 		โหมด Store    → Workspace.CamPart   (ห้อง Store)
 		โหมด Workshop → Workspace.CamPart2  (ห้อง Workshop)
-		โหมด Assemble → Workspace.CamPart3  (ห้อง Workshop ส่องโต๊ะประกอบ)
+		โหมด Assemble → หมุนรอบเคสได้ (OrbitCamera) ไม่ใช้การเอียงตามเคอร์เซอร์
+		                Workspace.CamPart3 ใช้เป็นตัวสำรองถ้ายังไม่มีมุมให้ไป
 	เคอร์เซอร์อิสระ กล้องเอียงตามตำแหน่งเคอร์เซอร์ได้เล็กน้อย (UIController ปิดได้ตอนมีหน้าต่างเปิดอยู่)
 
 	เปลี่ยนโหมด:
@@ -22,6 +23,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local SafeFind = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("SafeFind"))
+local OrbitCamera = require(script.Parent.OrbitCamera)
 
 export type CameraMode = "Store" | "Workshop" | "Assemble"
 
@@ -113,7 +115,8 @@ local function onRenderStep(deltaTime: number): ()
 	currentYaw += (targetYaw - currentYaw) * alpha
 	currentPitch += (targetPitch - currentPitch) * alpha
 
-	local target = part.CFrame * CFrame.Angles(0, currentYaw, 0) * CFrame.Angles(currentPitch, 0, 0)
+	local orbit = if currentMode == "Assemble" then OrbitCamera.step(deltaTime) else nil
+	local target = orbit or part.CFrame * CFrame.Angles(0, currentYaw, 0) * CFrame.Angles(currentPitch, 0, 0)
 	local from = moveFrom
 	if from == nil then
 		camera.CFrame = target
@@ -139,6 +142,7 @@ function CameraController.init(): ()
 		return
 	end
 	initialized = true
+	OrbitCamera.init()
 
 	-- ตั้ง Scriptable ตอนรันเกมเท่านั้น (ถ้าตั้งใน Studio จะเลื่อนกล้อง edit mode ไม่ได้)
 	local camera = workspace.CurrentCamera
@@ -159,6 +163,9 @@ function CameraController.init(): ()
 			if not part.Anchored then
 				warn(`[CameraController] {SafeFind.describe(part)} ควร Anchored ไม่งั้นกล้องจะร่วงตาม part`)
 			end
+			-- เป็นแค่ตัวบอกจุด กล้องหน้า Assemble หมุนไปเจอได้ ซ่อนไว้ไม่ให้บังภาพและการคลิก
+			part.Transparency = 1
+			part.CanQuery = false
 			parts[mode] = part
 		end)
 	end
@@ -193,6 +200,7 @@ function CameraController.setMode(mode: CameraMode): ()
 	end
 
 	currentMode = mode
+	OrbitCamera.setActive(mode == "Assemble")
 	currentYaw = 0
 	currentPitch = 0
 end

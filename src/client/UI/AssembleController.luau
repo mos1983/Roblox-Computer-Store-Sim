@@ -1,13 +1,16 @@
 --!strict
 --[[
 	AssembleController.luau — หน้า Assemble (โต๊ะประกอบ) ใช้ UI จริง GUI.AssembleDock
-	ประกอบลงเคสจริง ลำดับล็อกไว้ ข้ามขั้นไม่ได้:
-		1. Case       คลิกการ์ด → เคสนอนเปิดฝาข้างบนช่อง Case ของโต๊ะ
-		2. Mainboard  ปลดล็อกเมื่อมี Case แล้ว คลิกการ์ด → บอร์ดลงจุด Snap_Mainboard ในเคส
+	ประกอบลงเคสจริง (Assemble V2 ดู docs/ASSEMBLE_V2.md) ลำดับล็อกไว้ ข้ามขั้นไม่ได้:
+		1. Case       คลิกการ์ด → เคสตั้งอยู่และปิดฝา ผู้เล่นถอดฝา (คลิกฝาหรือปุ่ม) และกดปุ่มนอนเคสเอง ลำดับไหนก่อนก็ได้
+		2. Mainboard  ปลดล็อกเมื่อมี Case แล้ว คลิกการ์ด → บอร์ดเลื่อนลงในเคส
 		3. หมวดที่เหลือ (CPU / RAM / GPU / Storage / PSU) ปลดล็อกเมื่อมีทั้ง Case และ Mainboard
-		   กดค้างที่การ์ดแล้วลาก จุดที่วางได้ขึ้นกรอบเขียว เข้าใกล้แล้วดูดเข้าที่ (snap) ปล่อย = วาง
-		   ปล่อยนอกจุด = ยกเลิก / กดค้างที่ชิ้นที่วางแล้วลากออก = เอาออก
+		   คลิกการ์ด → กล้องซูมไปที่ช่อง CPU คลิกจุดเขียวทีละขั้น RAM กดค้างลากลงจนล็อกทีละแท่ง ชิ้นอื่นลงเสียบเอง (Assemble/Installer)
 		   CPU, RAM, GPU, NVMe ลงบนเมนบอร์ด / PSU, SATA SSD (2.5"), HDD (3.5") ลงช่องในเคส
+		ข้อ 2-3 ทำได้เฉพาะตอนเคสนอนและเปิดฝา
+	กล้อง: คลิกขวาค้างลาก = หมุน / ลูกกลิ้ง = ซูม (Camera/OrbitCamera) ของ 3D บนโต๊ะอยู่ใน Assemble/Workbench
+	แถบปุ่มล่างกลางจอ (ซ่อนแผง / ฝา / ท่าเคส) และแถบบอกขั้นตอน สร้างด้วยโค้ด รอ UI จริงใน Studio
+	Submit แล้วเคสปิดฝาและตั้งขึ้นเองก่อนส่ง
 	เปลี่ยนรุ่นหรือเอา Case / Mainboard ออกไม่ได้ถ้ายังมีชิ้นที่ต้องวางหลังมันอยู่ (ต้องเอาออกให้หมดก่อน)
 	คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออกจากโต๊ะ / คลิกชิ้นบนโต๊ะ = สลับไปแท็บหมวดนั้น
 	ความเข้ากันได้ (CompatibilityRules): การ์ดที่ใส่กับของบนโต๊ะไม่ได้ขึ้นป้าย NO FIT วางไม่ได้ (ชี้หรือกดเพื่อดูเหตุผลใน Hint)
@@ -20,9 +23,7 @@
 		Workspace.Workshop.Furnitures.Assemble Table.Slots.Case  Part ล่องหน จุดวางเคส (ผิวบนของ part = พื้นเคส)
 			Case.Label  SurfaceGui ชื่อหมวด แสดงตอนยังไม่มีเคส
 		ReplicatedStorage.Model.Parts.<หมวด>.<แบบ>  model ของแต่ละรุ่น (เลือกแบบและแสดงภาพหมุนบนการ์ดผ่าน PartPreview)
-			pivot ของ model = จุดที่มันเสียบ จึง PivotTo(จุด snap) ได้ตรงๆ
-			จุด snap เป็น Attachment ในเคส: Snap_Mainboard / Snap_PSU / Snap_SSD / Snap_HDD
-			และในเมนบอร์ด: Snap_CPU / Snap_RAM1-4 / Snap_GPU / Snap_M2 (สล็อต RAM ชื่อ RamSlot1-4)
+			pivot ของ model = จุดที่มันเสียบ ชื่อจุด snap และชิ้นที่ขยับได้ดูหัวไฟล์ Workbench / Installer
 		ReplicatedStorage.Remotes.DialogueShow  รับ npcId ของลูกค้าที่กำลังสั่งเครื่อง
 		ReplicatedStorage.Remotes.SubmitBuild   ส่งเครื่องที่ประกอบ
 
@@ -41,12 +42,9 @@
 		Submit (GuiButton มี Label) / CloseTable (GuiButton)
 
 	ยังไม่ทำ: ปุ่ม Guidebook / Settings, กล่อง PC Case ตรงกลางจอ
-	model ชิ้นส่วนที่วางบนโต๊ะสร้างฝั่ง client อย่างเดียว (เกม singleplayer) server รู้แค่ id ที่ส่งไปตอน Submit
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local SafeFind = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("SafeFind"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -57,7 +55,11 @@ local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local CompatibilityRules = require(Shared:WaitForChild("CompatibilityRules"))
 local EconomyRules = require(Shared:WaitForChild("EconomyRules"))
 local UIAnimator = require(script.Parent.UIAnimator)
+local UIKit = require(script.Parent.UIKit)
 local PartPreview = require(script.Parent.PartPreview)
+local Workbench = require(script.Parent.Parent.Assemble.Workbench)
+local Installer = require(script.Parent.Parent.Assemble.Installer)
+local OrbitCamera = require(script.Parent.Parent.Camera.OrbitCamera)
 local InteractionService = require(script.Parent.Parent.Interaction.InteractionService)
 local ShopState = require(script.Parent.Parent.State.ShopState)
 local Format = require(script.Parent.Parent.Util.Format)
@@ -72,13 +74,26 @@ export type Callbacks = {
 	onBack: () -> (), -- ปุ่ม CloseTable (กลับหน้า Workshop)
 	onSubmitted: () -> (), -- ส่งเครื่องแล้ว (กลับหน้าร้านไปดูลูกค้าเดินออก)
 	onSpentChanged: (price: number, cost: number) -> (), -- ราคาขายและต้นทุนรวมของชิ้นบนโต๊ะ (BudgetController) เรียกซ้ำด้วยค่าเดิมได้
-	setCameraLook: (enabled: boolean) -> (), -- ปิดการเอียงกล้องระหว่างลาก ไม่ให้โต๊ะเลื่อนหนีเคอร์เซอร์
 }
 
 type StatBox = { label: TextLabel, value: TextLabel, unit: TextLabel }
 
+-- แถบล่างกลางจอ (สร้างด้วยโค้ด)
+type BenchBar = {
+	controls: Frame, -- ปุ่มปกติ ซ่อนระหว่างติดตั้งทีละขั้น
+	panel: TextButton,
+	lid: TextButton,
+	tilt: TextButton,
+	steps: Frame,
+	stepCount: TextLabel,
+	stepText: TextLabel,
+	cancel: TextButton,
+}
+
 type Ui = {
 	root: GuiObject,
+	dock: GuiObject,
+	bench: BenchBar,
 	spent: TextLabel,
 	tabs: { [Category]: GuiButton },
 	typeTitle: TextLabel,
@@ -99,14 +114,13 @@ type Ui = {
 
 local ROOT_NAME: string = "AssembleDock"
 local SLOTS_PATH: string = "Workshop.Furnitures.Assemble Table.Slots"
--- โฟลเดอร์ใน Workspace สร้างฝั่ง client เก็บชิ้นที่วางแล้ว (ไม่อยู่ใต้โต๊ะ ไม่งั้น Highlight ของโต๊ะตอนชี้จะทับทุกชิ้น)
-local PLACED_FOLDER_NAME: string = "AssemblePlaced"
 local SLOT_LABEL_NAME: string = "Label"
 local TAB_PREFIX: string = "Tab_"
 local TEMPLATE_NAME: string = "Card1"
 local STOCK_LABEL_NAME: string = "Stock"
 local SOLD_OUT_NAME: string = "SoldOut"
 local EDGE: UIAnimator.Edge = "Bottom"
+local PANEL_EDGE: UIAnimator.Edge = "Left"
 local CHILD_TIMEOUT: number = 2
 local MAX_TIER: number = Enums.MAX_TIER
 
@@ -119,19 +133,7 @@ local REQUIRES: { [Category]: { Category } } = {
 	Storage = { "Case", "Mainboard" },
 	PSU = { "Case", "Mainboard" },
 }
--- หมวดที่วางด้วยการคลิกการ์ด ที่เหลือใช้ลากวาง
-local CLICK_CATEGORIES: { [Category]: boolean } = { Case = true, Mainboard = true }
 
--- ลากวาง
-local DRAG_START_PIXELS: number = 6 -- ต้องลากเกินนี้ก่อนถึงนับเป็นการลาก (น้อยกว่า = คลิกธรรมดา)
-local SNAP_RADIUS: number = 1.0 -- stud ระยะแนวราบจากกลางชิ้น (ตอนอยู่ที่จุด snap) ที่ดูดเข้าที่
-local GHOST_LIFT: number = 0.4 -- stud ยก model ลอยเหนือจุดที่ชี้ตอนยังไม่เข้าที่
-local MARKER_THICKNESS: number = 0.03
-local MARKER_TRANSPARENCY: number = 0.55
-
-local MAX_RAM_SLOTS: number = 4 -- สล็อต RAM ใน model เมนบอร์ด (บอร์ด 2 สล็อตซ่อนช่อง 3-4)
-local GHOST_TRANSPARENCY: number = 0.35
-local DRAG_BIND_NAME: string = "AssembleDrag"
 local HINT_FLASH_TIME: number = 2 -- วินาทีที่ข้อความเตือนค้างก่อนกลับเป็นคำแนะนำปกติ
 local HINT_COLOR: Color3 = Color3.fromRGB(141, 141, 141)
 local WARN_COLOR: Color3 = Color3.fromRGB(226, 72, 61) -- e2483d
@@ -157,10 +159,11 @@ local callbacks: Callbacks? = nil
 local shown: boolean = false
 
 local slots: { [Category]: BasePart } = {}
-local placed: { [Category]: Model } = {}
-local placedClicks: { [Category]: () -> () } = {} -- ยกเลิกการลงทะเบียนคลิกของชิ้นที่วาง
-local placedFolder: Instance? = nil
-local warnedModels: { [string]: boolean } = {} -- warn จุด snap ที่หาไม่เจอครั้งเดียวพอ
+local tableModel: Instance? = nil
+local tableHighlight: Highlight? = nil
+local panelHidden: boolean = false -- ผู้เล่นซ่อนแผงซ้ายไว้
+local stepping: boolean = false -- กำลังรอคลิกทีละขั้น (แผงซ้ายซ่อนชั่วคราว)
+local submitting: boolean = false -- กำลังปิดฝาและตั้งเคสก่อนส่ง
 local selection: BuildSelection = {}
 local orderNpcId: string? = nil -- ลูกค้าที่กำลังรอเครื่อง (ได้จาก DialogueShow)
 local lastOrderNpcId: string? = nil -- ลูกค้าคนล่าสุดที่รับออเดอร์ไปแล้ว (ส่งเครื่องแล้วก็ยังจำไว้)
@@ -170,23 +173,6 @@ local currentCategory: Category = "Case"
 local cards: { [string]: GuiObject } = {} -- id → การ์ดของหมวดที่แสดงอยู่
 local hoveredPart: AnyPart? = nil
 local hintVersion: number = 0 -- กันข้อความเตือนเก่ามาเขียนทับข้อความใหม่
-
-type Drag = {
-	part: AnyPart,
-	fromTable: boolean, -- ลาก model ที่วางอยู่แล้วออกจากช่อง (ไม่ใช่ลากจากการ์ด)
-	startPosition: Vector2,
-	started: boolean, -- เลยระยะ DRAG_START_PIXELS แล้ว
-	ghost: Model?,
-	highlight: Highlight?,
-	marker: BasePart?, -- กรอบเขียวตรงจุดที่วางได้
-	centerOffset: Vector3, -- กลางกล่องของ model เทียบกับ pivot (ใช้วัดระยะ snap และให้ ghost อยู่ใต้เคอร์เซอร์)
-	boxSize: Vector3, -- ขนาดกล่องของ model ตอนยังไม่หมุน
-	snapped: boolean,
-}
-local drag: Drag? = nil
-local tableModel: Instance? = nil
-local dragRayParams = RaycastParams.new()
-dragRayParams.FilterType = Enum.RaycastFilterType.Include
 
 -- ===== หา UI =====
 
@@ -198,6 +184,45 @@ local function findStatBox(stats: Instance, name: string): StatBox?
 		return nil
 	end
 	return { label = label, value = value, unit = unit }
+end
+
+-- แถบปุ่มล่างกลางจอ อยู่ใน root จึงเลื่อนเข้า-ออกพร้อมแผงซ้าย
+local function createBenchBar(root: GuiObject): BenchBar
+	local bar = Instance.new("Frame")
+	bar.Name = "BenchBar"
+	bar.AnchorPoint = Vector2.new(0.5, 1)
+	bar.Position = UDim2.new(0.5, 15, 1, -29)
+	bar.Size = UDim2.fromOffset(820, 77)
+	bar.BackgroundTransparency = 1
+	bar.Parent = root
+	UIKit.fitToScreen(bar, root)
+
+	local colors = UIKit.COLORS
+	local controls = UIKit.frame(bar, "Controls", Vector2.zero, Vector2.new(820, 77), colors.PANEL, 0)
+	controls.BackgroundTransparency = 1
+	local function button(name: string, order: number): TextButton
+		local created = UIKit.button(controls, name, Vector2.new(order * 278, 0), Vector2.new(264, 70), 26, colors.BLUE, 12, "")
+		UIKit.shadow(created, colors.PANEL_SHADOW, 7)
+		return created
+	end
+
+	local steps = UIKit.frame(bar, "Steps", Vector2.zero, Vector2.new(820, 77), colors.PANEL, 12)
+	UIKit.shadow(steps, colors.PANEL_SHADOW, 7)
+	steps.Visible = false
+	local stepCount = UIKit.label(steps, "Count", Vector2.new(24, 0), Vector2.new(120, 77), 24, colors.GREEN, "")
+	local stepText = UIKit.label(steps, "Text", Vector2.new(140, 0), Vector2.new(510, 77), 26, colors.WHITE, "")
+	stepText.TextWrapped = true
+	local cancel = UIKit.button(steps, "Cancel", Vector2.new(664, 12), Vector2.new(140, 53), 24, colors.RED, 10, "CANCEL")
+	return {
+		controls = controls,
+		panel = button("Panel", 0),
+		lid = button("Lid", 1),
+		tilt = button("Tilt", 2),
+		steps = steps,
+		stepCount = stepCount,
+		stepText = stepText,
+		cancel = cancel,
+	}
 end
 
 local function loadUi(gui: Instance): Ui?
@@ -214,6 +239,7 @@ local function loadUi(gui: Instance): Ui?
 		end
 	end
 
+	local dock = SafeFind.path(root, "Dock", "GuiObject", CHILD_TIMEOUT) :: GuiObject?
 	local spent = SafeFind.path(root, "Dock.BalanceBox.Spent", "TextLabel", CHILD_TIMEOUT) :: TextLabel?
 	local typeTitle = SafeFind.path(root, "Dock.Models.TypeTitle", "TextLabel", CHILD_TIMEOUT) :: TextLabel?
 	local hint = SafeFind.path(root, "Dock.Models.Hint", "TextLabel", CHILD_TIMEOUT) :: TextLabel? -- ไม่มีก็แค่ไม่มีคำแนะนำ
@@ -223,7 +249,7 @@ local function loadUi(gui: Instance): Ui?
 	local submit = SafeFind.path(root, "Submit", "GuiButton", CHILD_TIMEOUT) :: GuiButton?
 	local submitLabel = SafeFind.path(root, "Submit.Label", "TextLabel", CHILD_TIMEOUT) :: TextLabel?
 	local close = SafeFind.path(root, "CloseTable", "GuiButton", CHILD_TIMEOUT) :: GuiButton?
-	if spent == nil or typeTitle == nil or list == nil or template == nil or stats == nil
+	if dock == nil or spent == nil or typeTitle == nil or list == nil or template == nil or stats == nil
 		or submit == nil or submitLabel == nil or close == nil then
 		return nil
 	end
@@ -242,6 +268,8 @@ local function loadUi(gui: Instance): Ui?
 
 	return {
 		root = root,
+		dock = dock,
+		bench = createBenchBar(root),
 		spent = spent,
 		tabs = tabs,
 		typeTitle = typeTitle,
@@ -350,6 +378,21 @@ local function nextRequired(): Category?
 	return nil
 end
 
+-- เคสยังไม่พร้อมให้วางชิ้นข้างใน: บอกสิ่งที่ต้องทำก่อน (nil = พร้อม)
+local function benchMessage(category: Category): string?
+	if category == "Case" or selection.Case == nil or Workbench.isReady() then
+		return nil
+	elseif not Workbench.isLidOff() then
+		return "Remove the case lid first"
+	end
+	return "Lay the case down first"
+end
+
+-- ห้ามสั่งอะไรเพิ่ม: กำลังติดตั้ง ส่งเครื่อง หรือเคสกำลังขยับ
+local function isBusy(): boolean
+	return submitting or Installer.isActive() or Workbench.isMoving()
+end
+
 local function lockedMessage(category: Category): string
 	return `Place a {missingBefore(category) or category} first`
 end
@@ -377,6 +420,10 @@ local function refreshHint(): ()
 	end
 	hintVersion += 1
 	label.TextColor3 = hintColor
+	if submitting then
+		label.Text = "Closing the case..."
+		return
+	end
 	-- ชี้การ์ดที่มีปัญหา = บอกเหตุผล / ไม่ได้ชี้ = ปัญหาของเครื่องบนโต๊ะ (ถ้ามี) หรือคำแนะนำปกติ
 	local hovered = hoveredPart
 	if hovered ~= nil then
@@ -399,10 +446,9 @@ local function refreshHint(): ()
 		label.TextColor3 = if buildIssue.kind == "Fit" then WARN_COLOR else LOW_COLOR
 	elseif not isUnlocked(currentCategory) then
 		label.Text = lockedMessage(currentCategory)
-	elseif CLICK_CATEGORIES[currentCategory] then
-		label.Text = "Click a card to place it"
 	else
-		label.Text = "Drag a card into the case"
+		label.Text = benchMessage(currentCategory)
+			or (if selection[currentCategory] ~= nil then "Click the picked card to remove it" else "Click a card to install it")
 	end
 end
 
@@ -506,7 +552,7 @@ local function refreshSubmit(): ()
 	local issue = BuildRules.issues(selection)[1]
 	local complete = BuildRules.isComplete(selection)
 	local missingStock = tableMissingStock()
-	local ready = orderNpcId ~= nil and complete and issue == nil and not missingStock
+	local ready = orderNpcId ~= nil and complete and issue == nil and not missingStock and not isBusy()
 	current.submitLabel.Text = if orderNpcId == nil
 		then "NO ORDER"
 		elseif missingStock then "OUT OF STOCK"
@@ -535,156 +581,8 @@ end
 -- ป้ายบนช่องแสดงเฉพาะหมวดที่ปลดล็อกแล้วและยังว่าง ผู้เล่นเห็นว่าขั้นต่อไปวางตรงไหน
 local function refreshSlotLabels(): ()
 	for _, category in Enums.CategoryList do
-		setSlotLabel(category, placed[category] == nil and isUnlocked(category))
+		setSlotLabel(category, Workbench.get(category) == nil and isUnlocked(category))
 	end
-end
-
-local function removePlaced(category: Category): ()
-	local unregister = placedClicks[category]
-	if unregister ~= nil then
-		placedClicks[category] = nil
-		unregister()
-	end
-	local model = placed[category]
-	if model ~= nil then
-		placed[category] = nil
-		model:Destroy()
-	end
-end
-
--- ตำแหน่ง Attachment ชื่อ name ใน model ที่วางอยู่ (nil = ยังไม่ได้วาง หรือ model ไม่มีจุดนี้)
-local function snapIn(model: Model?, name: string): CFrame?
-	if model == nil then
-		return nil
-	end
-	local attachment = model:FindFirstChild(name, true)
-	if attachment ~= nil and attachment:IsA("Attachment") then
-		return attachment.WorldCFrame
-	end
-	local key = `{model.Name}.{name}`
-	if not warnedModels[key] then
-		warnedModels[key] = true
-		warn(`[AssembleController] ไม่มี Attachment {name} ใน model {model.Name} วางชิ้นที่ต้องใช้จุดนี้ไม่ได้`)
-	end
-	return nil
-end
-
--- จุดที่ pivot ของรุ่นนี้ต้องไปอยู่ตอนวาง (เคส = ผิวบนของช่อง Case / ชิ้นอื่น = Attachment ในเคสหรือบอร์ด)
-local function snapTarget(part: AnyPart): CFrame?
-	local category = part.category
-	if category == "Case" then
-		local slot = slots.Case
-		if slot == nil then
-			return nil
-		end
-		-- หมุนตามแกนโลก (ไม่ใช่ตามช่อง) เพื่อให้ด้านบนของเคสชี้ขึ้นจอเสมอ
-		return CFrame.new(slot.Position + Vector3.new(0, slot.Size.Y / 2, 0))
-	elseif category == "Mainboard" then
-		return snapIn(placed.Case, "Snap_Mainboard")
-	elseif category == "CPU" then
-		return snapIn(placed.Mainboard, "Snap_CPU")
-	elseif category == "RAM" then
-		return snapIn(placed.Mainboard, "Snap_RAM1")
-	elseif category == "GPU" then
-		return snapIn(placed.Mainboard, "Snap_GPU")
-	elseif category == "PSU" then
-		return snapIn(placed.Case, "Snap_PSU")
-	end
-	local kind = (part :: Types.Storage).storageKind
-	if kind == "NVMe" then
-		return snapIn(placed.Mainboard, "Snap_M2")
-	end
-	return snapIn(placed.Case, if kind == "HDD" then "Snap_HDD" else "Snap_SSD")
-end
-
--- สล็อต RAM ที่ใช้ได้บนบอร์ดที่วางอยู่
-local function boardRamSlots(): number
-	local board = selectedPart("Mainboard")
-	return if board ~= nil then math.min((board :: Types.Mainboard).ramSlots, MAX_RAM_SLOTS) else MAX_RAM_SLOTS
-end
-
--- สร้าง model ของรุ่นนี้ (pivot = จุดเสียบ) RAM = หลายแท่งตาม sticks เรียงตามสล็อตบนบอร์ด
--- RAM เกินจำนวนสล็อตวางเท่าที่ลง (ปกติไม่เกิด เพราะ CompatibilityRules ไม่ให้วางตั้งแต่แรก)
-local function buildModel(part: AnyPart): Model?
-	local template = PartPreview.template(part)
-	if template == nil then
-		return nil
-	end
-	if part.category ~= "RAM" then
-		return template:Clone()
-	end
-	local group = Instance.new("Model")
-	group.Name = template.Name
-	local first = snapIn(placed.Mainboard, "Snap_RAM1")
-	local count = math.min((part :: Types.RAM).sticks, boardRamSlots())
-	for index = 1, math.max(count, 1) do
-		local slot = snapIn(placed.Mainboard, `Snap_RAM{index}`)
-		local stick = template:Clone()
-		stick:PivotTo(if first ~= nil and slot ~= nil then first:ToObjectSpace(slot) else CFrame.identity)
-		stick.Parent = group
-	end
-	group.WorldPivot = CFrame.identity
-	return group
-end
-
--- บอร์ด 2 สล็อต: ซ่อนสล็อต RAM ที่เกิน
-local function fitRamSlots(board: Model, ramSlots: number): ()
-	for index = ramSlots + 1, MAX_RAM_SLOTS do
-		local slot = board:FindFirstChild(`RamSlot{index}`, true)
-		if slot ~= nil and slot:IsA("BasePart") then
-			slot.Transparency = 1
-		end
-	end
-end
-
-local onPlacedClicked: (category: Category) -> () -- ประกาศไว้ก่อน ตัวจริงอยู่ข้างล่าง
-
-local function getPlacedFolder(): Instance
-	local folder = placedFolder
-	if folder ~= nil and folder.Parent ~= nil then
-		return folder
-	end
-	local created = Instance.new("Folder")
-	created.Name = PLACED_FOLDER_NAME
-	created.Parent = workspace
-	placedFolder = created
-	-- ray ของการลากโดนทั้งโต๊ะและชิ้นที่วางแล้ว (วางลงบนเคส/บอร์ดได้)
-	local filter: { Instance } = { created }
-	if tableModel ~= nil then
-		table.insert(filter, tableModel)
-	end
-	dragRayParams.FilterDescendantsInstances = filter
-	return created
-end
-
--- วาง model ของรุ่นที่เลือกไว้ของหมวดนี้ลงจุด snap
-local function placeModel(category: Category): ()
-	removePlaced(category)
-	local part = selectedPart(category)
-	if part == nil then
-		return
-	end
-	local target = snapTarget(part)
-	local model = if target ~= nil then buildModel(part) else nil
-	if target == nil or model == nil then
-		return -- warn ไปแล้ว (selection ยังอยู่ ส่งเครื่องได้ตามปกติ)
-	end
-	model:PivotTo(target)
-	if category == "Mainboard" then
-		fitRamSlots(model, boardRamSlots())
-	end
-	model.Parent = getPlacedFolder()
-	placed[category] = model
-	placedClicks[category] = InteractionService.register(model, function(): ()
-		onPlacedClicked(category)
-	end)
-end
-
-local function clearTable(): ()
-	for _, category in Enums.CategoryList do
-		removePlaced(category)
-	end
-	table.clear(selection)
 end
 
 -- ===== การ์ดรุ่น =====
@@ -740,6 +638,51 @@ local function refreshCards(): ()
 	end
 end
 
+-- ===== แถบปุ่มล่างกลางจอ =====
+
+local function setBenchButton(button: TextButton, text: string, enabled: boolean, highlighted: boolean): ()
+	button.Text = text
+	button.Interactable = enabled
+	button.BackgroundColor3 = if not enabled then GRAY elseif highlighted then GREEN else UIKit.COLORS.BLUE
+	button.TextColor3 = if enabled and highlighted then BLACK else WHITE
+end
+
+-- ปุ่มเขียว = สิ่งที่ต้องทำก่อนวางชิ้นต่อไป
+local function refreshBench(): ()
+	local current = ui
+	if current == nil then
+		return
+	end
+	local bench = current.bench
+	local enabled = Workbench.get("Case") ~= nil and not isBusy()
+	local lidOff, lying = Workbench.isLidOff(), Workbench.isLying()
+	setBenchButton(bench.panel, if panelHidden then "SHOW PARTS" else "HIDE PARTS", true, false)
+	setBenchButton(bench.lid, if lidOff then "CLOSE LID" else "REMOVE LID", enabled and Workbench.hasLid(), not lidOff)
+	setBenchButton(bench.tilt, if lying then "STAND CASE UP" else "LAY CASE DOWN", enabled, not lying)
+	bench.controls.Visible = not stepping
+	bench.steps.Visible = stepping
+end
+
+-- แผงซ้ายซ่อนเมื่อผู้เล่นสั่งซ่อน หรือกำลังคลิกทีละขั้น (จบแล้วกลับมาเอง)
+local function applyPanel(instant: boolean?): ()
+	local current = ui
+	if current == nil then
+		return
+	end
+	if panelHidden or stepping then
+		UIAnimator.slideOut(current.dock, PANEL_EDGE, instant)
+	else
+		UIAnimator.slideIn(current.dock, PANEL_EDGE, instant)
+	end
+end
+
+local function showOverview(): ()
+	local view = Workbench.overview()
+	if view ~= nil then
+		OrbitCamera.setView(view)
+	end
+end
+
 local refreshTabs: () -> () -- ประกาศไว้ก่อน ตัวจริงอยู่ข้างล่าง
 
 local function refreshAll(): ()
@@ -750,6 +693,7 @@ local function refreshAll(): ()
 	refreshSlotLabels()
 	refreshHint()
 	refreshTabs()
+	refreshBench()
 end
 
 local showCategory: (category: Category) -> () -- ประกาศไว้ก่อน ตัวจริงอยู่ข้างล่าง
@@ -761,22 +705,102 @@ local function tryRemove(category: Category): boolean
 		flashHint(message)
 		return false
 	end
+	local wasLying = Workbench.isLying()
 	selection[category] = nil
-	removePlaced(category)
+	Workbench.remove(category)
+	if category == "CPU" then
+		Workbench.addSocketCover() -- ซ็อกเก็ตว่างแล้ว ใส่ฝาพลาสติกกลับ
+	elseif category == "Case" and wasLying then
+		showOverview()
+	end
 	return true
 end
 
--- วางรุ่น id ของหมวดนี้ (เปลี่ยนรุ่นได้ถ้าไม่มีชิ้นที่ต้องวางหลังมัน ผู้เรียกตรวจไว้แล้ว)
-local function place(category: Category, id: string): ()
-	selection[category] = id
-	placeModel(category)
+-- วางเสร็จแล้วไปแท็บถัดไป: ขั้นบังคับที่ยังขาด หรือหมวดแรกที่ยังว่าง (ครบแล้วอยู่แท็บเดิม)
+local function goToNextCategory(): ()
+	local nextCategory = nextRequired()
+	if nextCategory == nil then
+		for _, other in Enums.CategoryList do
+			if selection[other] == nil then
+				nextCategory = other
+				break
+			end
+		end
+	end
+	if nextCategory ~= nil and nextCategory ~= currentCategory then
+		showCategory(nextCategory)
+	else
+		refreshAll()
+	end
 end
 
--- คลิกการ์ด: เลือกรุ่นนี้ / คลิกรุ่นที่เลือกอยู่ซ้ำ = เอาออกจากโต๊ะ
--- วางขั้นบังคับ (Case / Mainboard) เสร็จแล้วพาไปแท็บขั้นถัดไปให้เอง
+-- ออกจากโหมดคลิกทีละขั้น แผงกลับมาและกล้องถอยออก
+local function endInstall(): ()
+	stepping = false
+	applyPanel()
+	showOverview()
+end
+
+local function cancelInstall(): ()
+	if Installer.isActive() then
+		Installer.cancel()
+		endInstall()
+		refreshAll()
+	end
+end
+
+-- ติดตั้งรุ่นนี้ (ผู้เรียกตรวจแล้วว่าวางได้) selection เปลี่ยนเมื่อติดตั้งเสร็จ ยกเลิกกลางทาง = หมวดนี้ว่าง
+local function install(part: AnyPart): ()
+	local category = part.category
+	if category == "Case" then
+		-- เลือกเคสแล้วกล้องอยู่ที่เดิม ยกเว้นเปลี่ยนรุ่นตอนเคสเก่านอนอยู่ (เคสใหม่ตั้งขึ้น)
+		local wasLying = selection.Case ~= nil and Workbench.isLying()
+		selection.Case = part.id
+		Workbench.placeCase(part)
+		if wasLying then
+			showOverview()
+		end
+		goToNextCategory()
+		return
+	end
+	if selection[category] ~= nil then
+		tryRemove(category)
+	end
+	Installer.start(part, {
+		onStep = function(index: number, total: number, text: string): ()
+			local current = ui
+			if current == nil then
+				return
+			end
+			current.bench.stepCount.Text = `STEP {index}/{total}`
+			current.bench.stepText.Text = text
+			if not stepping then
+				stepping = true
+				applyPanel()
+				refreshBench()
+			end
+		end,
+		onDone = function(): ()
+			selection[category] = part.id
+			endInstall()
+			goToNextCategory()
+		end,
+	})
+	refreshAll()
+end
+
+-- คลิกการ์ด: ติดตั้งรุ่นนี้ / คลิกรุ่นที่ติดตั้งอยู่ซ้ำ = เอาออกจากโต๊ะ
 local function toggle(category: Category, id: string): ()
+	if isBusy() then
+		return
+	end
 	if not isUnlocked(category) then
 		flashHint(lockedMessage(category))
+		return
+	end
+	local notReady = benchMessage(category)
+	if notReady ~= nil then
+		flashHint(notReady)
 		return
 	end
 	if selection[category] == id then
@@ -797,233 +821,32 @@ local function toggle(category: Category, id: string): ()
 		flashHint(message)
 		return
 	end
-	place(category, id)
-	refreshAll()
-	if CLICK_CATEGORIES[category] then
-		-- ขั้นบังคับที่ยังขาด หรือครบแล้วไปหมวดแรกที่ยังว่าง (ตามลำดับแท็บ)
-		local nextCategory = nextRequired()
-		if nextCategory == nil then
-			for _, other in Enums.CategoryList do
-				if selection[other] == nil then
-					nextCategory = other
-					break
-				end
-			end
-		end
-		if nextCategory ~= nil and nextCategory ~= currentCategory then
-			showCategory(nextCategory)
-		end
+	if part ~= nil then
+		install(part)
 	end
 end
 
--- ===== ลากวาง (หมวดที่ไม่อยู่ใน CLICK_CATEGORIES) =====
-
-local dragEndedClock: number = -math.huge -- เวลาที่ลากเสร็จล่าสุด กัน Activated ของการ์ดที่ตามมาหลังปล่อย
-
-local function setCameraLook(enabled: boolean): ()
-	local cb = callbacks
-	if cb ~= nil then
-		cb.setCameraLook(enabled)
-	end
-end
-
--- model โปร่งแสงที่ลอยตามเคอร์เซอร์ ray ทะลุได้ (ไม่บังการคลิกและการหาตำแหน่งบนโต๊ะ)
-local function makeGhost(part: AnyPart): (Model?, Highlight?)
-	local ghost = buildModel(part)
-	if ghost == nil then
-		return nil, nil
-	end
-	for _, descendant in ghost:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			descendant.Anchored = true
-			descendant.CanCollide = false
-			descendant.CanTouch = false
-			descendant.CanQuery = false
-			descendant.Transparency = math.max(descendant.Transparency, GHOST_TRANSPARENCY)
-		end
-	end
-	local highlight = Instance.new("Highlight")
-	highlight.FillColor = GREEN
-	highlight.FillTransparency = 1
-	highlight.OutlineColor = WHITE
-	highlight.Parent = ghost
-	return ghost, highlight
-end
-
--- ความสูงของ model ที่อยู่ต่ำกว่า pivot เมื่อหมุนตามจุด snap (ชิ้นที่วางราบ = 0 / ไดรฟ์ที่เสียบตั้ง = ครึ่งหนึ่งของความยาว)
-local function heightBelowPivot(rotation: CFrame, size: Vector3): number
-	return math.abs(rotation:VectorToWorldSpace(Vector3.new(size.X, 0, size.Z)).Y) / 2
-end
-
--- กรอบเขียวบนจุดที่รุ่นนี้วางได้ ขนาดเท่าเงาของ model ที่มองจากด้านบน (ray ทะลุได้)
-local function makeMarker(target: CFrame, centerOffset: Vector3, size: Vector3): BasePart
-	local marker = Instance.new("Part")
-	marker.Name = "AssembleSnapMarker"
-	marker.Anchored = true
-	marker.CanCollide = false
-	marker.CanTouch = false
-	marker.CanQuery = false
-	marker.CastShadow = false
-	marker.Material = Enum.Material.Neon
-	marker.Color = GREEN
-	marker.Transparency = MARKER_TRANSPARENCY
-	-- นอนราบตามแกนโลกเสมอ (จุด snap หมุนทีละ 90 องศาเท่านั้น)
-	local worldSize = target:VectorToWorldSpace(size)
-	local center = target:PointToWorldSpace(centerOffset)
-	local height = target.Position.Y - heightBelowPivot(target.Rotation, size) + MARKER_THICKNESS
-	marker.Size = Vector3.new(math.abs(worldSize.X), MARKER_THICKNESS, math.abs(worldSize.Z))
-	marker.CFrame = CFrame.new(center.X, height, center.Z)
-	marker.Parent = workspace
-	return marker
-end
-
--- ทุกเฟรมระหว่างกดค้าง: เลยระยะเริ่มแล้วสร้าง ghost, ยิง ray ลงโต๊ะ, ใกล้ช่องพอ = ดูดเข้าช่อง
-local function updateDrag(_deltaTime: number): ()
-	local current = drag
-	if current == nil then
+local function toggleLid(): ()
+	if isBusy() then
 		return
 	end
-	local mouse = UserInputService:GetMouseLocation()
-	local category = current.part.category
-
-	if not current.started then
-		if (mouse - current.startPosition).Magnitude < DRAG_START_PIXELS then
-			return
-		end
-		current.started = true
-		if current.fromTable then
-			removePlaced(category) -- หยิบออกจากช่อง (selection ยังอยู่จนกว่าจะปล่อย)
-			refreshSlotLabels()
-		end
-		current.ghost, current.highlight = makeGhost(current.part)
-		local ghost = current.ghost
-		if ghost ~= nil then
-			local boxCFrame, boxSize = ghost:GetBoundingBox() -- ghost ยังอยู่ที่ identity = pivot
-			current.centerOffset = boxCFrame.Position
-			current.boxSize = boxSize
-			local target = snapTarget(current.part)
-			if target ~= nil then
-				current.marker = makeMarker(target, boxCFrame.Position, boxSize)
-			end
-		end
-		setCameraLook(false)
-	end
-
-	local ghost = current.ghost
-	local camera = workspace.CurrentCamera
-	if ghost == nil or camera == nil then
-		return
-	end
-	local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
-	local result = workspace:Raycast(ray.Origin, ray.Direction * 100, dragRayParams)
-	if result == nil then
-		ghost.Parent = nil -- ชี้นอกโต๊ะ (หรือบนแผง Dock) ซ่อน ghost
-		current.snapped = false
-		return
-	end
-
-	-- วัดจากกลางชิ้นตอนอยู่ที่จุด snap ถึงจุดที่ชี้ (ชิ้นยาวอย่าง GPU จุดเสียบอยู่ปลาย ไม่ใช่กลาง)
-	local target = snapTarget(current.part)
-	local center = current.centerOffset
-	local snapped = false
-	if target ~= nil then
-		local offset = result.Position - target:PointToWorldSpace(center)
-		snapped = Vector3.new(offset.X, 0, offset.Z).Magnitude <= SNAP_RADIUS
-	end
-	if snapped and target ~= nil then
-		ghost:PivotTo(target)
-	else
-		-- ลอยเหนือจุดที่ชี้ กลางชิ้นอยู่ใต้เคอร์เซอร์
-		local rotation = if target ~= nil then target.Rotation else CFrame.identity
-		local lift = GHOST_LIFT + heightBelowPivot(rotation, current.boxSize)
-		local position = result.Position + Vector3.new(0, lift, 0) - rotation:VectorToWorldSpace(Vector3.new(center.X, 0, center.Z))
-		ghost:PivotTo(rotation + position)
-	end
-	current.snapped = snapped
-	local highlight = current.highlight
-	if highlight ~= nil then
-		highlight.OutlineColor = if snapped then GREEN else WHITE
-		highlight.FillTransparency = if snapped then 0.6 else 1
-	end
-	ghost.Parent = workspace
+	Workbench.setLidOff(not Workbench.isLidOff(), refreshAll)
+	refreshAll() -- ปิดปุ่มระหว่างฝาเลื่อน
 end
 
-local function stopDrag(): Drag?
-	local current = drag
-	if current == nil then
-		return nil
-	end
-	drag = nil
-	RunService:UnbindFromRenderStep(DRAG_BIND_NAME)
-	if current.ghost ~= nil then
-		current.ghost:Destroy()
-	end
-	if current.marker ~= nil then
-		current.marker:Destroy()
-	end
-	return current
-end
-
--- เริ่มกดค้าง (ยังไม่นับเป็นการลากจนกว่าเคอร์เซอร์จะเลื่อนเกิน DRAG_START_PIXELS)
-local function beginDrag(part: AnyPart, fromTable: boolean): ()
-	if drag ~= nil or not shown or CLICK_CATEGORIES[part.category] or not isUnlocked(part.category) then
+local function toggleTilt(): ()
+	if isBusy() then
 		return
 	end
-	-- ใส่กับของบนโต๊ะไม่ได้หรือของหมด = ลากไม่ขึ้น บอกเหตุผลแทน (ชิ้นที่วางอยู่แล้วลากออกได้เสมอ)
-	local message = if fromTable then nil else blockedMessage(part)
-	if message ~= nil then
-		flashHint(message)
-		return
-	end
-	drag = {
-		part = part,
-		fromTable = fromTable,
-		startPosition = UserInputService:GetMouseLocation(),
-		started = false,
-		ghost = nil,
-		highlight = nil,
-		marker = nil,
-		centerOffset = Vector3.zero,
-		boxSize = Vector3.zero,
-		snapped = false,
-	}
-	-- หลังกล้องอัปเดตแล้ว (CameraController = Camera + 1, InteractionService = Camera + 2)
-	RunService:BindToRenderStep(DRAG_BIND_NAME, Enum.RenderPriority.Camera.Value + 3, updateDrag)
-end
-
--- ปล่อยเมาส์: เข้าช่อง = วาง / ไม่เข้าช่อง = ยกเลิก (ถ้าหยิบมาจากโต๊ะ = เอาออก)
-local function endDrag(): ()
-	local finished = stopDrag()
-	if finished == nil or not finished.started then
-		return -- ไม่ได้ลากจริง เป็นคลิกธรรมดา (การ์ดจัดการผ่าน Activated)
-	end
-	dragEndedClock = os.clock()
-	setCameraLook(shown)
-
-	local category = finished.part.category
-	if finished.snapped then
-		place(category, finished.part.id)
-	elseif finished.fromTable then
-		selection[category] = nil -- หมวดที่ลากได้ไม่มีชิ้นไหนต้องวางหลังมัน เอาออกได้เลย
-	end
+	Workbench.setLying(not Workbench.isLying(), refreshAll)
+	showOverview()
 	refreshAll()
 end
 
--- ยกเลิกกลางทาง (ออกจากหน้า Assemble / ส่งเครื่อง) ชิ้นที่หยิบจากโต๊ะกลับเข้าช่องเดิม
-local function cancelDrag(): ()
-	local cancelled = stopDrag()
-	if cancelled ~= nil and cancelled.started and cancelled.fromTable then
-		placeModel(cancelled.part.category)
-		refreshSlotLabels()
-	end
-end
-
-local function onInputEnded(input: InputObject, _gameProcessedEvent: boolean): ()
-	-- ไม่สน gameProcessedEvent: ปล่อยบน UI ก็ต้องจบการลาก
-	local inputType = input.UserInputType
-	if inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.Touch then
-		endDrag()
-	end
+local function togglePanel(): ()
+	panelHidden = not panelHidden
+	applyPanel()
+	refreshBench()
 end
 
 local function setText(card: GuiObject, name: string, text: string): ()
@@ -1096,26 +919,9 @@ local function makeCard(current: Ui, part: AnyPart, order: number): ()
 
 	local selectButton = card:FindFirstChild("Select")
 	if selectButton ~= nil and selectButton:IsA("GuiButton") then
-		local dragged = not CLICK_CATEGORIES[part.category]
 		selectButton.Activated:Connect(function(): ()
-			if not dragged then
-				toggle(part.category, part.id)
-			elseif os.clock() - dragEndedClock < 0.2 then
-				return -- เพิ่งลากเสร็จแล้วปล่อยบนการ์ด ไม่นับเป็นคลิก
-			elseif selection[part.category] == part.id then
-				toggle(part.category, part.id) -- คลิกรุ่นที่วางอยู่ซ้ำ = เอาออก
-			elseif blockedMessage(part) == nil then -- วางไม่ได้ = beginDrag บอกเหตุผลไปแล้ว
-				flashHint("Drag the card onto the table")
-			end
+			toggle(part.category, part.id)
 		end)
-		if dragged then
-			selectButton.InputBegan:Connect(function(input: InputObject): ()
-				local inputType = input.UserInputType
-				if inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.Touch then
-					beginDrag(part, false)
-				end
-			end)
-		end
 		selectButton.MouseEnter:Connect(function(): ()
 			hoveredPart = part
 			refreshStats()
@@ -1190,32 +996,38 @@ function showCategory(category: Category): ()
 end
 
 -- ผู้เล่นขอเปลี่ยนหมวด (แท็บ / คลิกช่องบนโต๊ะ) หมวดที่ยังล็อกไม่เปลี่ยน แค่เตือน
-local function requestCategory(category: Category): boolean
-	if not isUnlocked(category) then
-		flashHint(lockedMessage(category))
-		return false
-	end
-	if category ~= currentCategory then
-		showCategory(category)
-	end
-	return true
-end
-
--- คลิกชิ้นที่วางอยู่: หน้า Assemble = ไปแท็บหมวดนั้น (หมวดที่ลากได้ กดค้างแล้วลากออกได้)
--- หน้าอื่น = เปิดโต๊ะ (ชิ้นบนโต๊ะบังช่องและตัวโต๊ะอยู่)
-function onPlacedClicked(category: Category): ()
-	if not shown then
-		local cb = callbacks
-		if cb ~= nil then
-			cb.onOpenTable()
-		end
+local function requestCategory(category: Category): ()
+	if submitting or Installer.isActive() then
 		return
 	end
-	if requestCategory(category) then
-		local part = selectedPart(category)
-		if part ~= nil then
-			beginDrag(part, true)
-		end
+	if not isUnlocked(category) then
+		flashHint(lockedMessage(category))
+	elseif category ~= currentCategory then
+		showCategory(category)
+	end
+end
+
+local function openTable(): ()
+	local cb = callbacks
+	if cb ~= nil then
+		cb.onOpenTable()
+	end
+end
+
+-- คลิกชิ้นที่วางอยู่: หน้า Assemble = ไปแท็บหมวดนั้น / หน้าอื่น = เปิดโต๊ะ (ชิ้นบนโต๊ะบังช่องและตัวโต๊ะอยู่)
+local function onPlacedClicked(category: Category): ()
+	if shown then
+		requestCategory(category)
+	else
+		openTable()
+	end
+end
+
+local function onLidClicked(): ()
+	if shown then
+		toggleLid()
+	else
+		openTable()
 	end
 end
 
@@ -1231,17 +1043,13 @@ end
 
 -- ===== ส่งเครื่อง =====
 
-local function submit(): ()
-	local npcId = orderNpcId
-	local remote = submitRemote
-	if npcId == nil or remote == nil or not BuildRules.isComplete(selection) or #BuildRules.issues(selection) > 0
-		or tableMissingStock() then
-		return
-	end
-	cancelDrag()
+-- เคสปิดฝาและตั้งขึ้นแล้ว: ส่งให้ server เคลียร์โต๊ะ กลับหน้าร้าน
+local function sendBuild(npcId: string, remote: RemoteEvent): ()
+	submitting = false
 	remote:FireServer(npcId, table.clone(selection))
 	orderNpcId = nil
-	clearTable()
+	Workbench.clear()
+	table.clear(selection)
 	showCategory("Case") -- โต๊ะว่างแล้ว เริ่มขั้นแรกใหม่
 	local cb = callbacks
 	if cb ~= nil then
@@ -1249,36 +1057,57 @@ local function submit(): ()
 	end
 end
 
+local function submit(): ()
+	local npcId = orderNpcId
+	local remote = submitRemote
+	if npcId == nil or remote == nil or not BuildRules.isComplete(selection) or #BuildRules.issues(selection) > 0
+		or tableMissingStock() or isBusy() then
+		return
+	end
+	submitting = true
+	if Workbench.get("Case") == nil then
+		sendBuild(npcId, remote) -- เคสไม่มี model ไม่มีอะไรให้ปิด
+		return
+	end
+	Workbench.setLidOff(false, function(): ()
+		Workbench.setLying(false, function(): ()
+			sendBuild(npcId, remote)
+		end)
+		showOverview()
+	end)
+	refreshAll()
+end
+
 -- ===== instance ใน Workspace / ReplicatedStorage =====
+
+-- อยู่หน้า Assemble แล้ว ไม่ต้องไฮไลต์โต๊ะตอนชี้ (สีของมันทับเคสและชิ้นส่วน)
+-- ถอดออกจากโต๊ะแทนการตั้ง Enabled เพราะ UIAnimator.highlightIn เปิด Enabled กลับทุกครั้งที่ชี้
+local function refreshTableHighlight(): ()
+	if tableHighlight ~= nil then
+		tableHighlight.Parent = if shown then nil else tableModel
+	end
+end
 
 local function loadSlots(): ()
 	local folder = SafeFind.path(workspace, SLOTS_PATH)
 	if folder == nil then
 		return
 	end
-	-- ray ของการลากโดนแค่โต๊ะกับชิ้นที่วางอยู่ ไม่โดนของอื่นในห้อง
+
 	tableModel = folder.Parent
-	if tableModel ~= nil then
-		local filter: { Instance } = { tableModel }
-		if placedFolder ~= nil then
-			table.insert(filter, placedFolder)
-		end
-		dragRayParams.FilterDescendantsInstances = filter
-	end
+	tableHighlight = if tableModel ~= nil then tableModel:FindFirstChildOfClass("Highlight") else nil
+	refreshTableHighlight()
 	-- เหลือช่องเดียว (Case) ชิ้นอื่นวางลงจุดในเคส/บอร์ด
 	local slot = SafeFind.path(folder, "Case", "BasePart", CHILD_TIMEOUT) :: BasePart?
 	if slot ~= nil then
 		slots.Case = slot
+		Workbench.init(slot, { onPlacedClicked = onPlacedClicked, onLidClicked = onLidClicked })
 		InteractionService.register(slot, function(): ()
-			if shown then
-				requestCategory("Case")
-			else
-				local cb = callbacks
-				if cb ~= nil then
-					cb.onOpenTable()
-				end
-			end
+			onPlacedClicked("Case")
 		end)
+		if shown then
+			showOverview()
+		end
 	end
 	refreshSlotLabels()
 end
@@ -1315,6 +1144,7 @@ end
 -- แสดง/ซ่อนหน้า Assemble (UIController เรียกตามตาราง SCREENS)
 function AssembleController.setShown(value: boolean, instant: boolean?): ()
 	shown = value
+	refreshTableHighlight()
 	local current = ui
 	if current == nil then
 		return
@@ -1323,6 +1153,7 @@ function AssembleController.setShown(value: boolean, instant: boolean?): ()
 		previews.setSpinning(value)
 	end
 	if value then
+		showOverview()
 		-- หมวดที่เปิดค้างไว้ถูกล็อก (เช่น โต๊ะเพิ่งถูกเคลียร์) พาไปขั้นที่ต้องทำ
 		if not isUnlocked(currentCategory) then
 			showCategory(nextRequired() or "Case")
@@ -1331,7 +1162,7 @@ function AssembleController.setShown(value: boolean, instant: boolean?): ()
 		end
 		UIAnimator.slideIn(current.root, EDGE, instant)
 	else
-		cancelDrag()
+		cancelInstall() -- ออกกลางทาง ชิ้นที่ยังใส่ไม่เสร็จกลับเข้าคลัง
 		hoveredPart = nil
 		UIAnimator.slideOut(current.root, EDGE, instant)
 	end
@@ -1370,8 +1201,15 @@ function AssembleController.init(gui: Instance?, cb: Callbacks): ()
 			requestCategory(category)
 		end)
 	end
-	UserInputService.InputEnded:Connect(onInputEnded)
-	loaded.close.Activated:Connect(cb.onBack)
+	loaded.bench.panel.Activated:Connect(togglePanel)
+	loaded.bench.lid.Activated:Connect(toggleLid)
+	loaded.bench.tilt.Activated:Connect(toggleTilt)
+	loaded.bench.cancel.Activated:Connect(cancelInstall)
+	loaded.close.Activated:Connect(function(): ()
+		if not submitting then
+			cb.onBack()
+		end
+	end)
 	loaded.submit.Activated:Connect(submit)
 	showCategory(currentCategory)
 	ShopState.subscribe(refreshAll) -- ของในคลังเปลี่ยน (สั่งของ / ขาย / ส่งเครื่อง)
