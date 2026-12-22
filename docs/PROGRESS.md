@@ -46,7 +46,7 @@
   เหลือ: เงินกู้ / ปฏิเสธออเดอร์ / Game Over, Tutorial, ปรับราคาอัปเกรดและรางวัลเควส, UI จริงของ Desktop + Shop & Ship + แผงงบ
   (⚠️ ตอนนี้ถ้าใช้เงินจนประกอบเครื่องไม่ครบ เกมจะไปต่อไม่ได้ ต้องเข้าเกมใหม่)
 - **Assemble System V2** — รอบแรกใช้ในเกมแล้ว (2026-12-21: กล้องหมุน/ซูม, เคสตั้ง ถอดฝา นอนเคส, ใส่ CPU และแรมทีละขั้น)
-  เหลือ: มินิเกมจับจังหวะ, โหมด challenge + บทลงโทษ, ขั้นทาซิลิโคน, โมเดลพัดลมซีพียูตัวจริง (ใช้ตัวชั่วคราวอยู่), เสียง, UI จริง ข้อตกลง คำถาม และรายการ asset อยู่ใน **docs/ASSEMBLE_V2.md**
+  เหลือ: มินิเกมจับจังหวะ, โหมด challenge + บทลงโทษ, โมเดลพัดลมซีพียูตัวจริง (ใช้ตัวชั่วคราวอยู่), เสียง, UI จริง ข้อตกลง คำถาม และรายการ asset อยู่ใน **docs/ASSEMBLE_V2.md**
 - **ที่ดูสเปกเกมในเกม** (Guidebook) — Normal / Hard ไม่บอกสเปก ผู้เล่นยังไม่มีที่เปิดดู System Requirements
   (มีไอคอนจองที่ไว้บนหน้า Desktop แล้ว กดยังไม่ได้)
 - **แหล่งข้อมูลที่ยังขาด** — ราคาครบทุกหมวดแล้ว (2026-12-21) เหลือตามรายการใน docs/Semester 2/references.txt ข้อ 12
@@ -731,4 +731,14 @@ CLAUDE.md อัปเดตแล้ว (SRCS อนุญาต): หน้า
 - **อีกคนต้อง import โฟลเดอร์ ThermalPaste ด้วย** (export .rbxm จากไฟล์ place นี้ อย่าดึงจาก asset ตรงๆ เพราะตอนนำเข้าต้องย่อ 0.01 แยก model ตั้งสีและจุดหมุนใน Studio)
 - ทุกชิ้น SmoothPlastic, Anchored, ปิด CanCollide / CanTouch / CanQuery ไม่มี PackageLink
 - เช็คใน Studio: ขนาดตรงกับ Blender, วางที่ `Snap_Cooler` ของ LGA1700 / AM5 / AM4 แล้วอยู่บนผิวฝาโลหะพอดีและตรงกลาง
-ค้าง: ขั้นทาซิลิโคนใน Installer ก่อน installCooler (คลิก 1 ครั้ง หลอดลงมาหยด → หลอดถอย / พัดลมกดลง = สลับ Dot เป็น Spread)
+ค้าง: ขั้นทาซิลิโคนใน Installer (ทำแล้ว ดูหัวข้อถัดไป)
+
+### 2026-12-22 (ต่อ) — how2egypt: ขั้นทาซิลิโคนในหน้า Assemble
+- `src/client/Assemble/Workbench.luau`: `pasteTemplates()` หา `Model.Parts.ThermalPaste.Syringe / Dot / Spread` (ไม่ครบ = warn ครั้งเดียว แล้วข้ามขั้นทา)
+- `src/client/Assemble/Installer.luau`: `applyPaste` ก่อนวางพัดลม (คลิกหลอดที่ลอยอยู่ → หลอดลงมา หยดโตจากฐาน ก้านกดเลื่อนลง → หลอดยกขึ้นจางหายไป)
+  `installCooler` รับหยดมา พัดลมแตะฝาแล้วสลับหยดเป็นคราบที่ถูกกดแผ่ / หยด คราบ หลอด เป็นลูกของ model CPU เอา CPU ออกหรือ CANCEL แล้วหายไปด้วย
+  ค่าระยะและเวลาอยู่บนสุดของ Installer (SYRINGE_HOVER, SQUEEZE_TIME, PLUNGER_TRAVEL ...)
+- ขั้น CPU: LGA1700 / AM5 6 → 7 ขั้น, AM4 4 → 5 ขั้น (ข้อความ "Apply thermal paste to the CPU")
+- Playtest: LGA1700 (Z790 + i5-14600KF) 7/7, AM5 (B650 + 7800X3D) ถึงขั้น 6/7 แล้ว CANCEL = หลอดหายไม่มีชิ้นค้าง, AM4 (B550 + Ryzen 5 5600) 5/5
+  หยดและคราบอยู่ตรง `Snap_Cooler` พอดี (ระยะคลาด 0) / เอา CPU ออก = ซิลิโคนหายหมด / console ไม่มี warn/error ใหม่
+- ⚠️ CLAUDE.md ยังเขียนว่า "LGA1700 / AM5 6 ขั้น, AM4 4 ขั้น" ต้องแก้เป็น 7 / 5 (รอ how2egypt แก้เอง)

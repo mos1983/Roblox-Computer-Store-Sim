@@ -16,6 +16,8 @@
 		และในเมนบอร์ด: Snap_CPU / Snap_RAM1-4 / Snap_GPU / Snap_M2 (สล็อต RAM ชื่อ RamSlot1-4)
 		ReplicatedStorage.Model.Parts.SocketCover.<ซ็อกเก็ต>  ฝาพลาสติกบนซ็อกเก็ต (ไม่มี = ข้าม)
 		ReplicatedStorage.Model.Parts.Cooler.<ซ็อกเก็ต>       พัดลมซีพียูที่แถมมากับ CPU วางที่ Snap_Cooler ของ CPU (ไม่มี = warn แล้วข้าม)
+		ReplicatedStorage.Model.Parts.ThermalPaste.Syringe / Dot / Spread  หลอด หยด และคราบซิลิโคน (ไม่มี = warn แล้วข้ามขั้นทา)
+			Syringe จุดหมุน = ปลายหัวฉีด / Dot และ Spread จุดหมุน = กลางฐาน วางที่ Snap_Cooler
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,6 +37,8 @@ export type Callbacks = {
 	onLidClicked: () -> (),
 }
 
+export type PasteTemplates = { syringe: Model, dot: Model, spread: Model }
+
 type LidPart = { part: BasePart, home: CFrame, shown: number } -- home = เทียบกับจุดหมุนเคส, shown = ความใสตอนปิดฝา
 
 -- โฟลเดอร์ใน Workspace (ไม่อยู่ใต้โต๊ะ ไม่งั้น Highlight ของโต๊ะตอนชี้จะทับทุกชิ้น)
@@ -48,6 +52,7 @@ local TILT_TIME: number = 0.8 -- วินาทีที่เคสใช้�
 local MAX_RAM_SLOTS: number = 4 -- สล็อต RAM ใน model เมนบอร์ด (บอร์ด 2 สล็อตซ่อนช่อง 3-4)
 local COVER_NAME: string = "SocketCover"
 local COOLER_NAME: string = "Cooler"
+local PASTE_NAME: string = "ThermalPaste"
 local STANDING_FOCUS: number = 2.6 -- กลางเคสที่ตั้งอยู่ (ค่าเดียวทุกรุ่น เปลี่ยนเคสแล้วกล้องไม่ขยับ)
 local FACING_YAW: number = -90 -- มองเข้าหาฝากระจก ด้านบนเคสอยู่ด้านบนจอทั้งตอนตั้งและตอนนอน
 
@@ -214,7 +219,26 @@ function Workbench.coolerTemplate(socket: string): Model?
 	return template
 end
 
--- จุดวางพัดลมบนฝาโลหะของซีพียูที่วางอยู่
+-- หลอด หยด และคราบซิลิโคน (ใช้ชุดเดียวทุกซ็อกเก็ต) ผู้เรียกต้อง Clone เอง / ขาดชิ้นไหน = warn ครั้งเดียวแล้วข้ามขั้นทา
+function Workbench.pasteTemplates(): PasteTemplates?
+	local root = ReplicatedStorage:FindFirstChild("Model")
+	local templates = if root ~= nil then root:FindFirstChild(PASTE_NAME, true) else nil
+	local found: { [string]: Model } = {}
+	for _, name in { "Syringe", "Dot", "Spread" } do
+		local template = if templates ~= nil then templates:FindFirstChild(name) else nil
+		if template == nil or not template:IsA("Model") then
+			if not warned[PASTE_NAME] then
+				warned[PASTE_NAME] = true
+				warn(`[Workbench] ไม่มี Model ReplicatedStorage.Model.Parts.{PASTE_NAME}.{name} ข้ามขั้นทาซิลิโคน`)
+			end
+			return nil
+		end
+		found[name] = template
+	end
+	return { syringe = found.Syringe, dot = found.Dot, spread = found.Spread }
+end
+
+-- จุดวางพัดลมบนฝาโลหะของซีพียูที่วางอยู่ (หยดซิลิโคนก็วางที่จุดนี้)
 function Workbench.coolerTarget(): CFrame?
 	return snapIn(placed.CPU, "Snap_Cooler")
 end

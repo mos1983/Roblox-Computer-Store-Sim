@@ -5,8 +5,10 @@
 	- CPU  คลิกจุดเขียวทีละขั้นตามของจริง
 	       LGA1700 / AM5: ยกคาน → เปิดฝาโลหะ → วาง CPU → ปิดฝา (ฝาพลาสติกเด้งออก) → กดคาน
 	       AM4: ยกคาน → วาง CPU → กดคาน
+	       แล้วทาซิลิโคน คลิกหลอดที่ลอยอยู่ = บีบหยดขนาดเม็ดถั่วตรงกลางฝาโลหะ (ไม่มี model ThermalPaste = ข้าม)
 	       แล้ววางพัดลมที่แถมมา คลิกพัดลมที่ลอยอยู่ = ลงบน CPU แล้วขายึดกดลงเอง (part ชื่อขึ้นต้น Fastener)
-	       พัดลมอยู่ใน model ของ CPU เอา CPU ออกแล้วพัดลมไปด้วย ไม่มีพัดลมในไฟล์ place = ข้ามขั้นนี้
+	       พัดลมแตะฝาแล้วหยดเปลี่ยนเป็นคราบที่ถูกกดแผ่
+	       พัดลมและซิลิโคนอยู่ใน model ของ CPU เอา CPU ออกแล้วไปด้วย ไม่มีพัดลมในไฟล์ place = ข้ามทั้งขั้นทาและขั้นพัดลม
 	- RAM  ทีละแท่ง: แท่งลอยเหนือช่อง กดค้างแล้วลากลงจนสลักสองข้างล็อก ช่วงท้ายฝืดเหมือนกดลงสล็อตจริง
 	       ปล่อยก่อนล็อก = แท่งลอยกลับขึ้นไป (Snap_RAM1-2 = ช่องคู่ dual channel บนบอร์ด 4 ช่อง)
 	- ที่เหลือ  เลื่อนลงเสียบเอง ไม่ต้องคลิก
@@ -47,6 +49,15 @@ local COVER_POP_HEIGHT: number = 0.7
 local COOLER_HOVER: number = 0.75 -- พัดลมลอยรอเหนือ CPU เท่านี้
 local FASTENER_PATTERN: string = "^Fastener"
 local FASTENER_TRAVEL: number = 0.08 -- ระยะที่ขายึดกดลง
+
+-- ทาซิลิโคน (หน่วย stud / วินาที)
+local SYRINGE_HOVER: number = 0.3 -- ปลายหัวฉีดลอยรอเหนือฝาโลหะเท่านี้
+local SYRINGE_GAP: number = 0.004 -- ปลายหัวฉีดห่างจากยอดหยดตอนบีบ
+local SYRINGE_DOWN_TIME: number = 0.35
+local SQUEEZE_TIME: number = 0.7
+local PLUNGER_TRAVEL: number = 0.03 -- ก้านกดเลื่อนลงตอนบีบ
+local PLUNGER_NAME: string = "Plunger"
+local DOT_START_SCALE: number = 0.1 -- หยดเริ่มจากขนาดเท่านี้แล้วโตเต็ม
 
 -- การลากแรมลงสล็อต (หน่วย stud)
 local RAM_HOVER: number = 0.9 -- แท่งลอยรออยู่เหนือช่องเท่านี้
@@ -192,8 +203,76 @@ local function lookAt(part: AnyPart, template: Model, target: CFrame): ()
 	OrbitCamera.setView(Workbench.closeUp(center, distance, 62))
 end
 
+-- หลอดลอยรอเหนือ CPU คลิกแล้วลงมาบีบหยดขนาดเม็ดถั่วตรงกลางฝาโลหะ แล้วหลอดถอยออกและหายไป
+-- คืนหยดที่ทาแล้ว (อยู่ใน model CPU เอา CPU ออกหรือ cancel แล้วหายไปด้วย) / nil = ข้ามขั้นนี้
+local function applyPaste(templates: Workbench.PasteTemplates, step: (cframe: CFrame, size: Vector3, glow: Model) -> ()): Model?
+	local cpu, target = Workbench.get("CPU"), Workbench.coolerTarget()
+	if cpu == nil or target == nil then
+		return nil
+	end
+	OrbitCamera.setView(Workbench.closeUp(target.Position + Vector3.new(0, SYRINGE_HOVER, 0), 2.6, 40))
+	local syringe = templates.syringe:Clone()
+	local found = syringe:FindFirstChild(PLUNGER_NAME)
+	local plunger: BasePart? = if found ~= nil and found:IsA("BasePart") then found else nil
+	local plungerHome = if plunger ~= nil then syringe:GetPivot():ToObjectSpace(plunger.CFrame) else CFrame.identity
+	-- tip = ปลายหัวฉีดสูงจากฝาโลหะ / squeeze = 0 ยังไม่บีบ 1 ก้านกดลงสุด
+	local function place(tip: number, squeeze: number): ()
+		local pivot = target + Vector3.new(0, tip, 0)
+		syringe:PivotTo(pivot)
+		if plunger ~= nil then
+			plunger.CFrame = pivot * CFrame.new(0, -PLUNGER_TRAVEL * squeeze, 0) * plungerHome
+		end
+	end
+	place(DROP_HEIGHT, 0)
+	syringe.Parent = cpu
+	animate(HINGE_TIME, function(alpha: number): ()
+		place(DROP_HEIGHT + (SYRINGE_HOVER - DROP_HEIGHT) * alpha, 0)
+	end)
+	local box, size = syringe:GetBoundingBox()
+	step(box, size, syringe)
+
+	local dot = templates.dot:Clone()
+	local _, dotSize = dot:GetBoundingBox()
+	local dotHeight = 0
+	for _, descendant in dot:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			dotHeight = math.max(dotHeight, dot:GetPivot():ToObjectSpace(descendant.CFrame).Y + descendant.Size.Y / 2)
+		end
+	end
+	if dotHeight <= 0 then
+		dotHeight = dotSize.Y
+	end
+	local startTip = dotHeight * DOT_START_SCALE + SYRINGE_GAP
+	animate(SYRINGE_DOWN_TIME, function(alpha: number): ()
+		place(SYRINGE_HOVER + (startTip - SYRINGE_HOVER) * alpha, 0)
+	end)
+	-- หยดโตจากฐาน (จุดหมุน) ขึ้นมา ปลายหัวฉีดค่อยๆ ยกตามยอดหยด
+	dot:ScaleTo(DOT_START_SCALE)
+	dot:PivotTo(target)
+	dot.Parent = cpu
+	animate(SQUEEZE_TIME, function(alpha: number): ()
+		local scale = DOT_START_SCALE + (1 - DOT_START_SCALE) * alpha
+		dot:ScaleTo(scale)
+		dot:PivotTo(target)
+		place(dotHeight * scale + SYRINGE_GAP, alpha)
+	end)
+	local from = dotHeight + SYRINGE_GAP
+	animate(HINGE_TIME, function(alpha: number): ()
+		place(from + (DROP_HEIGHT - from) * alpha, 1)
+		for _, descendant in syringe:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				descendant.LocalTransparencyModifier = alpha
+			end
+		end
+	end)
+	syringe:Destroy()
+	return dot
+end
+
 -- พัดลมลอยรอเหนือ CPU คลิกแล้วเลื่อนลงแตะฝาโลหะ จากนั้นขายึดกดลง (step = แสดงขั้นตอนแล้วรอคลิก)
-local function installCooler(template: Model, step: (cframe: CFrame, size: Vector3, glow: Model) -> ()): ()
+-- paste = หยดที่ทาไว้ พัดลมแตะฝาแล้วเปลี่ยนเป็นคราบที่ถูกกดแผ่ (ถ้าเหลือหยดไว้ พัดลมจะจมลงไปในหยด)
+local function installCooler(template: Model, step: (cframe: CFrame, size: Vector3, glow: Model) -> (),
+	paste: { dot: Model, spread: Model }?): ()
 	local cpu, target = Workbench.get("CPU"), Workbench.coolerTarget()
 	if cpu == nil or target == nil then
 		return
@@ -224,6 +303,12 @@ local function installCooler(template: Model, step: (cframe: CFrame, size: Vecto
 	animate(DROP_TIME, function(alpha: number): ()
 		pose(COOLER_HOVER * (1 - alpha), 1)
 	end)
+	if paste ~= nil then
+		local spread = paste.spread:Clone()
+		spread:PivotTo(target)
+		spread.Parent = cpu
+		paste.dot:Destroy()
+	end
 	animate(HINGE_TIME, function(alpha: number): ()
 		pose(0, 1 - alpha)
 	end)
@@ -236,7 +321,10 @@ local function installCpu(part: AnyPart, template: Model, target: CFrame, cb: Ca
 	local cooler = if template:FindFirstChild("Snap_Cooler", true) ~= nil
 		then Workbench.coolerTemplate((part :: Types.CPU).socket)
 		else nil
+	-- ซิลิโคนทาก่อนวางพัดลมเสมอ ไม่มีพัดลมก็ไม่ต้องทา
+	local paste = if cooler ~= nil then Workbench.pasteTemplates() else nil
 	local total = 1 + (if lever ~= nil then 2 else 0) + (if plate ~= nil then 2 else 0) + (if cooler ~= nil then 1 else 0)
+		+ (if paste ~= nil then 1 else 0)
 	local index = 0
 	local function step(text: string, cframe: CFrame, size: Vector3, glow: PVInstance?): ()
 		index += 1
@@ -286,9 +374,14 @@ local function installCpu(part: AnyPart, template: Model, target: CFrame, cb: Ca
 		swing({ lever }, false)
 	end
 	if cooler ~= nil then
+		local dot = if paste ~= nil
+			then applyPaste(paste, function(cframe: CFrame, size: Vector3, glow: Model): ()
+				step("Apply thermal paste to the CPU", cframe, size, glow)
+			end)
+			else nil
 		installCooler(cooler, function(cframe: CFrame, size: Vector3, glow: Model): ()
 			step("Place the cooler on the CPU", cframe, size, glow)
-		end)
+		end, if paste ~= nil and dot ~= nil then { dot = dot, spread = paste.spread } else nil)
 	end
 end
 
