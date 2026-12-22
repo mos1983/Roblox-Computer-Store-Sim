@@ -81,6 +81,7 @@
 | **ReplicatedStorage.Remotes.SellPart** (ใหม่ 2026-12-17) ไม่มี = ขายคืนไม่ได้ | RemoteEvent | ShopShipController, StockService |
 | ReplicatedStorage.Model.Parts.GPU.<รุ่น> (ใหม่ 2026-12-17/19) การ์ดจอรายรุ่น 11 Model ดูบันทึก "การ์ดจอ 3D รายรุ่น" | Model | PartPreview (ไม่มี = warn แล้วใช้ Short / Long แทน) |
 | ReplicatedStorage.Model.Parts.RAM.<รุ่น> (ใหม่ 2026-12-19) FURY_Beast_DDR4, FURY_Beast_DDR5, Ripjaws_V, Trident_Z5, Vengeance_DDR5, Crucial_DDR4 (ใหม่ 2026-12-22) | Model | PartPreview (ไม่มี = warn แล้วใช้ DDR4 / DDR5 แทน) |
+| ReplicatedStorage.Model.Parts.PSU.<รุ่น> (ใหม่ 2026-12-22) Smart_500W, MAG_A550BN, MAG_A650BN, MAG_A750GL, Power_Zone_2_850W | Model | PartPreview (ไม่มี = warn แล้วใช้ Standard / Modular แทน) |
 
 ## บันทึกเซสชัน
 
@@ -843,3 +844,27 @@ CLAUDE.md อัปเดตแล้ว (SRCS อนุญาต): หน้า
 - ทดสอบ playtest: H5 Flow + H610M-K + Crucial 2 แท่ง ลากลงช่องจนล็อกทั้งสองแท่ง ตรงจุด Snap_RAM1/2 พอดี (ห่าง 0) ภาพในการ์ดเป็นรุ่นใหม่ ไม่มี warn/error ใหม่
 - **อีกคนต้อง import Crucial_DDR4** (export .rbxm จากเครื่อง how2egypt) ถ้าไม่มี การ์ด Crucial จะ warn แล้วใช้แท่ง DDR4 แบบรวม
 - ยังค้างจากรอบเดียวกัน: `mb_b760m_ddr5` (MSI PRO B760M-P) ยังใช้โมเดล PRO B760M-A WIFI / `ram_ddr5_64gb_6600` ใช้ Vengeance DDR5 ตัวเดิม (หน้าตาน่าจะใกล้กัน ยังไม่ได้ตรวจ)
+
+### 2026-12-22 (ต่อ) — how2egypt: PSU 3D รายรุ่นครบ 5 รุ่น (Blender → Studio → ใช้ในเกมแล้ว)
+- `models/PSU/psu_common.py` + `models/PSU/<รุ่น>/` (build.py, .blend, .fbx, studio.json สี, ภาพเรนเดอร์) A550BN กับ A650BN ใช้แบบร่วม `mag_bn_common.py` ต่างแค่ป้ายวัตต์
+  ช่องเสียบโมดูลาร์ใช้ร่วมกันใน `modular_common.py`
+
+| id | model | ขนาด (มม.) | พัดลม | สาย | asset |
+|---|---|---|---|---|---|
+| `psu_500w_std` | Smart_500W | 150x86x140 | 120 | ต่อตายตัว | 87265837634617 |
+| `psu_550w_bronze` | MAG_A550BN | 150x86x140 | 120 | ต่อตายตัว | 127543570782197 |
+| `psu_650w_bronze` | MAG_A650BN | 150x86x140 | 120 | ต่อตายตัว | 128108805441851 |
+| `psu_750w_gold` | MAG_A750GL | 150x86x140 | 120 | โมดูลาร์ | 126005606446559 |
+| `psu_850w_platinum` | Power_Zone_2_850W | 150x86x160 | 140 | โมดูลาร์ | 71688370435932 |
+
+- ขนาดจากหน้าผู้ผลิต / ร้านค้า (ลิงก์ใน build.py) / ลายตะแกรง ตำแหน่งปลั๊ก ช่องเสียบ และความยาวสายที่โผล่ (ตัดจบ 22-34 มม.) เป็นค่าประมาณจากภาพ
+  Power Zone 2 ลึก 160: ร้านค้าเรียงตัวเลขต่างกัน ยังไม่ได้ยืนยันจากหน้าผู้ผลิต
+- ไม่มีโลโก้แบรนด์ ป้ายข้างบอกวัตต์ + ระดับ 80+ **สีป้ายตามระดับ** (ขาว 80+ / บรอนซ์ / ทอง / แพลทินัม) ผู้เล่นแยกรุ่นจากสีได้
+- จุดหมุนและทิศเหมือนแบบรวมเดิม (Snap_PSU ไม่ต้องแก้): กลางความสูงของหน้าหลัง ขอบฝั่ง -Y / พัดลม -X (คว่ำลงพื้น) / ป้าย +Y (หาฝากระจก) / สาย +Z
+- ตรวจจากไฟล์เคส: กล่อง 86x150 ลึก 160 วางที่ Snap_PSU ไม่ชนเคสทั้ง 5 รุ่น ช่องว่างหน้า PSU น้อยสุด 203.7 มม. (North) รุ่นยาวสุดรวมสาย 175
+- นำเข้า: ย่อ 0.01 แล้ว**หมุน 180 องศารอบ Y** (นำเข้ามากลับด้านเหมือนแรม Crucial) ตั้ง pivot ใหม่เป็น identity ใส่สีตาม studio.json ทุกชิ้น SmoothPlastic
+- แก้ใน Studio: **เพิ่ม 5 Model ใน ReplicatedStorage.Model.Parts.PSU** (Standard / Modular เดิมไม่ได้แตะ) / โค้ด: `PartPreview.luau` OWN_MODELS + `PSU = true` ใน OWN_CATEGORIES
+- ทดสอบ playtest (Fractal North ซึ่งที่หน้า PSU แคบสุด + B760M): วางครบ 5 รุ่น pivot ตรง Snap_PSU (ห่าง 0 / หลังตั้งเคส 0.00004) ภาพการ์ดเป็นรุ่นของตัวเองทุกใบ
+  ป้ายอ่านได้ทั้งตอนนอนและตั้งเคส สายของ 500W ไม่ชนกล่องไดรฟ์ ใส่ SATA SSD ร่วมได้ / ไม่มี warn/error ใหม่
+- **อีกคนต้อง import 5 Model นี้** (export .rbxm จากเครื่อง how2egypt) ถ้าไม่มี จะ warn แล้วใช้ Standard / Modular
+- ถัดไปตามลำดับ: Storage (แก้ป้าย NVMe กลับหัวไปด้วย) → กล่อง CPU

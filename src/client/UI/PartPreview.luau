@@ -5,9 +5,10 @@
 
 	model อยู่ในไฟล์ place: ReplicatedStorage.Model.Parts.<หมวด>.<แบบ> หมวดละ 2-3 แบบ เลือกตามสเปก (modelName)
 		CPU: LGA1700 / AM5 / AM4 ตามซ็อกเก็ต ชื่อรุ่นเขียนลงป้าย Nameplate ตอนสร้าง (ไม่มีในไฟล์ place = Intel / AMD)
-		Storage: NVMe / SATA_SSD / HDD   PSU: Standard / Modular
-		Case / Mainboard / GPU / RAM: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
-		ไม่มีในไฟล์ place = ใช้แบบรวมแทน (Case: Tower / Compact, Mainboard: ATX / mATX, GPU: Short / Long ตามความยาว, RAM: DDR4 / DDR5)
+		Storage: NVMe / SATA_SSD / HDD
+		Case / Mainboard / GPU / RAM / PSU: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
+		ไม่มีในไฟล์ place = ใช้แบบรวมแทน (Case: Tower / Compact, Mainboard: ATX / mATX, GPU: Short / Long ตามความยาว, RAM: DDR4 / DDR5,
+		PSU: Standard / Modular)
 	หาไม่เจอ = warn แล้วช่องภาพว่าง ระบบอื่นทำงานต่อได้
 ]]
 
@@ -71,8 +72,13 @@ local OWN_MODELS: { [string]: string } = {
 	ram_ddr4_32gb_3600 = "Ripjaws_V",
 	ram_ddr5_32gb_6000 = "Trident_Z5",
 	ram_ddr5_64gb_6600 = "Vengeance_DDR5",
+	psu_500w_std = "Smart_500W",
+	psu_550w_bronze = "MAG_A550BN",
+	psu_650w_bronze = "MAG_A650BN",
+	psu_750w_gold = "MAG_A750GL",
+	psu_850w_platinum = "Power_Zone_2_850W",
 }
-local OWN_CATEGORIES: { [Category]: boolean } = { Case = true, Mainboard = true, GPU = true, RAM = true } -- หมวดที่ปั้นครบทุกรุ่นแล้ว (รุ่นที่ไม่อยู่ใน OWN_MODELS จะ warn)
+local OWN_CATEGORIES: { [Category]: boolean } = { Case = true, Mainboard = true, GPU = true, RAM = true, PSU = true } -- หมวดที่ปั้นครบทุกรุ่นแล้ว (รุ่นที่ไม่อยู่ใน OWN_MODELS จะ warn)
 
 local PartPreview = {}
 
