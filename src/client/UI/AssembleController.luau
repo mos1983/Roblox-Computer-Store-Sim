@@ -7,7 +7,9 @@
 		3. หมวดที่เหลือ (CPU / RAM / GPU / Storage / PSU) ปลดล็อกเมื่อมีทั้ง Case และ Mainboard
 		   คลิกการ์ด → กล้องซูมไปที่ช่อง CPU คลิกจุดเขียวทีละขั้น RAM กดค้างลากลงจนล็อกทีละแท่ง ชิ้นอื่นลงเสียบเอง (Assemble/Installer)
 		   CPU, RAM, GPU, NVMe ลงบนเมนบอร์ด / PSU, SATA SSD (2.5"), HDD (3.5") ลงช่องในเคส
-		ข้อ 2-3 ทำได้เฉพาะตอนเคสนอนและเปิดฝา
+			4. พัดลมเคส  ใส่ชิ้นอื่นครบแล้วปุ่ม INSTALL FANS ใน BenchBar เป็นสีเขียว กดแล้วติดพัดลมที่แถมมากับเคสทีละตัว (Installer.startFans)
+			   ยังไม่ครบ = Submit ไม่ได้ ("INSTALL FANS") ตรวจฝั่ง client อย่างเดียว / ติดแล้วถอดชิ้นอื่นได้ พัดลมยังอยู่
+		ข้อ 2-4 ทำได้เฉพาะตอนเคสนอนและเปิดฝา
 	กล้อง: คลิกขวาค้างลาก = หมุน / ลูกกลิ้ง = ซูม (Camera/OrbitCamera) ของ 3D บนโต๊ะอยู่ใน Assemble/Workbench
 	แถบปุ่มล่างกลางจอ (ซ่อนแผง / ฝา / ท่าเคส) และแถบบอกขั้นตอน สร้างด้วยโค้ด รอ UI จริงใน Studio
 	Submit แล้วเคสปิดฝาและตั้งขึ้นเองก่อนส่ง
@@ -84,6 +86,7 @@ type BenchBar = {
 	panel: TextButton,
 	lid: TextButton,
 	tilt: TextButton,
+	fans: TextButton,
 	steps: Frame,
 	stepCount: TextLabel,
 	stepText: TextLabel,
@@ -173,6 +176,8 @@ local currentCategory: Category = "Case"
 local cards: { [string]: GuiObject } = {} -- id → การ์ดของหมวดที่แสดงอยู่
 local hoveredPart: AnyPart? = nil
 local hintVersion: number = 0 -- กันข้อความเตือนเก่ามาเขียนทับข้อความใหม่
+local stepTextNow: string = "" -- ข้อความขั้นปัจจุบัน (คืนให้หลังข้อความเตือนในแถบขั้นตอนหมดเวลา)
+local stepWarnVersion: number = 0
 
 -- ===== หา UI =====
 
@@ -201,7 +206,7 @@ local function createBenchBar(root: GuiObject): BenchBar
 	local controls = UIKit.frame(bar, "Controls", Vector2.zero, Vector2.new(820, 77), colors.PANEL, 0)
 	controls.BackgroundTransparency = 1
 	local function button(name: string, order: number): TextButton
-		local created = UIKit.button(controls, name, Vector2.new(order * 278, 0), Vector2.new(264, 70), 26, colors.BLUE, 12, "")
+		local created = UIKit.button(controls, name, Vector2.new(order * 208, 0), Vector2.new(194, 70), 22, colors.BLUE, 12, "")
 		UIKit.shadow(created, colors.PANEL_SHADOW, 7)
 		return created
 	end
@@ -218,6 +223,7 @@ local function createBenchBar(root: GuiObject): BenchBar
 		panel = button("Panel", 0),
 		lid = button("Lid", 1),
 		tilt = button("Tilt", 2),
+		fans = button("Fans", 3),
 		steps = steps,
 		stepCount = stepCount,
 		stepText = stepText,
@@ -444,6 +450,8 @@ local function refreshHint(): ()
 	if buildIssue ~= nil then
 		label.Text = buildIssue.message
 		label.TextColor3 = if buildIssue.kind == "Fit" then WARN_COLOR else LOW_COLOR
+	elseif BuildRules.isComplete(selection) and not Workbench.fansInstalled() then
+		label.Text = benchMessage(currentCategory) or "Press INSTALL FANS to fit the case fans"
 	elseif not isUnlocked(currentCategory) then
 		label.Text = lockedMessage(currentCategory)
 	else
@@ -552,11 +560,13 @@ local function refreshSubmit(): ()
 	local issue = BuildRules.issues(selection)[1]
 	local complete = BuildRules.isComplete(selection)
 	local missingStock = tableMissingStock()
-	local ready = orderNpcId ~= nil and complete and issue == nil and not missingStock and not isBusy()
+	local fansDone = Workbench.fansInstalled()
+	local ready = orderNpcId ~= nil and complete and issue == nil and not missingStock and fansDone and not isBusy()
 	current.submitLabel.Text = if orderNpcId == nil
 		then "NO ORDER"
 		elseif missingStock then "OUT OF STOCK"
 		elseif complete and issue ~= nil then (if issue.kind == "Power" then "CHECK PSU" else "PARTS DON'T FIT")
+		elseif complete and not fansDone then "INSTALL FANS"
 		else `SUBMIT ({filled}/{BuildRules.requiredCount(selection)})`
 	-- Interactable = false: ButtonEffect ไม่ขยายและไม่มีเสียง
 	current.submit.Interactable = ready
@@ -659,6 +669,11 @@ local function refreshBench(): ()
 	setBenchButton(bench.panel, if panelHidden then "SHOW PARTS" else "HIDE PARTS", true, false)
 	setBenchButton(bench.lid, if lidOff then "CLOSE LID" else "REMOVE LID", enabled and Workbench.hasLid(), not lidOff)
 	setBenchButton(bench.tilt, if lying then "STAND CASE UP" else "LAY CASE DOWN", enabled, not lying)
+	-- พัดลมเคสติดเป็นขั้นสุดท้าย: ใส่ชิ้นอื่นครบ และเคสนอนเปิดฝาอยู่
+	local fanCount = #Workbench.caseFans()
+	local fansDone = Workbench.fansInstalled()
+	local canFit = enabled and fanCount > 0 and not fansDone and Workbench.isReady() and BuildRules.isComplete(selection)
+	setBenchButton(bench.fans, if fanCount > 0 and fansDone then "FANS INSTALLED" else "INSTALL FANS", canFit, canFit)
 	bench.controls.Visible = not stepping
 	bench.steps.Visible = stepping
 end
@@ -749,6 +764,43 @@ local function cancelInstall(): ()
 	end
 end
 
+-- Installer รอคลิกขั้นถัดไป: แถบขั้นตอนแทนที่ปุ่ม แผงซ้ายหลบ
+local function onInstallStep(index: number, total: number, text: string): ()
+	local current = ui
+	if current == nil then
+		return
+	end
+	current.bench.stepCount.Text = `STEP {index}/{total}`
+	stepTextNow = text
+	stepWarnVersion += 1
+	current.bench.stepText.Text = text
+	current.bench.stepText.TextColor3 = UIKit.COLORS.WHITE
+	if not stepping then
+		stepping = true
+		applyPanel()
+		refreshBench()
+	end
+end
+
+-- ระหว่างทำทีละขั้นแผงซ้าย (Hint) ซ่อนอยู่ ข้อความเตือนจึงขึ้นในแถบขั้นตอนแทน แล้วกลับเป็นข้อความขั้นเดิม
+local function onInstallWarn(text: string): ()
+	local current = ui
+	if current == nil then
+		return
+	end
+	local label = current.bench.stepText
+	stepWarnVersion += 1
+	local version = stepWarnVersion
+	label.Text = text
+	label.TextColor3 = WARN_COLOR
+	task.delay(HINT_FLASH_TIME, function(): ()
+		if stepWarnVersion == version then
+			label.Text = stepTextNow
+			label.TextColor3 = UIKit.COLORS.WHITE
+		end
+	end)
+end
+
 -- ติดตั้งรุ่นนี้ (ผู้เรียกตรวจแล้วว่าวางได้) selection เปลี่ยนเมื่อติดตั้งเสร็จ ยกเลิกกลางทาง = หมวดนี้ว่าง
 local function install(part: AnyPart): ()
 	local category = part.category
@@ -767,19 +819,8 @@ local function install(part: AnyPart): ()
 		tryRemove(category)
 	end
 	Installer.start(part, {
-		onStep = function(index: number, total: number, text: string): ()
-			local current = ui
-			if current == nil then
-				return
-			end
-			current.bench.stepCount.Text = `STEP {index}/{total}`
-			current.bench.stepText.Text = text
-			if not stepping then
-				stepping = true
-				applyPanel()
-				refreshBench()
-			end
-		end,
+		onStep = onInstallStep,
+		onWarn = onInstallWarn,
 		onDone = function(): ()
 			selection[category] = part.id
 			endInstall()
@@ -824,6 +865,22 @@ local function toggle(category: Category, id: string): ()
 	if part ~= nil then
 		install(part)
 	end
+end
+
+-- ปุ่ม INSTALL FANS: ติดพัดลมเคสทุกตัวที่ยังไม่ได้ติด (ปุ่มกดได้เฉพาะตอนพร้อม refreshBench ตรวจ)
+local function installFans(): ()
+	if isBusy() or not Workbench.isReady() or not BuildRules.isComplete(selection) or Workbench.fansInstalled() then
+		return
+	end
+	Installer.startFans({
+		onStep = onInstallStep,
+		onWarn = onInstallWarn,
+		onDone = function(): ()
+			endInstall()
+			refreshAll()
+		end,
+	})
+	refreshAll()
 end
 
 local function toggleLid(): ()
@@ -1204,6 +1261,7 @@ function AssembleController.init(gui: Instance?, cb: Callbacks): ()
 	loaded.bench.panel.Activated:Connect(togglePanel)
 	loaded.bench.lid.Activated:Connect(toggleLid)
 	loaded.bench.tilt.Activated:Connect(toggleTilt)
+	loaded.bench.fans.Activated:Connect(installFans)
 	loaded.bench.cancel.Activated:Connect(cancelInstall)
 	loaded.close.Activated:Connect(function(): ()
 		if not submitting then

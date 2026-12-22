@@ -197,8 +197,8 @@ box("Body", 28, FRONT, 431, BASE, RIM, TOP)
 box("Body", 28, FRONT, SHROUD - 2, SHROUD + 3, RIM, TOP)
 
 # ===== พัดลมที่ติดมากับเคส =====
-fan("FanRear", WALL + 0.5, FAN_D, FAN_Y)
-fan("FanFront", FRONT - 25.5, 235, 113, flip=-1)
+fan("FanRear", WALL + 0.5, FAN_D, FAN_Y, screw_face=BACK, screw_out=-1)
+fan("FanFront", FRONT - 25.5, 235, 113, flip=-1, screw_face=FRONT + 1.5, screw_out=1)
 
 # ===== ฝาปิด (ซ่อนตอนประกอบ) =====
 g.material_of["LidFrame"] = "Panel"
@@ -214,4 +214,7 @@ snap("Snap_Mainboard", BOARD_O, BOARD_D, BOARD_Y)
 snap("Snap_PSU", WALL + 0.1, 387.3, 43)
 snap("Snap_HDD", BAY_O, LOW - 0.1, 100, DRIVE_UPRIGHT)
 snap("Snap_SSD", BAY_O, HIGH - 0.1, 123, DRIVE_UPRIGHT)
+# หน้ากากแยกชิ้น FrontPanel*: กรอบตัว U + แผ่นตะแกรง (ของจริงดึงออกได้) เลื่อนออกตอนติดพัดลมหน้า
+front_panel(NOSE)
+
 finish("4000D_AIRFLOW", "corsair_4000d_airflow", __file__)

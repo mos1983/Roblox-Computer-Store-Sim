@@ -141,8 +141,8 @@ for o0, o1 in ((WALL, 14), (404, FRONT)):                           # ขาห�
     box("Body", o0, o1, 415, HEIGHT, 163, RIM)
 
 # ===== พัดลมที่ติดมากับเคส =====
-fan("FanRear", WALL + 0.5, 104, 147)
-fan("FanFront", FRONT - 25.5, 221, 115, flip=-1)
+fan("FanRear", WALL + 0.5, 104, 147, screw_face=2, screw_out=-1)
+fan("FanFront", FRONT - 25.5, 221, 115, flip=-1, screw_face=FRONT + 1.5, screw_out=1)
 
 # ===== ฝาปิด (ซ่อนตอนประกอบ) =====
 g.material_of["LidFrame"] = "Panel"
@@ -163,4 +163,7 @@ snap("Snap_Mainboard", BOARD_O, BOARD_D, BOARD_Y)
 snap("Snap_PSU", WALL + 0.1, 412.5, 11)
 snap("Snap_HDD", BAY_O, BAY_D, BAY_Y)
 snap("Snap_SSD", BAY_O, BAY_D, BAY_Y)
+# หน้ากากแยกชิ้น FrontPanel*: แผงหน้าทั้งชิ้น เลื่อนออกตอนติดพัดลมหน้า
+front_panel(FRONT + 1.5)
+
 finish("NZXT_H5_Flow", "nzxt_h5_flow", __file__)

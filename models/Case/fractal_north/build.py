@@ -246,7 +246,7 @@ for o, d in ((15.5, 19), (15.5, 443), (341, 443)):
 
 # ===== พัดลมที่ติดมากับเคส =====
 for name, d in zip(("FanFrontTop", "FanFrontBottom"), FANS):
-    fan(name, FAN_IN, d, FAN_Y, side=140, flip=-1)
+    fan(name, FAN_IN, d, FAN_Y, side=140, flip=-1, screw_face=FRONT + 1.5, screw_out=1)
 
 # ===== ฝาปิด (ซ่อนตอนประกอบ) =====
 g.material_of["LidFrame"] = "Panel"
@@ -262,4 +262,7 @@ snap("Snap_Mainboard", BOARD_O, BOARD_D, BOARD_Y)
 snap("Snap_PSU", WALL + 0.1, 399.9, 43)
 snap("Snap_HDD", BAY_O, LOW - 0.1, 100, DRIVE_UPRIGHT)
 snap("Snap_SSD", BAY_O, HIGH - 0.1, 123, DRIVE_UPRIGHT)
+# หน้ากากแยกชิ้น FrontPanel*: กล่องหน้าทั้งกล่องรวมซี่ไม้และแผงปุ่ม (ของจริงถอดได้ทั้งชิ้น) เลื่อนออกตอนติดพัดลมหน้า
+front_panel(SEAM - 0.5)
+
 finish("NORTH", "fractal_north", __file__)

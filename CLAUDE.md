@@ -162,7 +162,7 @@ PlayerGui.GUI              ScreenGui  ใช้ .Enabled (เปิดค้า�
       HideHint                        ข้อความ "[Q] hide" ยังไม่มีโค้ดคุม (ปุ่ม Q ไม่ทำอะไรแล้ว)
     WorkshopHUD.OrderBudget           แผงงบเทียบราคาเครื่อง + กำไร (ยังไม่มีใน Studio สร้างด้วยโค้ด) BudgetController คุม
   GUI.AssembleDock         Frame      ใช้ .Visible หน้า Assemble (AssembleController คุมทั้งหมด)
-    BenchBar                          สร้างด้วยโค้ด: ปุ่ม HIDE PARTS / REMOVE LID / LAY CASE DOWN + แถบบอกขั้นตอนและ CANCEL
+    BenchBar                          สร้างด้วยโค้ด: ปุ่ม HIDE PARTS / REMOVE LID / LAY CASE DOWN / INSTALL FANS + แถบบอกขั้นตอนและ CANCEL
     Dock.BalanceBox.Current           TextLabel  ยอดเงิน (BalanceController คุม)
     Dock.BalanceBox.Spent             TextLabel  โค้ดซ่อนไว้ (ราคารวมไปอยู่ที่ OrderBudget)
     Dock.Hardware.Tabs.Tab_<หมวด>     GuiButton ×7 (ชื่อหมวดตาม Enums.CategoryList) มี Label ข้างใน
@@ -202,9 +202,13 @@ Workspace.Workshop.Furnitures.Assemble Table.Slots.Case  Part ล่องหน
 Workspace.AssemblePlaced                 Folder สร้างตอนรันเกม เก็บเคสและชิ้นที่วางบนโต๊ะ
 ReplicatedStorage.Model.Parts.<หมวด>.<แบบ>  model ของแต่ละรุ่น/แบบ ใช้ทั้งบนโต๊ะและใน Preview (เลือกแบบใน PartPreview)
                                          pivot = จุดที่เสียบ จุดปลายทาง = Attachment "Snap_..." ฝาเคส = part ชื่อขึ้นต้น Lid
+                                         เคส 5 รุ่น: พัดลมที่แถม = part Fan<ตำแหน่ง> (ใบพัด) + <ชื่อ>Frame / <ชื่อ>Screw1-4 (+ <ชื่อ>Glow ของ LANCOOL)
+                                         หน้ากาก = part ชื่อขึ้นต้น FrontPanel (เลื่อนออกตอนติดพัดลมหน้า)
 ReplicatedStorage.Model.Parts.SocketCover   ฝาพลาสติกซ็อกเก็ต LGA1700 / AM5
-ReplicatedStorage.Model.Parts.Cooler        พัดลมซีพียู LGA1700 / AM5 / AM4 (ชั่วคราว สร้างจาก models/Cooler/build_placeholder.luau)
-                                         ไม่มี = warn ครั้งเดียวแล้วข้ามขั้นใส่พัดลม
+ReplicatedStorage.Model.Parts.Cooler        พัดลมซีพียู LGA1700 = Intel Laminar RM1 / AM5, AM4 = AMD Wraith Stealth (models/Cooler/)
+                                         Fastener1-4 = หมุด/น็อตแยกมุม (1 ทแยง 3, 2 ทแยง 4) ไม่มี = warn ครั้งเดียวแล้วข้ามขั้นทาซิลิโคนและพัดลม
+ReplicatedStorage.Model.Parts.ThermalPaste  Syringe / Dot / Spread หลอดซิลิโคน หยด และคราบที่ถูกพัดลมกดแผ่
+ReplicatedStorage.Model.Parts.Mainboard.<บอร์ด AMD>  มี part Bracket / BracketScrew ขายึดข้างซ็อกเก็ต ซ่อนตอนวางพัดลม
 Workspace.NPCs.MainNPCs                  ที่อยู่ของ NPC ที่ clone มา
 Workspace.NPCs.MainNPCsPath              Part: Checkpoint1 / Checkpoint2_1 / Checkpoint2_2
                                          จุดหมุนของ NPC = CFrame ของ part พอดี (ตำแหน่ง + ทิศ)
@@ -279,8 +283,11 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
   UI/BudgetController.luau             แผงราคาเครื่องเทียบกับงบลูกค้า และกำไรที่จะได้
   UI/ResultController.luau             หน้าคะแนน A-F + เงินที่ได้ / ต้นทุน / กำไร หลังคุยส่งมอบจบ
   UI/PartPreview.luau                  เลือก model ของแต่ละรุ่น + ภาพหมุนใน ViewportFrame (Assemble และ Shop & Ship)
-  Assemble/Workbench.luau              เคสและชิ้นบนโต๊ะ: ตั้ง/นอน ฝา จุด snap ฝาพลาสติกซ็อกเก็ต
-  Assemble/Installer.luau              ขั้นตอนติดตั้งทีละชิ้น จุดเขียวที่ต้องคลิก ยกเลิกกลางทาง (จุดเพิ่มมินิเกมคือ waitClick)
+  Assemble/Workbench.luau              เคสและชิ้นบนโต๊ะ: ตั้ง/นอน ฝา จุด snap ฝาพลาสติกซ็อกเก็ต ขายึดบอร์ด AMD (fadeBracket)
+                                       พัดลมเคส (caseFans / fansInstalled ซ่อนจนติดตั้ง) หน้ากาก (applyFrontPanel)
+  Assemble/Installer.luau              ขั้นตอนติดตั้งทีละชิ้น จุดเขียวที่ต้องคลิก (มีพร้อมกันหลายจุดได้) ยกเลิกกลางทาง
+                                       ยึดพัดลมทีละมุม (fastenDiagonal) / ทำผิดลำดับเรียก onWarn (จุดเพิ่มมินิเกมคือ waitClick)
+                                       startFans = ติดพัดลมเคสทีละตัว (installFan) CANCEL แล้วพัดลมรอบนั้นกลับเป็นยังไม่ติด
   UI/AssembleController.luau           หน้า Assemble: แท็บหมวด / การ์ด clone จาก Card1 / กติกาการวาง / BenchBar / STATS / Submit
                                        (ดูหัวข้อ Assemble V2)
                                        GUI.AssembleDock หาไม่เจอ = warn แล้วหน้า Assemble ไม่มี UI (ไม่มี placeholder แล้ว)
@@ -290,9 +297,15 @@ ReplicatedStorage.Remotes                RemoteEvent สร้างเองใ
 - ลำดับ: Case → Mainboard → ที่เหลือลำดับไหนก็ได้ / เอา Case หรือ Mainboard ออกไม่ได้ถ้ายังมีชิ้นที่วางหลังมัน
 - เคสมาแบบตั้งและปิดฝา ผู้เล่นถอดฝาและกดนอนเคสเอง ต้องครบทั้งสองอย่างก่อนวางชิ้นอื่น
 - คลิกการ์ด = ติดตั้ง (ไม่ลากจากการ์ดแล้ว) / คลิกการ์ดที่เลือกอยู่ซ้ำ = เอาออก / คลิกชิ้นบนโต๊ะ = สลับแท็บ
-- CPU คลิกทีละขั้น: LGA1700 / AM5 6 ขั้น, AM4 4 ขั้น (ไม่มีฝาโลหะและฝาพลาสติก) ขั้นสุดท้ายคือวางพัดลมซีพียู / ชิ้นอื่นเสียบเอง
-  พัดลมเป็นลูกของ model CPU บนโต๊ะ เอา CPU ออกหรือ CANCEL แล้วพัดลมหายไปด้วย
+- CPU คลิกทีละขั้น: LGA1700 / AM5 7 ขั้น, AM4 5 ขั้น (ไม่มีฝาโลหะและฝาพลาสติก) สองขั้นท้ายคือทาซิลิโคน แล้ววางพัดลมซีพียู / ชิ้นอื่นเสียบเอง
+  วางพัดลมแล้วยึดเองทีละมุม มุมถัดไปต้องเป็นมุมทแยง (Intel กดหมุด / AMD ขันน็อต) ผิดลำดับ = มุมไม่ขยับ + ข้อความเตือนแดงในแถบขั้นตอน
+  นับรวมเป็นขั้นวางพัดลม / บอร์ด AMD ขายึดข้างซ็อกเก็ตจางหายตอนพัดลมลงมา
+  พัดลมและซิลิโคนเป็นลูกของ model CPU บนโต๊ะ เอา CPU ออกหรือ CANCEL แล้วหายไปด้วย
 - แรมทีละแท่ง: กดค้างแล้วลากลงจนล็อก ช่วงท้ายฝืด ปล่อยก่อนล็อก = ลอยกลับขึ้นไป (ค่าความฝืดอยู่บนสุดของ Installer)
+- พัดลมเคส (ที่แถมกับเคส ไม่ใช่หมวด) ติดเป็นอย่างสุดท้าย: ใส่ชิ้นอื่นครบแล้วกด INSTALL FANS ใน BenchBar
+  ทีละตัว หลังก่อนแล้วหน้าบนลงล่าง กล้องหันไปด้านนอกฝั่งนั้น คลิกพัดลมที่ลอยอยู่ แล้วขันน็อต 4 ตัวด้านนอกเคส ลำดับไหนก็ได้
+  พัดลมหน้า: หน้ากากเลื่อนออกเองแล้วกลับเข้าที่ / ยังไม่ครบ = Submit ขึ้น "INSTALL FANS" (กันฝั่ง client อย่างเดียว)
+  ติดแล้วถอดชิ้นอื่นได้ พัดลมยังอยู่ / เปลี่ยนหรือเอาเคสออก = ต้องติดใหม่
 - มุมกล้องหลักเปลี่ยนเฉพาะตอนนอนเคส (มองจากด้านบน) หรือตั้งเคส (มองจากด้านหน้า) เลือกเคสแล้วกล้องไม่ขยับ
 - CANCEL หรือออกจากโต๊ะกลางทาง = คาน ฝา และจำนวนในคลังกลับเหมือนเดิม
 - ชิ้นบนโต๊ะยังนับเป็นของในคลัง (โต๊ะอยู่ฝั่ง client) ขายคืนไม่ได้จนเอาออก server ตัดจริงตอนรับเครื่อง

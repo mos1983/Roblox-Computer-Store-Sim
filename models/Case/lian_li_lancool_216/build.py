@@ -83,7 +83,7 @@ plate = prism("Body", "o", rounded(219, 367, 168, 221, 4, 3), 7.2, BACK)  # ก�
 cut(plate, "o", rounded(222, 364, 171.5, 217.5, 3, 3), 0, 7.95)
 plate = prism("Body", "o", rounded(379, 474, 38, 192, 4, 3), 7.2, BACK)   # กรอบช่อง PSU
 cut(plate, "o", rounded(384, 470, 43, 187, 4, 2), 0, 12)
-for d, y in ((230, 155.5), (360, 155.5), (227, 28), (360, 28), (272, 18), (318, 18), (374, 78), (374, 170), (34, 25), (196, 27), (62, 92), (180, 92), (62, 210), (180, 210)):
+for d, y in ((230, 155.5), (360, 155.5), (227, 28), (360, 28), (272, 18), (318, 18), (374, 78), (374, 170), (34, 25), (196, 27)):  # สกรูพัดลมหลังแยกเป็นชิ้น FanRearScrew1-4 แล้ว
     rod("Screw", "o", d, y, 2.4, 7.2, BACK + 0.1, 10)
 for d, y in ((389, 68), (393, 181), (465, 49), (465, 181)):          # สกรู PSU
     rod("Screw", "o", d, y, 3, 6.4, BACK + 0.1, 10)
@@ -272,10 +272,11 @@ for flip in (0, 1):
         box("Rubber", o0, o1, HEIGHT - 1, HEIGHT, y0 + 4, y1 - 4)
 
 # ===== พัดลมที่ติดมากับเคส =====
-fan("FanRear", WALL + 0.5, FAN_D, FAN_Y, side=140)
+fan("FanRear", WALL + 0.5, FAN_D, FAN_Y, side=140, screw_face=BACK, screw_out=-1)
 for name, d in zip(("FanFrontTop", "FanFrontBottom"), FANS):
-    fan(name, FAN_IN, d, 117.5, side=168, thick=30, flip=-1)
-    ring = prism("Glow", "o", circle(d, 117.5, 83.2, 40), FAN_IN - 0.3, FAN_IN + 0.2)  # วงไฟ ARGB
+    fan(name, FAN_IN, d, 117.5, side=168, thick=30, flip=-1, screw_face=NOSE, screw_out=1)
+    g.material_of[name + "Glow"] = "Glow"  # วงไฟ ARGB เป็นของพัดลมตัวนั้น ติดตั้งไปพร้อมกัน
+    ring = prism(name + "Glow", "o", circle(d, 117.5, 83.2, 40), FAN_IN - 0.3, FAN_IN + 0.2)
     cut(ring, "o", circle(d, 117.5, 80.2, 40), FAN_IN - 5, FAN_IN + 5)
 
 # ===== ฝาปิด (ซ่อนตอนประกอบ) =====
@@ -294,4 +295,7 @@ snap("Snap_Mainboard", BOARD_O, BOARD_D, BOARD_Y)
 snap("Snap_PSU", WALL + 0.1, 427.2, 43)
 snap("Snap_HDD", BAY_O, LOW - 0.1, 100, DRIVE_UPRIGHT)
 snap("Snap_SSD", BAY_O, HIGH - 0.1, 123, DRIVE_UPRIGHT)
+# หน้ากากแยกชิ้น FrontPanel*: หน้ากากรวมรอยต่อ แผงพอร์ต และลายไฟ เลื่อนออกตอนติดพัดลมหน้า
+front_panel(NOSE - 0.6)
+
 finish("LANCOOL_216", "lian_li_lancool_216", __file__)

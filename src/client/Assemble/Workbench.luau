@@ -7,6 +7,9 @@
 	- setLying เอนเคสพร้อมทุกชิ้นข้างใน / setLidOff เลื่อนชิ้นที่ชื่อขึ้นต้นด้วย "Lid" ออกแล้วซ่อน
 	- ชิ้นอื่นวางได้เฉพาะตอนเคสนอนและเปิดฝา (AssembleController ตรวจ) เพราะจุดเสียบคิดจากเคสที่นอนอยู่
 	- เคสที่ไม่มีชิ้น Lid* (แบบรวม Tower / Compact) ถือว่าเปิดฝาอยู่ตลอด
+	- พัดลมเคสที่แถมมา (part Fan<ตำแหน่ง> = ใบพัด + <ชื่อ>Frame / <ชื่อ>Screw1-4 / <ชื่อ>Glow) ซ่อนไว้จนผู้เล่นติดตั้งเอง (Installer)
+	  เคสไม่มีพัดลม = ถือว่าติดครบแล้ว / เปลี่ยนหรือเอาเคสออก = พัดลมกลับเป็นยังไม่ติด
+	- หน้ากาก (part ที่ชื่อขึ้นต้นด้วย FrontPanel) เลื่อนออกทางหน้าเครื่องตอนติดพัดลมหน้า เพราะน็อตอยู่หลังหน้ากาก
 
 	แกนของ model เคส: ด้านบนเคส = +X ฝากระจก = +Y หน้าเครื่อง = +Z จุดหมุน = กลางพื้น (ผนังฝั่งหลังเมนบอร์ด)
 	model ชิ้นส่วนสร้างฝั่ง client อย่างเดียว (เกม singleplayer) server รู้แค่ id ที่ส่งไปตอน Submit
@@ -40,6 +43,17 @@ export type Callbacks = {
 
 export type PasteTemplates = { syringe: Model, dot: Model, spread: Model }
 
+-- พัดลมเคสหนึ่งตัว (part ทุกชิ้นอยู่ใน model เคส ขยับตามเคส)
+export type CaseFan = {
+	name: string, -- ชื่อใบพัด เช่น FanRear / FanFrontTop
+	label: string, -- ชื่อที่แสดงในแถบขั้นตอน เช่น "rear fan"
+	front: boolean, -- อยู่หลังหน้ากาก
+	frame: BasePart,
+	body: { BasePart }, -- กรอบ ใบพัด วงไฟ (เข้าที่พร้อมกัน)
+	screws: { BasePart },
+	installed: boolean,
+}
+
 type LidPart = { part: BasePart, home: CFrame, shown: number } -- home = เทียบกับจุดหมุนเคส, shown = ความใสตอนปิดฝา
 
 -- โฟลเดอร์ใน Workspace (ไม่อยู่ใต้โต๊ะ ไม่งั้น Highlight ของโต๊ะตอนชี้จะทับทุกชิ้น)
@@ -56,6 +70,17 @@ local COOLER_NAME: string = "Cooler"
 local PASTE_NAME: string = "ThermalPaste"
 local BRACKET_NAME: string = "Bracket" -- ขายึดพลาสติกของบอร์ด AMD
 local BRACKET_SCREW_NAME: string = "BracketScrew"
+local FAN_FRAME_SUFFIX: string = "Frame"
+local FRONT_PANEL_PATTERN: string = "^FrontPanel"
+local FRONT_PANEL_SLIDE: number = 1.6 -- stud ที่หน้ากากเลื่อนออกทางหน้าเครื่องก่อนหายไป
+-- ลำดับติดพัดลม (ชื่อที่ไม่อยู่ในตารางต่อท้าย) และชื่อที่แสดง
+local FAN_ORDER: { string } = { "FanRear", "FanFront", "FanFrontTop", "FanFrontBottom" }
+local FAN_LABELS: { [string]: string } = {
+	FanRear = "rear fan",
+	FanFront = "front fan",
+	FanFrontTop = "top front fan",
+	FanFrontBottom = "bottom front fan",
+}
 local STANDING_FOCUS: number = 2.6 -- กลางเคสที่ตั้งอยู่ (ค่าเดียวทุกรุ่น เปลี่ยนเคสแล้วกล้องไม่ขยับ)
 local FACING_YAW: number = -90 -- มองเข้าหาฝากระจก ด้านบนเคสอยู่ด้านบนจอทั้งตอนตั้งและตอนนอน
 
@@ -76,8 +101,14 @@ local caseDepth: number = 0 -- ความหนาของเคสตาม�
 local lidParts: { LidPart } = {}
 local lidClicks: { () -> () } = {}
 local lidOff: boolean = false
+local fans: { CaseFan } = {}
+local fanHomes: { [BasePart]: CFrame } = {} -- ตำแหน่งที่ติดแล้ว เทียบกับจุดหมุนเคส
+local fanShown: { [BasePart]: number } = {} -- ความใสตอนติดแล้ว
+local frontParts: { LidPart } = {}
 
 local cancelMotion: (() -> ())? = nil -- เคสกำลังเอนหรือฝากำลังเลื่อน
+
+local collectFans: (model: Model) -> () -- ตัวจริงอยู่ในหัวข้อพัดลมเคส
 
 -- ===== ช่วยหา =====
 
@@ -191,6 +222,10 @@ function Workbench.remove(category: Category): ()
 		end
 		table.clear(lidClicks)
 		table.clear(lidParts)
+		table.clear(fans)
+		table.clear(fanHomes)
+		table.clear(fanShown)
+		table.clear(frontParts)
 		if cancelMotion ~= nil then
 			cancelMotion()
 			cancelMotion = nil
@@ -369,6 +404,126 @@ local function settleLid(): ()
 	end
 end
 
+-- ===== พัดลมเคส =====
+
+local function setFanPartShown(part: BasePart, shown: boolean): ()
+	part.Transparency = if shown then fanShown[part] or 0 else 1
+	part.CanQuery = shown
+end
+
+-- ตำแหน่งที่ part ของพัดลมอยู่เมื่อติดแล้ว (ตามท่าเคสปัจจุบัน)
+function Workbench.fanHome(part: BasePart): CFrame
+	local case = placed.Case
+	local home = fanHomes[part]
+	if case == nil or home == nil then
+		return part.CFrame
+	end
+	return case:GetPivot() * home
+end
+
+-- แสดง / ซ่อน part ของพัดลมหนึ่งชิ้น (Installer ขยับเองระหว่างติดตั้ง)
+function Workbench.showFanPart(part: BasePart, shown: boolean): ()
+	setFanPartShown(part, shown)
+end
+
+-- ติดแล้ว = ทุกชิ้นอยู่ที่เดิมและเห็น / ยังไม่ติด = ซ่อนทุกชิ้น
+function Workbench.setFanInstalled(fan: CaseFan, installed: boolean): ()
+	fan.installed = installed
+	for _, list in { fan.body, fan.screws } do
+		for _, part in list do
+			part.CFrame = Workbench.fanHome(part)
+			setFanPartShown(part, installed)
+		end
+	end
+end
+
+-- พัดลมของเคสที่วางอยู่ เรียงตามลำดับติดตั้ง (หลังก่อน แล้วหน้าบนลงล่าง)
+function Workbench.caseFans(): { CaseFan }
+	return fans
+end
+
+-- ติดพัดลมครบแล้ว (ไม่มีเคส หรือเคสไม่มีพัดลม = ครบ)
+function Workbench.fansInstalled(): boolean
+	for _, fan in fans do
+		if not fan.installed then
+			return false
+		end
+	end
+	return true
+end
+
+-- จดพัดลมของเคสใหม่แล้วซ่อนทั้งหมด
+collectFans = function(model: Model): ()
+	local pivot = model:GetPivot()
+	local function remember(part: BasePart): ()
+		fanHomes[part] = pivot:ToObjectSpace(part.CFrame)
+		fanShown[part] = part.Transparency
+	end
+	for _, descendant in model:GetDescendants() do
+		local parent = descendant.Parent
+		local name = descendant.Name
+		-- ใบพัด = part ชื่อขึ้นต้นด้วย Fan ที่มี <ชื่อ>Frame อยู่ข้างกัน
+		local frame = if parent ~= nil and descendant:IsA("BasePart") and name:sub(1, 3) == "Fan"
+			then parent:FindFirstChild(name .. FAN_FRAME_SUFFIX)
+			else nil
+		if parent ~= nil and descendant:IsA("BasePart") and frame ~= nil and frame:IsA("BasePart") then
+			local fan: CaseFan = {
+				name = name,
+				label = FAN_LABELS[name] or "case fan",
+				front = name:find("Front") ~= nil,
+				frame = frame,
+				body = { frame, descendant },
+				screws = {},
+				installed = false,
+			}
+			local glow = parent:FindFirstChild(name .. "Glow")
+			if glow ~= nil and glow:IsA("BasePart") then
+				table.insert(fan.body, glow)
+			end
+			for index = 1, 4 do
+				local screw = parent:FindFirstChild(`{name}Screw{index}`)
+				if screw ~= nil and screw:IsA("BasePart") then
+					table.insert(fan.screws, screw)
+				end
+			end
+			for _, part in fan.body do
+				remember(part)
+			end
+			for _, part in fan.screws do
+				remember(part)
+			end
+			table.insert(fans, fan)
+		end
+	end
+	table.sort(fans, function(a: CaseFan, b: CaseFan): boolean
+		local ia, ib = table.find(FAN_ORDER, a.name) or #FAN_ORDER + 1, table.find(FAN_ORDER, b.name) or #FAN_ORDER + 1
+		return if ia ~= ib then ia < ib else a.name < b.name
+	end)
+	for _, fan in fans do
+		Workbench.setFanInstalled(fan, false)
+	end
+end
+
+-- ===== หน้ากาก =====
+
+function Workbench.hasFrontPanel(): boolean
+	return #frontParts > 0
+end
+
+-- หน้ากากที่ระยะเปิด amount (0 = อยู่ที่เดิม 1 = เลื่อนออกทางหน้าเครื่องจนหายไป) ray ทะลุเมื่อเปิดสุด
+function Workbench.applyFrontPanel(amount: number): ()
+	local case = placed.Case
+	if case == nil then
+		return
+	end
+	local pivot = case:GetPivot()
+	for _, panel in frontParts do
+		panel.part.CFrame = pivot * CFrame.new(0, 0, FRONT_PANEL_SLIDE * amount) * panel.home
+		panel.part.Transparency = panel.shown + (1 - panel.shown) * amount
+		panel.part.CanQuery = amount < 1
+	end
+end
+
 -- วางเคสใหม่: ตั้งอยู่และปิดฝา คืน false ถ้าไม่มี model หรือหาโต๊ะไม่เจอ
 function Workbench.placeCase(part: AnyPart): boolean
 	Workbench.remove("Case")
@@ -396,6 +551,12 @@ function Workbench.placeCase(part: AnyPart): boolean
 					cb.onLidClicked()
 				end
 			end))
+		end
+	end
+	collectFans(model)
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant.Name:find(FRONT_PANEL_PATTERN) ~= nil then
+			table.insert(frontParts, { part = descendant, home = pivot:ToObjectSpace(descendant.CFrame), shown = descendant.Transparency })
 		end
 	end
 	lying = false

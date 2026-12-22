@@ -5,6 +5,7 @@ case_common.py — เครื่องมือปั้นเคส ใช้
                     y = จากฝาข้างขวา (หลังถาดเมนบอร์ด = พื้นตอนเคสนอน) ขึ้นมาหาฝากระจก
 ในเกมเคสนอนเปิดฝาข้าง: บนของเคส = +X, ฝากระจก = +Y, หน้าเครื่อง = +Z จุดหมุน = กลางพื้น
 ชิ้นที่ขึ้นต้นด้วย Lid = ฝาปิด แยกชิ้นไว้ ในเกมซ่อนตอนประกอบ (โค้ดปิดฝายังไม่มี)
+ชิ้นที่ขึ้นต้นด้วย FrontPanel = หน้ากาก (front_panel) ในเกมเลื่อนออกตอนติดพัดลมหน้า เพราะน็อตพัดลมหน้าอยู่หลังหน้ากาก
 """
 import json
 import math
@@ -183,11 +184,21 @@ def snap(name, o, d, y, rot=0):
     mb.SNAPS[name] = (o - SIZE[0] / 2, d - SIZE[1] / 2, y, rot)
 
 
-def fan(name, o0, d, y, side=120, thick=25, blades=9, flip=1):
-    """พัดลมเคส แกนหมุนตามแนวหน้า-หลัง / ใบพัดเป็นชิ้นชื่อ name จุดหมุนกลางแกน (หมุนในเกมได้)"""
+FAN_SCREW_HEAD = (3.6, 2.2)   # รัศมี / ความหนาหัวน็อตยึดพัดลม (ค่าประมาณจากน็อตพัดลมทั่วไป)
+FAN_SCREW_SHAFT = (2.2, 10.0)  # รัศมี / ความยาวก้าน
+FRONT_SCREW_TIPS = []  # ผิวนอกสุดของหัวน็อตพัดลมหน้า (o) ใช้แยกหน้ากากใน front_panel
+
+
+def fan(name, o0, d, y, side=120, thick=25, blades=9, flip=1, screw_face=None, screw_out=-1):
+    """พัดลมเคส แกนหมุนตามแนวหน้า-หลัง แยกชิ้นต่อพัดลมหนึ่งตัว (ในเกมผู้เล่นติดตั้งเองทีละตัว):
+    name = ใบพัด จุดหมุนกลางแกน (หมุนในเกมได้) / name + "Frame" = กรอบ / name + "Screw1-4" = น็อต 4 มุม
+    screw_face = ผิวนอกของแผ่นที่น็อตขันผ่าน (o) / screw_out = ทิศที่หัวน็อตยื่นออก (-1 ไปหลังเครื่อง +1 ไปหน้าเครื่อง)
+    น็อตอยู่ด้านนอกเคสตามของจริง: พัดลมหลังขันจากหลังเครื่อง พัดลมหน้าขันจากหน้าเครื่อง (หลังหน้ากาก)"""
+    frame = name + "Frame"
+    g.material_of[frame] = "FanFrame"
     h, r_out = side / 2, side / 2 - 3.5
     for a0, a1 in ((o0, o0 + 3.5), (o0 + thick - 3.5, o0 + thick)):  # หน้าแปลนสองข้าง
-        plate = prism("FanFrame", "o", rounded(d - h, d + h, y - h, y + h, 6, 3), a0, a1)
+        plate = prism(frame, "o", rounded(d - h, d + h, y - h, y + h, 6, 3), a0, a1)
         cut(plate, "o", circle(d, y, r_out, 40), a0 - 5, a1 + 5)
         for sd in (-1, 1):
             for sy in (-1, 1):
@@ -199,16 +210,32 @@ def fan(name, o0, d, y, side=120, thick=25, blades=9, flip=1):
     for a, b in zip(loops, loops[1:] + loops[:1]):
         for i in range(40):
             bm.faces.new((a[i], a[(i + 1) % 40], b[(i + 1) % 40], b[i]))
-    add(bm, "FanFrame", 40)
+    add(bm, frame, 40)
     for k in range(4):  # ขายึดมอเตอร์
         a = math.radians(45 + 90 * k)
         u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
         pts = [(d + u[0] * r + v[0] * w, y + u[1] * r + v[1] * w) for r, w in ((10, -2), (r_out + 1, -2), (r_out + 1, 2), (10, 2))]
         back = o0 if flip > 0 else o0 + thick - 3
-        prism("FanFrame", "o", pts, back, back + 3)
+        prism(frame, "o", pts, back, back + 3)
     g.material_of[name] = "Fan"
     mid = o0 + thick / 2
     g.origins[name] = P(mid, d, y)
+    g.origins[frame] = P(mid, d, y)
+    if screw_face is not None:
+        rh, th = FAN_SCREW_HEAD
+        rs, ls = FAN_SCREW_SHAFT
+        for k, (sd, sy) in enumerate(((1, 1), (1, -1), (-1, -1), (-1, 1))):
+            screw = f"{name}Screw{k + 1}"
+            g.material_of[screw] = "Screw"
+            u, v = d + sd * (h - 7.5), y + sy * (h - 7.5)
+            outer = screw_face + screw_out * th
+            head = rod(screw, "o", u, v, rh, *sorted((screw_face, outer)), 20)
+            for du, dv in ((2.4, 0.45), (0.45, 2.4)):  # ร่องไขควงแฉก
+                cut(head, "o", rounded(u - du, u + du, v - dv, v + dv, 0.2, 1), *sorted((outer - screw_out * 0.9, outer + screw_out * 2)))
+            rod(screw, "o", u, v, rs, *sorted((screw_face, screw_face - screw_out * ls)), 10)
+            g.origins[screw] = P(screw_face, u, v)
+            if screw_out > 0:
+                FRONT_SCREW_TIPS.append(outer)
     rod(name, "o", d, y, 19, mid - 8, mid + 9, 28)
     nr, nc, r_in = 5, 3, 17.0
     for k in range(blades):
@@ -237,6 +264,28 @@ def fan(name, o0, d, y, side=120, thick=25, blades=9, flip=1):
         for j in range(nc):
             bm.faces.new((top[nr][j], bot[nr][j], bot[nr][j + 1], top[nr][j + 1]))
         add(bm, name, 50)
+
+
+def front_panel(panel_from):
+    """แยกหน้ากากออกเป็นชิ้น FrontPanel<กลุ่มเดิม> (เรียกหลังปั้นครบ ก่อน finish)
+    ชิ้นย่อยที่ทั้งชิ้นอยู่หน้า panel_from และยื่นเลยหัวน็อตพัดลมหน้าออกไป = หน้ากาก
+    ส่วนแผ่นยึดพัดลมและโครงที่อยู่หลังหัวน็อตยังเป็นตัวเคส / พัดลมและน็อตไม่ย้าย"""
+    tip = max(FRONT_SCREW_TIPS)
+    for name in list(g.groups):
+        if name == "_" or name.startswith("Fan") or name.startswith("Lid"):
+            continue
+        keep, move = [], []
+        for ob in g.groups[name]:
+            o = [v.co.x + SIZE[0] / 2 for v in ob.data.vertices]
+            (move if o and min(o) >= panel_from - 0.01 and max(o) > tip + 0.5 else keep).append(ob)
+        if move:
+            new = "FrontPanel" + name
+            g.material_of[new] = g.material_of.get(name, name)
+            g.groups.setdefault(new, []).extend(move)
+            if keep:
+                g.groups[name] = keep
+            else:
+                del g.groups[name]
 
 
 def standoffs(o, d, tray_y, board_y):

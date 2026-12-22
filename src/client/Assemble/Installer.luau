@@ -6,12 +6,17 @@
 	       LGA1700 / AM5: ยกคาน → เปิดฝาโลหะ → วาง CPU → ปิดฝา (ฝาพลาสติกเด้งออก) → กดคาน
 	       AM4: ยกคาน → วาง CPU → กดคาน
 	       แล้วทาซิลิโคน คลิกหลอดที่ลอยอยู่ = บีบหยดขนาดเม็ดถั่วตรงกลางฝาโลหะ (ไม่มี model ThermalPaste = ข้าม)
-	       แล้ววางพัดลมที่แถมมา คลิกพัดลมที่ลอยอยู่ = ลงบน CPU แล้วขายึดกดลงเอง (part ชื่อขึ้นต้น Fastener)
+	       แล้ววางพัดลมที่แถมมา คลิกพัดลมที่ลอยอยู่ = ลงบน CPU แล้วยึดเองทีละมุม (part Fastener1-4: 1 ทแยง 3, 2 ทแยง 4)
+	       มุมแรกเลือกได้ มุมถัดไปต้องเป็นมุมทแยงของมุมที่เพิ่งยึด คลิกผิด = มุมนั้นไม่ขยับ + onWarn
+	       Intel กดหมุดลง / AMD หมุนน็อตลง ขั้นนี้นับเป็นขั้นเดียว ข้อความบอก (ยึดแล้ว/4)
 	       พัดลมแตะฝาแล้วหยดเปลี่ยนเป็นคราบที่ถูกกดแผ่ / บอร์ด AMD: ขายึดพลาสติกข้างซ็อกเก็ตจางหายตอนพัดลมลงมา
 	       พัดลมและซิลิโคนอยู่ใน model ของ CPU เอา CPU ออกแล้วไปด้วย ไม่มีพัดลมในไฟล์ place = ข้ามทั้งขั้นทาและขั้นพัดลม
 	- RAM  ทีละแท่ง: แท่งลอยเหนือช่อง กดค้างแล้วลากลงจนสลักสองข้างล็อก ช่วงท้ายฝืดเหมือนกดลงสล็อตจริง
 	       ปล่อยก่อนล็อก = แท่งลอยกลับขึ้นไป (Snap_RAM1-2 = ช่องคู่ dual channel บนบอร์ด 4 ช่อง)
 	- ที่เหลือ  เลื่อนลงเสียบเอง ไม่ต้องคลิก
+	- พัดลมเคส (startFans ทำหลังใส่ชิ้นอื่นครบ) ทีละตัว: หลังก่อน แล้วหน้าบนลงล่าง กล้องหันไปด้านนอกเคสฝั่งนั้น
+	       คลิกพัดลมที่ลอยอยู่ = ลงที่ช่อง แล้วน็อต 4 ตัวโผล่ด้านนอก ขันลำดับไหนก็ได้ (หนึ่งตัวนับเป็นขั้นเดียว)
+	       พัดลมหน้า: หน้ากากเลื่อนออกเองก่อน แล้วกลับเข้าที่เมื่อติดพัดลมหน้าครบ
 
 	ชิ้นที่ขยับได้บนเมนบอร์ด (SocketLever / SocketPlate / RamLatch<N>A,B / PcieLatch) มี Attribute HingeAxis กับ OpenAngle
 	จุดหมุนของ part = บานพับ ไม่มีชิ้นไหน = ข้ามขั้นนั้น
@@ -32,15 +37,23 @@ type AnyPart = Types.AnyPart
 
 export type Callbacks = {
 	onStep: (index: number, total: number, text: string) -> (), -- รอผู้เล่นคลิกจุดเขียว
+	onWarn: (text: string) -> (), -- ผู้เล่นทำผิดลำดับ (ไม่มีบทลงโทษ แค่บอก)
 	onDone: () -> (), -- ติดตั้งเสร็จ (ไม่เรียกถ้าถูก cancel)
 }
 
 type Hinge = { part: BasePart, closed: CFrame, axis: Vector3, angle: number }
+-- ชิ้นที่เรืองแสงตอนรอคลิก: ชิ้นเดียว หรือหลายชิ้น
+type Glow = PVInstance | { PVInstance }
 
 local HOTSPOT_COLOR: Color3 = Color3.fromRGB(63, 224, 122) -- 3fe07a
 local HOTSPOT_PADDING: number = 0.05 -- stud ที่จุดเขียวใหญ่กว่าชิ้นจริง
 local HOTSPOT_MIN_SIZE: number = 0.12 -- คานบางมาก ขยายให้คลิกง่าย
-local HOTSPOT_PULSE = TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local HOTSPOT_PULSE = TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true) -- ครึ่งรอบกะพริบ 1.2 วินาที
+-- ไฮไลต์ทุกตัวในหน้า Assemble (ชิ้นที่ต้องคลิก + สล็อตแรม): ขาว กะพริบระหว่างความใสสองค่า ขอบทึบ
+local GLOW_COLOR: Color3 = Color3.fromRGB(255, 255, 255)
+local GLOW_FILL_FROM: number = 1
+local GLOW_FILL_TO: number = 0.75
+local GLOW_OUTLINE: number = 0
 local HINGE_TIME: number = 0.45
 local DROP_TIME: number = 0.55
 local DROP_HEIGHT: number = 1.4 -- stud ที่ชิ้นเริ่มลอยเหนือช่อง
@@ -48,7 +61,20 @@ local ZOOM_TIME: number = 0.5 -- รอกล้องซูมก่อนช�
 local COVER_POP_HEIGHT: number = 0.7
 local COOLER_HOVER: number = 0.75 -- พัดลมลอยรอเหนือ CPU เท่านี้
 local FASTENER_PATTERN: string = "^Fastener"
-local FASTENER_TRAVEL: number = 0.08 -- ระยะที่ขายึดกดลง
+local FASTENER_TRAVEL: number = 0.08 -- ระยะที่หมุด/น็อตกดลง
+local PIN_PRESS_TIME: number = 0.25 -- Intel กดหมุดลงหนึ่งมุม
+local SCREW_TIME: number = 0.6 -- AMD ขันน็อตหนึ่งมุม
+local SCREW_TURNS: number = 3 -- รอบที่น็อตหมุนระหว่างขันลง
+
+-- พัดลมเคส (หน่วย stud / องศา)
+local FAN_HOVER: number = 1.0 -- พัดลมลอยรอเหนือช่องอย่างน้อยเท่านี้
+local FAN_CLEARANCE: number = 0.25 -- และต้องลอยพ้นขอบเคสเท่านี้ (ไม่งั้นผนังเคสบังการคลิก)
+local FAN_SCREW_OUT: number = 0.12 -- น็อตโผล่ออกจากรูเท่านี้ก่อนขัน
+local FAN_SCREW_TIME: number = 0.5
+local FAN_VIEW_PITCH: number = 30
+local FAN_VIEW_DISTANCE: number = 3.6
+local FAN_VIEW_FIT: number = 1.15 -- ถอยกล้องตามความสูงพัดลมที่ลอย + ขนาดพัดลม ให้เห็นทั้งพัดลมและน็อต
+local FRONT_PANEL_TIME: number = 0.5
 
 -- ทาซิลิโคน (หน่วย stud / วินาที)
 local SYRINGE_HOVER: number = 0.3 -- ปลายหัวฉีดลอยรอเหนือฝาโลหะเท่านี้
@@ -73,10 +99,12 @@ local MIN_PIXELS_PER_STUD: number = 60 -- มองลงตรงๆ แกน�
 local Installer = {}
 
 local active: AnyPart? = nil
+local fanJob: { Workbench.CaseFan }? = nil -- กำลังติดพัดลมเคส (ทุกตัวที่ติดในรอบนี้ ยกเลิกแล้วกลับเป็นยังไม่ติด)
+local frontPanelOff: boolean = false
 local worker: thread? = nil
 local cancelAnimation: (() -> ())? = nil
-local hotspot: BasePart? = nil
-local unregisterHotspot: (() -> ())? = nil
+local hotspots: { BasePart } = {} -- จุดเขียวที่คลิกได้ตอนนี้ (ยึดพัดลมมีพร้อมกันหลายจุด)
+local unregisterHotspots: { () -> () } = {}
 local stopDrag: (() -> ())? = nil -- ผู้เล่นกำลังลากแรมอยู่
 local hinges: { Hinge } = {} -- ทุกบานพับที่ขยับในรอบนี้ (คืนที่เดิมตอน cancel)
 
@@ -92,22 +120,21 @@ local function animate(seconds: number, onStep: (alpha: number) -> ()): ()
 end
 
 local function removeHotspot(): ()
-	if unregisterHotspot ~= nil then
-		unregisterHotspot()
-		unregisterHotspot = nil
+	for _, unregister in unregisterHotspots do
+		unregister()
 	end
-	local current = hotspot
-	if current ~= nil then
-		hotspot = nil
-		UIAnimator.cancel(current)
-		current:Destroy()
+	table.clear(unregisterHotspots)
+	for _, part in hotspots do
+		UIAnimator.cancel(part)
+		part:Destroy()
 	end
+	table.clear(hotspots)
 end
 
--- แสดงจุดเขียวแล้วรอจนผู้เล่นคลิก
+-- สร้างจุดเขียวหนึ่งจุด คลิกแล้วเรียก onClick (จุดยังอยู่ ผู้เรียกลบเอง)
 -- glow = ชิ้นจริงที่ต้องคลิก (คาน / ฝา / แท่งแรม) เรืองแสงที่ตัวมัน กล่องล่องหนแค่รับคลิก / nil = ช่องว่าง แสดงเป็นกล่องเขียว
-local function waitClick(cframe: CFrame, size: Vector3, glow: PVInstance?): ()
-	local thread = coroutine.running()
+-- ส่งเป็นรายการได้ เมื่อชิ้นที่ต้องเรืองมีหลายชิ้น (กรอบ + ใบพัดของพัดลมเคส)
+local function addHotspot(cframe: CFrame, size: Vector3, glow: Glow?, onClick: () -> ()): ()
 	local part = Instance.new("Part")
 	part.Name = "InstallHotspot"
 	part.Anchored = true
@@ -120,21 +147,29 @@ local function waitClick(cframe: CFrame, size: Vector3, glow: PVInstance?): ()
 	part.Size = (size + Vector3.one * HOTSPOT_PADDING):Max(Vector3.one * HOTSPOT_MIN_SIZE)
 	part.CFrame = cframe
 	part.Parent = Workbench.getFolder()
-	hotspot = part
+	table.insert(hotspots, part)
 	if glow ~= nil then
-		local highlight = Instance.new("Highlight")
-		highlight.Adornee = glow
-		highlight.FillColor = HOTSPOT_COLOR
-		highlight.OutlineColor = HOTSPOT_COLOR
-		-- ทั้งแท่งแรมย้อมสีบางๆ พอ ยังเห็นหน้าตาของรุ่นนั้น ส่วนคานกับฝาชิ้นเล็ก ย้อมเข้มให้หาเจอ
-		local isModel = glow:IsA("Model")
-		highlight.FillTransparency = if isModel then 1 else 0.7
-		highlight.Parent = part
-		UIAnimator.tween(highlight, HOTSPOT_PULSE, { FillTransparency = if isModel then 0.65 else 0.1 })
+		local targets: { PVInstance } = if typeof(glow) == "table" then glow else { glow }
+		for _, target in targets do
+			local highlight = Instance.new("Highlight")
+			highlight.Adornee = target
+			highlight.FillColor = GLOW_COLOR
+			highlight.OutlineColor = GLOW_COLOR
+			highlight.OutlineTransparency = GLOW_OUTLINE
+			highlight.FillTransparency = GLOW_FILL_FROM
+			highlight.Parent = part
+			UIAnimator.tween(highlight, HOTSPOT_PULSE, { FillTransparency = GLOW_FILL_TO })
+		end
 	else
 		UIAnimator.tween(part, HOTSPOT_PULSE, { Transparency = 0.35 })
 	end
-	unregisterHotspot = InteractionService.register(part, function(): ()
+	table.insert(unregisterHotspots, InteractionService.register(part, onClick))
+end
+
+-- แสดงจุดเขียวแล้วรอจนผู้เล่นคลิก
+local function waitClick(cframe: CFrame, size: Vector3, glow: Glow?): ()
+	local thread = coroutine.running()
+	addHotspot(cframe, size, glow, function(): ()
 		removeHotspot()
 		task.spawn(thread)
 	end)
@@ -269,10 +304,49 @@ local function applyPaste(templates: Workbench.PasteTemplates, step: (cframe: CF
 	return dot
 end
 
--- พัดลมลอยรอเหนือ CPU คลิกแล้วเลื่อนลงแตะฝาโลหะ จากนั้นขายึดกดลง (step = แสดงขั้นตอนแล้วรอคลิก)
+-- ยึดหมุด/น็อตทีละมุม: มุมถัดไปต้องเป็นมุมทแยงของมุมที่เพิ่งยึด (ถ้ามุมนั้นยังไม่ได้ยึด) ผิดลำดับ = มุมไม่ขยับ + warn
+-- fasten(part) = ท่ากดหรือขันมุมนั้นลง / progress(done) = อัปเดตข้อความ (ยึดแล้วกี่มุม)
+local function fastenDiagonal(parts: { BasePart }, fasten: (part: BasePart) -> (), progress: (done: number) -> (),
+	warn: (text: string) -> ()): ()
+	local byNumber: { [number]: BasePart } = {}
+	for _, part in parts do
+		local number = tonumber(part.Name:match("%d+"))
+		if number ~= nil then
+			byNumber[number] = part
+		end
+	end
+	local remaining = table.clone(parts)
+	local last: number? = nil
+	local done = 0
+	while #remaining > 0 do
+		progress(done)
+		-- มุมทแยงของมุมล่าสุด: 1 ↔ 3, 2 ↔ 4
+		local opposite = if last ~= nil then byNumber[(last + 1) % 4 + 1] else nil
+		local required = if opposite ~= nil and table.find(remaining, opposite) ~= nil then opposite else nil
+		local thread = coroutine.running()
+		for _, part in remaining do
+			addHotspot(part.CFrame, part.Size, part, function(): ()
+				if required ~= nil and part ~= required then
+					warn("Fasten the corner diagonal to the last one first")
+					return
+				end
+				removeHotspot()
+				task.spawn(thread, part)
+			end)
+		end
+		local picked: BasePart = coroutine.yield()
+		fasten(picked)
+		table.remove(remaining, table.find(remaining, picked) :: number)
+		last = tonumber(picked.Name:match("%d+"))
+		done += 1
+	end
+end
+
+-- พัดลมลอยรอเหนือ CPU คลิกแล้วเลื่อนลงแตะฝาโลหะ จากนั้นผู้เล่นยึดทีละมุม (step = แสดงขั้นตอนแล้วรอคลิก)
 -- paste = หยดที่ทาไว้ พัดลมแตะฝาแล้วเปลี่ยนเป็นคราบที่ถูกกดแผ่ (ถ้าเหลือหยดไว้ พัดลมจะจมลงไปในหยด)
+-- screws = AMD ขันน็อต (หมุนลง) / Intel กดหมุด
 local function installCooler(template: Model, step: (cframe: CFrame, size: Vector3, glow: Model) -> (),
-	paste: { dot: Model, spread: Model }?): ()
+	paste: { dot: Model, spread: Model }?, screws: boolean, progress: (text: string) -> (), warn: (text: string) -> ()): ()
 	local cpu, target = Workbench.get("CPU"), Workbench.coolerTarget()
 	if cpu == nil or target == nil then
 		return
@@ -280,30 +354,37 @@ local function installCooler(template: Model, step: (cframe: CFrame, size: Vecto
 	OrbitCamera.setView(Workbench.closeUp(target.Position + Vector3.new(0, COOLER_HOVER / 2, 0), 3.4, 48))
 	local cooler = template:Clone()
 	local fasteners: { [BasePart]: CFrame } = {} -- ตำแหน่งที่กดลงสุด เทียบกับจุดหมุนพัดลม
+	local list: { BasePart } = {}
 	for _, descendant in cooler:GetDescendants() do
 		if descendant:IsA("BasePart") and descendant.Name:find(FASTENER_PATTERN) ~= nil then
 			fasteners[descendant] = cooler:GetPivot():ToObjectSpace(descendant.CFrame)
+			table.insert(list, descendant)
 		end
 	end
-	-- lift = พัดลมลอยเหนือ CPU กี่ stud / raised = 1 ขายึดยังไม่กด 0 = กดสุด
-	local function pose(lift: number, raised: number): ()
-		local pivot = target + Vector3.new(0, lift, 0)
-		cooler:PivotTo(pivot)
-		for fastener, home in fasteners do
-			fastener.CFrame = pivot * CFrame.new(0, FASTENER_TRAVEL * raised, 0) * home
+	-- raised = 1 ยังไม่กด 0 = กดสุด / turn = มุมที่น็อตหมุนไปแล้ว (เรเดียน)
+	local function placeFastener(fastener: BasePart, raised: number, turn: number): ()
+		local pivot = cooler:GetPivot()
+		local home = pivot * CFrame.new(0, FASTENER_TRAVEL * raised, 0) * fasteners[fastener]
+		fastener.CFrame = CFrame.new(home.Position) * CFrame.fromAxisAngle(pivot.UpVector, turn) * home.Rotation
+	end
+	-- lift = พัดลมลอยเหนือ CPU กี่ stud (หมุด/น็อตที่ยังไม่ยึดลอยตาม)
+	local function pose(lift: number): ()
+		cooler:PivotTo(target + Vector3.new(0, lift, 0))
+		for fastener in fasteners do
+			placeFastener(fastener, 1, 0)
 		end
 	end
-	pose(DROP_HEIGHT, 1)
+	pose(DROP_HEIGHT)
 	cooler.Parent = cpu
 	-- ขายึดพลาสติกของบอร์ด AMD ต้องถอดออกก่อนขันพัดลม: จางหายไปพร้อมกับที่พัดลมลงมา
 	animate(HINGE_TIME, function(alpha: number): ()
-		pose(DROP_HEIGHT + (COOLER_HOVER - DROP_HEIGHT) * alpha, 1)
+		pose(DROP_HEIGHT + (COOLER_HOVER - DROP_HEIGHT) * alpha)
 		Workbench.fadeBracket(alpha)
 	end)
 	local box, size = cooler:GetBoundingBox()
 	step(box, size, cooler)
 	animate(DROP_TIME, function(alpha: number): ()
-		pose(COOLER_HOVER * (1 - alpha), 1)
+		pose(COOLER_HOVER * (1 - alpha))
 	end)
 	if paste ~= nil then
 		local spread = paste.spread:Clone()
@@ -311,9 +392,20 @@ local function installCooler(template: Model, step: (cframe: CFrame, size: Vecto
 		spread.Parent = cpu
 		paste.dot:Destroy()
 	end
-	animate(HINGE_TIME, function(alpha: number): ()
-		pose(0, 1 - alpha)
-	end)
+	local action = if screws then "Tighten the screws" else "Press the push pins"
+	fastenDiagonal(list, function(fastener: BasePart): ()
+		if screws then
+			animate(SCREW_TIME, function(alpha: number): ()
+				placeFastener(fastener, 1 - alpha, alpha * SCREW_TURNS * 2 * math.pi)
+			end)
+		else
+			animate(PIN_PRESS_TIME, function(alpha: number): ()
+				placeFastener(fastener, 1 - alpha, 0)
+			end)
+		end
+	end, function(done: number): ()
+		progress(`{action} in diagonal order ({done}/{#list})`)
+	end, warn)
 end
 
 local function installCpu(part: AnyPart, template: Model, target: CFrame, cb: Callbacks): ()
@@ -332,6 +424,10 @@ local function installCpu(part: AnyPart, template: Model, target: CFrame, cb: Ca
 		index += 1
 		cb.onStep(index, total, text)
 		waitClick(cframe, size, glow)
+	end
+	-- เปลี่ยนข้อความของขั้นเดิม (ยึดพัดลมทีละมุมนับเป็นขั้นเดียว)
+	local function progress(text: string): ()
+		cb.onStep(index, total, text)
 	end
 
 	-- ฝาพลาสติกติดอยู่กับฝาโลหะ หมุนไปด้วยกัน
@@ -383,7 +479,8 @@ local function installCpu(part: AnyPart, template: Model, target: CFrame, cb: Ca
 			else nil
 		installCooler(cooler, function(cframe: CFrame, size: Vector3, glow: Model): ()
 			step("Place the cooler on the CPU", cframe, size, glow)
-		end, if paste ~= nil and dot ~= nil then { dot = dot, spread = paste.spread } else nil)
+		end, if paste ~= nil and dot ~= nil then { dot = dot, spread = paste.spread } else nil,
+			(part :: Types.CPU).socket ~= "LGA1700", progress, cb.onWarn)
 	end
 end
 
@@ -397,11 +494,13 @@ local function highlightSlot(index: number, parent: Instance): Highlight?
 	local highlight = Instance.new("Highlight")
 	highlight.Name = "SlotHighlight"
 	highlight.Adornee = slot
-	highlight.FillColor = HOTSPOT_COLOR
-	highlight.OutlineColor = HOTSPOT_COLOR
-	highlight.FillTransparency = 0.3
+	highlight.FillColor = GLOW_COLOR
+	highlight.OutlineColor = GLOW_COLOR
+	highlight.OutlineTransparency = GLOW_OUTLINE
+	highlight.FillTransparency = GLOW_FILL_FROM
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded -- แรมที่เสียบแล้วบังสล็อตได้ตามจริง
 	highlight.Parent = parent
+	UIAnimator.tween(highlight, HOTSPOT_PULSE, { FillTransparency = GLOW_FILL_TO })
 	return highlight
 end
 
@@ -519,15 +618,178 @@ local function installOther(part: AnyPart, template: Model, target: CFrame): ()
 	end
 end
 
+-- ===== พัดลมเคส =====
+
+-- ทิศออกนอกเคสตามแกนพัดลม (ฝั่งที่หัวน็อตอยู่)
+local function outwardOf(fan: Workbench.CaseFan): Vector3
+	local frame = Workbench.fanHome(fan.frame)
+	local axis = frame.LookVector -- แกนบางของกรอบ = แกนหมุนพัดลม
+	local screw = fan.screws[1]
+	local side = if screw ~= nil then (Workbench.fanHome(screw).Position - frame.Position):Dot(axis) else 0
+	return if side < 0 then -axis else axis
+end
+
+-- ครึ่งความสูงในแกน Y ของกล่องที่หมุนอยู่
+local function halfHeight(cframe: CFrame, size: Vector3): number
+	return math.abs(cframe.RightVector.Y) * size.X / 2 + math.abs(cframe.UpVector.Y) * size.Y / 2
+		+ math.abs(cframe.LookVector.Y) * size.Z / 2
+end
+
+-- ความสูงที่พัดลมลอยรอ: อย่างน้อย FAN_HOVER และพ้นขอบบนของเคส
+-- (พัดลมหน้าบางเคสอยู่หลังผนังหน้า ลอยแค่ FAN_HOVER ยังโดนผนังบังการคลิก ทั้งที่ไฮไลต์แสดงทับให้เห็น)
+local function fanLift(fan: Workbench.CaseFan): number
+	local case = Workbench.get("Case")
+	if case == nil then
+		return FAN_HOVER
+	end
+	local fanParts: { [BasePart]: boolean } = {}
+	local bottom = math.huge
+	for _, part in fan.body do
+		fanParts[part] = true
+		local home = Workbench.fanHome(part)
+		bottom = math.min(bottom, home.Position.Y - halfHeight(home, part.Size))
+	end
+	local top = -math.huge
+	for _, descendant in case:GetDescendants() do
+		-- ข้ามฝาที่ถอดแล้ว พัดลมทุกตัว และหน้ากากที่เลื่อนออก (ล่องหนหรือคลิกไม่ได้ ไม่บัง)
+		if descendant:IsA("BasePart") and not fanParts[descendant] and descendant.Transparency < 1
+			and descendant.CanQuery and descendant.Name:find("^Fan") == nil then
+			top = math.max(top, descendant.Position.Y + halfHeight(descendant.CFrame, descendant.Size))
+		end
+	end
+	if top == -math.huge or bottom == math.huge then
+		return FAN_HOVER
+	end
+	return math.max(FAN_HOVER, top - bottom + FAN_CLEARANCE)
+end
+
+-- กล้องมองพัดลมจากด้านนอกเคสฝั่งเดียวกับน็อต
+local function viewFan(fan: Workbench.CaseFan, outward: Vector3, lift: number): ()
+	local size = fan.frame.Size
+	local fanSize = math.max(size.X, size.Y, size.Z)
+	OrbitCamera.setView({
+		focus = Workbench.fanHome(fan.frame).Position + Vector3.new(0, lift / 2, 0),
+		yaw = math.deg(math.atan2(outward.X, outward.Z)),
+		pitch = FAN_VIEW_PITCH,
+		-- พัดลมใหญ่ (LANCOOL 160 มม.) ลอยสูง ถ้าใช้ระยะเดิมขอบบนหลุดจอ
+		distance = math.max(FAN_VIEW_DISTANCE, (lift + fanSize) * FAN_VIEW_FIT),
+		minDistance = 1.5,
+	})
+end
+
+local function slideFrontPanel(off: boolean): ()
+	if frontPanelOff == off or not Workbench.hasFrontPanel() then
+		return
+	end
+	frontPanelOff = off
+	animate(FRONT_PANEL_TIME, function(alpha: number): ()
+		Workbench.applyFrontPanel(if off then alpha else 1 - alpha)
+	end)
+end
+
+-- ติดพัดลมหนึ่งตัว: คลิกพัดลมที่ลอยอยู่ แล้วขันน็อตทีละตัวลำดับไหนก็ได้
+local function installFan(fan: Workbench.CaseFan, step: (text: string, cframe: CFrame, size: Vector3, glow: Glow?) -> (),
+	progress: (text: string) -> ()): ()
+	local outward = outwardOf(fan)
+	local lift = fanLift(fan)
+	viewFan(fan, outward, lift)
+	local function poseBody(lift: number): ()
+		for _, part in fan.body do
+			part.CFrame = Workbench.fanHome(part) + Vector3.new(0, lift, 0)
+		end
+	end
+	poseBody(lift + DROP_HEIGHT)
+	for _, part in fan.body do
+		Workbench.showFanPart(part, true)
+	end
+	animate(HINGE_TIME, function(alpha: number): ()
+		poseBody(lift + DROP_HEIGHT * (1 - alpha))
+	end)
+	local label = fan.label:sub(1, 1):upper() .. fan.label:sub(2)
+	local glowParts: { PVInstance } = {} -- เรืองทั้งกรอบ ใบพัด และวงไฟ
+	for _, part in fan.body do
+		table.insert(glowParts, part)
+	end
+	step(`Place the {fan.label}`, fan.frame.CFrame, fan.frame.Size, glowParts)
+	animate(DROP_TIME, function(alpha: number): ()
+		poseBody(lift * (1 - alpha))
+	end)
+
+	-- out = 1 โผล่ออกมา 0 = ขันสุด / turn = มุมที่หมุนไปแล้ว (เรเดียน)
+	local function placeScrew(screw: BasePart, out: number, turn: number): ()
+		local home = Workbench.fanHome(screw)
+		screw.CFrame = CFrame.new(home.Position + outward * FAN_SCREW_OUT * out)
+			* CFrame.fromAxisAngle(outward, turn) * home.Rotation
+	end
+	for _, screw in fan.screws do
+		placeScrew(screw, 1, 0)
+		Workbench.showFanPart(screw, true)
+	end
+	local remaining = table.clone(fan.screws)
+	while #remaining > 0 do
+		progress(`{label}: tighten the screws ({#fan.screws - #remaining}/{#fan.screws})`)
+		local thread = coroutine.running()
+		for _, screw in remaining do
+			addHotspot(screw.CFrame, screw.Size, screw, function(): ()
+				removeHotspot()
+				task.spawn(thread, screw)
+			end)
+		end
+		local picked: BasePart = coroutine.yield()
+		table.remove(remaining, table.find(remaining, picked) :: number)
+		animate(FAN_SCREW_TIME, function(alpha: number): ()
+			placeScrew(picked, 1 - alpha, alpha * SCREW_TURNS * 2 * math.pi)
+		end)
+	end
+	Workbench.setFanInstalled(fan, true)
+end
+
 -- ===== API =====
 
 function Installer.isActive(): boolean
-	return active ~= nil
+	return active ~= nil or fanJob ~= nil
+end
+
+-- ติดพัดลมเคสทุกตัวที่ยังไม่ได้ติด (เคสต้องนอนและเปิดฝาแล้ว) ไม่มีพัดลมให้ติด = onDone ทันที
+function Installer.startFans(cb: Callbacks): ()
+	if Installer.isActive() then
+		return
+	end
+	local list: { Workbench.CaseFan } = {}
+	for _, fan in Workbench.caseFans() do
+		if not fan.installed then
+			table.insert(list, fan)
+		end
+	end
+	fanJob = list
+	worker = task.spawn(function(): ()
+		task.wait()
+		for index, fan in list do
+			local function step(text: string, cframe: CFrame, size: Vector3, glow: Glow?): ()
+				cb.onStep(index, #list, text)
+				waitClick(cframe, size, glow)
+			end
+			local function progress(text: string): ()
+				cb.onStep(index, #list, text)
+			end
+			if fan.front then
+				slideFrontPanel(true)
+			end
+			installFan(fan, step, progress)
+			local nextFan = list[index + 1]
+			if nextFan == nil or not nextFan.front then
+				slideFrontPanel(false)
+			end
+		end
+		worker = nil
+		fanJob = nil
+		cb.onDone()
+	end)
 end
 
 -- เริ่มติดตั้ง ไม่มี model หรือจุดเสียบ = warn ไปแล้ว ถือว่าเสร็จเลย (ยังส่งเครื่องได้)
 function Installer.start(part: AnyPart, cb: Callbacks): ()
-	if active ~= nil then
+	if Installer.isActive() then
 		return
 	end
 	active = part
@@ -553,7 +815,31 @@ function Installer.start(part: AnyPart, cb: Callbacks): ()
 end
 
 -- หยุดกลางทางแล้วคืนสภาพเดิม
+-- ยกเลิกติดพัดลมเคส: ทุกตัวในรอบนี้กลับเป็นยังไม่ติด หน้ากากกลับเข้าที่
+local function cancelFans(list: { Workbench.CaseFan }): ()
+	fanJob = nil
+	if cancelAnimation ~= nil then
+		cancelAnimation()
+		cancelAnimation = nil
+	end
+	if worker ~= nil then
+		task.cancel(worker)
+		worker = nil
+	end
+	removeHotspot()
+	for _, fan in list do
+		Workbench.setFanInstalled(fan, false)
+	end
+	frontPanelOff = false
+	Workbench.applyFrontPanel(0)
+end
+
 function Installer.cancel(): ()
+	local job = fanJob
+	if job ~= nil then
+		cancelFans(job)
+		return
+	end
 	local part = active
 	if part == nil then
 		return

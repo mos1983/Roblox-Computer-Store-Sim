@@ -241,9 +241,9 @@ for o0, o1, lean in ((BACK, 129, 1), (332, COVER, -1)):
         prism("Port", "y", pts, y0, y1)
 
 # ===== พัดลมที่ติดมากับเคส =====
-fan("FanRear", WALL + 0.5, FAN_D, FAN_Y, side=140)
-fan("FanFrontTop", FRONT - 25.5, 152, 114, side=140, flip=-1)
-fan("FanFrontBottom", FRONT - 25.5, 326, 114, side=140, flip=-1)
+fan("FanRear", WALL + 0.5, FAN_D, FAN_Y, side=140, screw_face=BACK, screw_out=-1)
+fan("FanFrontTop", FRONT - 25.5, 152, 114, side=140, flip=-1, screw_face=COVER, screw_out=1)
+fan("FanFrontBottom", FRONT - 25.5, 326, 114, side=140, flip=-1, screw_face=COVER, screw_out=1)
 
 # ===== ฝาปิด (ซ่อนตอนประกอบ) =====
 g.material_of["LidFrame"] = "Panel"
@@ -261,4 +261,7 @@ snap("Snap_Mainboard", BOARD_O, BOARD_D, BOARD_Y)
 snap("Snap_PSU", WALL + 0.1, 425.6, 43)
 snap("Snap_HDD", BAY_O, BAY_D, BAY_Y)
 snap("Snap_SSD", BAY_O, BAY_D, BAY_Y)
+# หน้ากากแยกชิ้น FrontPanel*: ฐานหน้ากาก แผ่นตะแกรง และหน้าเอียงสองข้าง เลื่อนออกตอนติดพัดลมหน้า
+front_panel(COVER)
+
 finish("AIR_903_BASE", "montech_air_903_base", __file__)
