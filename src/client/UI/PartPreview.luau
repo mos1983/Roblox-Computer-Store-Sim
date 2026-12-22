@@ -5,10 +5,9 @@
 
 	model อยู่ในไฟล์ place: ReplicatedStorage.Model.Parts.<หมวด>.<แบบ> หมวดละ 2-3 แบบ เลือกตามสเปก (modelName)
 		CPU: LGA1700 / AM5 / AM4 ตามซ็อกเก็ต ชื่อรุ่นเขียนลงป้าย Nameplate ตอนสร้าง (ไม่มีในไฟล์ place = Intel / AMD)
-		Storage: NVMe / SATA_SSD / HDD
-		Case / Mainboard / GPU / RAM / PSU: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
+		Case / Mainboard / GPU / RAM / PSU / Storage: model รายรุ่นตาม OWN_MODELS (ปั้นใน models/) RAM = 1 แท่ง
 		ไม่มีในไฟล์ place = ใช้แบบรวมแทน (Case: Tower / Compact, Mainboard: ATX / mATX, GPU: Short / Long ตามความยาว, RAM: DDR4 / DDR5,
-		PSU: Standard / Modular)
+		PSU: Standard / Modular, Storage: NVMe / SATA_SSD / HDD ตาม storageKind)
 	หาไม่เจอ = warn แล้วช่องภาพว่าง ระบบอื่นทำงานต่อได้
 ]]
 
@@ -51,7 +50,7 @@ local OWN_MODELS: { [string]: string } = {
 	mb_h610m_ddr4 = "H610M_K_D4",
 	mb_a620m_ddr5 = "A620M_K",
 	mb_b550m_ddr4 = "B550M_PRO_VDH",
-	mb_b760m_ddr5 = "PRO_B760M_A",
+	mb_b760m_ddr5 = "PRO_B760M_P",
 	mb_b550_atx = "B550_TOMAHAWK",
 	mb_b650_atx = "B650_EAGLE_AX",
 	mb_b650i_itx = "B650I_LIGHTNING",
@@ -77,8 +76,13 @@ local OWN_MODELS: { [string]: string } = {
 	psu_650w_bronze = "MAG_A650BN",
 	psu_750w_gold = "MAG_A750GL",
 	psu_850w_platinum = "Power_Zone_2_850W",
+	sto_hdd_2tb = "BarraCuda_2TB",
+	sto_sata_480gb = "A400_480GB",
+	sto_sata_1tb = "BX500_1TB",
+	sto_nvme_1tb_gen4 = "SN770_1TB",
+	sto_nvme_2tb_gen5 = "PRO_9100_2TB",
 }
-local OWN_CATEGORIES: { [Category]: boolean } = { Case = true, Mainboard = true, GPU = true, RAM = true, PSU = true } -- หมวดที่ปั้นครบทุกรุ่นแล้ว (รุ่นที่ไม่อยู่ใน OWN_MODELS จะ warn)
+local OWN_CATEGORIES: { [Category]: boolean } = { Case = true, Mainboard = true, GPU = true, RAM = true, PSU = true, Storage = true } -- หมวดที่ปั้นครบทุกรุ่นแล้ว (รุ่นที่ไม่อยู่ใน OWN_MODELS จะ warn)
 
 local PartPreview = {}
 

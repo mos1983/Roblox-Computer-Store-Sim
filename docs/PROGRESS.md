@@ -82,6 +82,8 @@
 | ReplicatedStorage.Model.Parts.GPU.<รุ่น> (ใหม่ 2026-12-17/19) การ์ดจอรายรุ่น 11 Model ดูบันทึก "การ์ดจอ 3D รายรุ่น" | Model | PartPreview (ไม่มี = warn แล้วใช้ Short / Long แทน) |
 | ReplicatedStorage.Model.Parts.RAM.<รุ่น> (ใหม่ 2026-12-19) FURY_Beast_DDR4, FURY_Beast_DDR5, Ripjaws_V, Trident_Z5, Vengeance_DDR5, Crucial_DDR4 (ใหม่ 2026-12-22) | Model | PartPreview (ไม่มี = warn แล้วใช้ DDR4 / DDR5 แทน) |
 | ReplicatedStorage.Model.Parts.PSU.<รุ่น> (ใหม่ 2026-12-22) Smart_500W, MAG_A550BN, MAG_A650BN, MAG_A750GL, Power_Zone_2_850W | Model | PartPreview (ไม่มี = warn แล้วใช้ Standard / Modular แทน) |
+| ReplicatedStorage.Model.Parts.Storage.<รุ่น> (ใหม่ 2026-12-22) BarraCuda_2TB, A400_480GB, BX500_1TB, SN770_1TB, PRO_9100_2TB | Model | PartPreview (ไม่มี = warn แล้วใช้ HDD / SATA_SSD / NVMe แทน) |
+| ReplicatedStorage.Model.Parts.Mainboard.PRO_B760M_P (ใหม่ 2026-12-22) | Model | PartPreview (ไม่มี = warn แล้วใช้ mATX แทน) |
 
 ## บันทึกเซสชัน
 
@@ -458,7 +460,7 @@ H610M_K_D4, A620M_K, B550M_PRO_VDH, PRO_B760M_A, B550_TOMAHAWK, B650_EAGLE_AX, B
 ทดสอบ playtest: ทั้ง 8 รุ่นขึ้นบนการ์ดและลงจุดในเคส Tower พอดี / Z790 ลาก CPU แรม 2 แท่ง SSD M.2 PSU RTX 5070 Ti ลงครบ 7/7
   เล่นจริง 1 ออเดอร์: ซื้อชุด 9,315 → Compact + H610M + Intel 300 → ส่งได้เกรด A กำไร 4,185 เท่าเดิม / ไม่มี error ใหม่ (มีแต่ asset 4916510941, 203785492 และสคริปต์ anim ของเดิม)
   ไม่ได้ลองลากชิ้นส่วนลงบอร์ด AMD และเคส Mini-ITX ในเกม
-ค้าง: ระบบเปิดล็อก CPU (รอทีมตกลง) / ป้าย "NVMe" บน SSD กลับหัว เพราะ M.2 ในบอร์ดใหม่หันตามของจริง แก้ตอนปั้น SSD รายรุ่น
+ค้าง: ระบบเปิดล็อก CPU (รอทีมตกลง) / ~~ป้าย "NVMe" บน SSD กลับหัว~~ (แก้แล้วตอนปั้น Storage รายรุ่น 2026-12-22)
 
 ### 2026-12-19 (ต่อ) — how2egypt: เปลี่ยนเคสทั้งหมวดเป็น ATX 5 รุ่น + ปั้น NZXT H5 Flow
 **แคตตาล็อกเคสใหม่** (สเปกจากผู้ผลิต ราคาจาก Pangoly อยู่ใน docs/CRITERIA.md ข้อ 3)
@@ -843,7 +845,7 @@ CLAUDE.md อัปเดตแล้ว (SRCS อนุญาต): หน้า
 - แก้ใน Studio: **เพิ่ม ReplicatedStorage.Model.Parts.RAM.Crucial_DDR4** (Model) / โค้ด: `PartPreview.luau` OWN_MODELS บรรทัดเดียว
 - ทดสอบ playtest: H5 Flow + H610M-K + Crucial 2 แท่ง ลากลงช่องจนล็อกทั้งสองแท่ง ตรงจุด Snap_RAM1/2 พอดี (ห่าง 0) ภาพในการ์ดเป็นรุ่นใหม่ ไม่มี warn/error ใหม่
 - **อีกคนต้อง import Crucial_DDR4** (export .rbxm จากเครื่อง how2egypt) ถ้าไม่มี การ์ด Crucial จะ warn แล้วใช้แท่ง DDR4 แบบรวม
-- ยังค้างจากรอบเดียวกัน: `mb_b760m_ddr5` (MSI PRO B760M-P) ยังใช้โมเดล PRO B760M-A WIFI / `ram_ddr5_64gb_6600` ใช้ Vengeance DDR5 ตัวเดิม (หน้าตาน่าจะใกล้กัน ยังไม่ได้ตรวจ)
+- ยังค้างจากรอบเดียวกัน: ~~`mb_b760m_ddr5` ยังใช้โมเดล PRO B760M-A WIFI~~ (ทำแล้ว ดูหัวข้อ B760M-P) / `ram_ddr5_64gb_6600` ใช้ Vengeance DDR5 ตัวเดิม (หน้าตาน่าจะใกล้กัน ยังไม่ได้ตรวจ)
 
 ### 2026-12-22 (ต่อ) — how2egypt: PSU 3D รายรุ่นครบ 5 รุ่น (Blender → Studio → ใช้ในเกมแล้ว)
 - `models/PSU/psu_common.py` + `models/PSU/<รุ่น>/` (build.py, .blend, .fbx, studio.json สี, ภาพเรนเดอร์) A550BN กับ A650BN ใช้แบบร่วม `mag_bn_common.py` ต่างแค่ป้ายวัตต์
@@ -868,3 +870,48 @@ CLAUDE.md อัปเดตแล้ว (SRCS อนุญาต): หน้า
   ป้ายอ่านได้ทั้งตอนนอนและตั้งเคส สายของ 500W ไม่ชนกล่องไดรฟ์ ใส่ SATA SSD ร่วมได้ / ไม่มี warn/error ใหม่
 - **อีกคนต้อง import 5 Model นี้** (export .rbxm จากเครื่อง how2egypt) ถ้าไม่มี จะ warn แล้วใช้ Standard / Modular
 - ถัดไปตามลำดับ: Storage (แก้ป้าย NVMe กลับหัวไปด้วย) → กล่อง CPU
+
+### 2026-12-22 (ต่อ) — how2egypt: บอร์ด MSI PRO B760M-P มีโมเดลของตัวเองแล้ว
+- `mb_b760m_ddr5` (MSI PRO B760M-P) เดิมใช้โมเดล PRO B760M-A WIFI ตอนนี้ใช้ `PRO_B760M_P` (`models/Mainboard/b760m_p/`)
+- อ้างอิง: datasheet https://storage-asset.msi.com/datasheet/mb/tr/PRO-B760M-P.pdf / ภาพวางชิ้นส่วน
+  https://storage-asset.msi.com/global/picture/image/feature/mb/Pro_B760M/PRO_B760M-P/pro_b760m-p-overview.png
+  หน้าสเปกและคู่มือบนเว็บตอบ 403 ตำแหน่ง M2_2 / SATA / ชิปเซ็ตจึงกะจากภาพ
+- ต่างจาก B760M-A: x16 ช่องเดียว (มีเกราะเหล็ก) + x1 ช่อง 3 และ 4 / M.2 ช่องสองข้างชิปเซ็ต / VRM ไม่มีฮีตซิงก์ / ชิปเซ็ตฮีตซิงก์ครีบดำ
+  SATA นอนหันออกขอบล่าง / พอร์ตหลัง VGA, DP, HDMI, PS/2, USB 2.0, LAN + USB 3.2, Type-C, เสียง 3 ช่อง ไม่มี Wi-Fi
+- ต่างจากของจริงโดยตั้งใจ: M.2 ช่องแรกไม่มีฮีตซิงก์ (ให้เห็น SSD เหมือนบอร์ดอื่น)
+- ซ็อกเก็ต สล็อตแรม สล็อตการ์ดจอ M.2 ช่องแรก และชิ้นที่ขยับได้ อยู่ตำแหน่งเดียวกับ B760M-A ทุกจุด (studio.json ตรงกัน)
+- asset 71104560719773 นำเข้าแล้วย่อ 0.01 **หมุน 180 องศารอบ Y** (นำเข้ามากลับด้านเหมือนแรมและ PSU) pivot เป็น identity
+  คัดลอก Snap_* / Attribute HingeAxis, OpenAngle / วัสดุ / สีจาก PRO_B760M_A (ชิปเซ็ตกับเส้นลายใช้สีของบอร์ดนี้) ชิ้นหลักตรงกับบอร์ดเดิม คลาด 0
+- แก้ใน Studio: **เพิ่ม ReplicatedStorage.Model.Parts.Mainboard.PRO_B760M_P** (Model) ไม่ได้ลบ PRO_B760M_A / โค้ด: `PartPreview.luau` บรรทัดเดียว
+- ทดสอบ playtest: H5 Flow + B760M-P + RTX 5070 Ti + NVMe 1TB: บอร์ด การ์ดจอ SSD ตรง Snap พอดี (ห่าง 0) ภาพในการ์ดเป็นรุ่นใหม่
+  การ์ดจอสูงกว่าฮีตซิงก์ชิปเซ็ต 3.2 มม. ไม่ชนชิ้นอื่นนอกจากขาเสียบในสล็อต x16 (เหมือนบอร์ดเดิม) / ไม่ได้ลองลากแรมและ CPU (จุด Snap ตรงกับ B760M-A ที่เคยเทสแล้ว) / ไม่มี warn/error ใหม่
+- **อีกคนต้อง import PRO_B760M_P** (export .rbxm จากเครื่อง how2egypt) ถ้าไม่มี การ์ด B760M-P จะ warn แล้วใช้ mATX แบบเดิม
+
+### 2026-12-22 (ต่อ) — how2egypt: Storage 3D รายรุ่นครบ 5 รุ่น (Blender → Studio → ใช้ในเกมแล้ว)
+- `models/Storage/storage_common.py` (ต่อจาก psu_common) + `models/Storage/<รุ่น>/` (build.py, .blend, .fbx, studio.json สี, ภาพเรนเดอร์)
+
+| id | model | ขนาด (มม.) กว้าง x หนา x ยาว | asset |
+|---|---|---|---|
+| `sto_hdd_2tb` | BarraCuda_2TB | 101.85 x 26.11 x 146.99 | 108661615892150 |
+| `sto_sata_480gb` | A400_480GB | 69.9 x 7 x 100 | 97667079894754 |
+| `sto_sata_1tb` | BX500_1TB | 69.85 x 7 x 100 | 130105132893024 |
+| `sto_nvme_1tb_gen4` | SN770_1TB | 22 x 2.38 x 80 | 95571708741116 |
+| `sto_nvme_2tb_gen5` | PRO_9100_2TB | 22 x 2.38 x 80 | 72382634799136 |
+
+- ขนาด: HDD จาก datasheet Seagate DS1900.12 (แถว ST2000DM006) / A400 จาก datasheet Kingston / SN770 จาก datasheet WD (ลิงก์ใน build.py)
+  BX500 มีแค่ความหนา 7 มม. จากร้านค้า กว้าง-ยาวใช้มาตรฐาน 2.5" / 9100 PRO ใช้มาตรฐาน M.2 2280 ความหนาเท่า SN770 (ยังไม่ได้ยืนยันจากผู้ผลิต)
+  รูน็อตตามมาตรฐาน SFF 3.5" / 2.5" ตำแหน่งชิป หัวเสียบ SATA และป้ายเป็นค่าประมาณจากภาพ
+- ไม่มีโลโก้แบรนด์ ป้ายบอกความจุ + ชนิด สีป้ายต่างกันทุกรุ่น (9100 PRO มีแผ่นสีทองแดงครึ่งป้าย แยกจาก SN770)
+- **ป้ายกลับหัวแก้แล้ว**: ตัวหนังสืออ่านได้ตอนเคสนอนในหน้า Assemble (HDD / SATA อ่านตาม +Z, NVMe อ่านตาม -Z เพราะ Snap_M2 หมุน 180)
+- จุดหมุนและทิศเหมือนแบบรวมเดิม (ไม่ต้องแก้ Snap): HDD / SATA กลางก้นไดรฟ์ หัวเสียบ SATA ฝั่ง -Z / NVMe ขอบขาทอง ตัวการ์ดยื่นไป +Z
+- ตรวจจากไฟล์เคส (BVH ใน Blender): HDD และ SATA SSD ทั้งแบบใหม่และแบบเดิม วางที่ Snap_HDD / Snap_SSD ของทั้ง 5 เคสไม่ชนตัวเคส
+  (ทดสอบวิธีด้วย HDD กว้าง 107.7 มม. ใน 4000D = ชน ถือว่าตรวจเจอจริง)
+- นำเข้า: ย่อ 0.01 **หมุน 180 องศารอบ Y** (เหมือนแรมและ PSU) pivot identity สีตาม studio.json ขาทอง Metal ที่เหลือ SmoothPlastic
+- แก้ใน Studio: **เพิ่ม 5 Model ใน ReplicatedStorage.Model.Parts.Storage** (NVMe / SATA_SSD / HDD เดิมไม่ได้แตะ)
+  โค้ด: `PartPreview.luau` OWN_MODELS 5 บรรทัด + `Storage = true` ใน OWN_CATEGORIES
+- ทดสอบ playtest:
+  H5 Flow (ช่องนอน) + B760M-P: HDD, A400, BX500, SN770, 9100 PRO ตรง Snap พอดี (ห่าง 0 ทิศตรง) ป้าย HDD และ NVMe อ่านได้ถูกทาง
+  Fractal North (ช่องตั้ง): HDD ที่ Snap_HDD และ A400 ที่ Snap_SSD ตรงพอดี / ภาพในการ์ดเป็นรุ่นของตัวเองครบ 5 ใบ / ไม่มี warn/error ใหม่
+  ป้าย BX500 (น้ำเงินเข้ม) ในจอเกมมืดจนแทบไม่เห็นตัวหนังสือตอนกล้องอยู่ไกล ซูมใกล้ใน Edit อ่านได้ปกติ
+- **อีกคนต้อง import 5 Model นี้ + PRO_B760M_P** (export .rbxm จากเครื่อง how2egypt) ถ้าไม่มี จะ warn แล้วใช้แบบรวมเดิม
+- ถัดไปตามลำดับ: กล่อง CPU
