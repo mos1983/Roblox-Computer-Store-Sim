@@ -7,7 +7,7 @@
 	       AM4: ยกคาน → วาง CPU → กดคาน
 	       แล้วทาซิลิโคน คลิกหลอดที่ลอยอยู่ = บีบหยดขนาดเม็ดถั่วตรงกลางฝาโลหะ (ไม่มี model ThermalPaste = ข้าม)
 	       แล้ววางพัดลมที่แถมมา คลิกพัดลมที่ลอยอยู่ = ลงบน CPU แล้วขายึดกดลงเอง (part ชื่อขึ้นต้น Fastener)
-	       พัดลมแตะฝาแล้วหยดเปลี่ยนเป็นคราบที่ถูกกดแผ่
+	       พัดลมแตะฝาแล้วหยดเปลี่ยนเป็นคราบที่ถูกกดแผ่ / บอร์ด AMD: ขายึดพลาสติกข้างซ็อกเก็ตจางหายตอนพัดลมลงมา
 	       พัดลมและซิลิโคนอยู่ใน model ของ CPU เอา CPU ออกแล้วไปด้วย ไม่มีพัดลมในไฟล์ place = ข้ามทั้งขั้นทาและขั้นพัดลม
 	- RAM  ทีละแท่ง: แท่งลอยเหนือช่อง กดค้างแล้วลากลงจนสลักสองข้างล็อก ช่วงท้ายฝืดเหมือนกดลงสล็อตจริง
 	       ปล่อยก่อนล็อก = แท่งลอยกลับขึ้นไป (Snap_RAM1-2 = ช่องคู่ dual channel บนบอร์ด 4 ช่อง)
@@ -295,8 +295,10 @@ local function installCooler(template: Model, step: (cframe: CFrame, size: Vecto
 	end
 	pose(DROP_HEIGHT, 1)
 	cooler.Parent = cpu
+	-- ขายึดพลาสติกของบอร์ด AMD ต้องถอดออกก่อนขันพัดลม: จางหายไปพร้อมกับที่พัดลมลงมา
 	animate(HINGE_TIME, function(alpha: number): ()
 		pose(DROP_HEIGHT + (COOLER_HOVER - DROP_HEIGHT) * alpha, 1)
+		Workbench.fadeBracket(alpha)
 	end)
 	local box, size = cooler:GetBoundingBox()
 	step(box, size, cooler)

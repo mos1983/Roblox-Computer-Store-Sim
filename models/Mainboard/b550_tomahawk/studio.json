@@ -22,6 +22,8 @@
 },
 "colors": {
   "Accent": {"rgb": [206, 176, 118]},
+  "Bracket": {"rgb": [14, 14, 16]},
+  "BracketScrew": {"rgb": [140, 144, 150]},
   "Chip": {"rgb": [38, 40, 45]},
   "Chipset": {"rgb": [48, 50, 52]},
   "Choke": {"rgb": [74, 77, 84]},

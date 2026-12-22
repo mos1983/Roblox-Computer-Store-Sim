@@ -16,6 +16,8 @@
   "SocketPlate": {"pos": [-0.61843, 0.10029, 1.35943], "axis": [0, 0, 1], "open": -110}
 },
 "colors": {
+  "Bracket": {"rgb": [14, 14, 16]},
+  "BracketScrew": {"rgb": [140, 144, 150]},
   "Chip": {"rgb": [38, 40, 45]},
   "Chipset": {"rgb": [196, 200, 206]},
   "Choke": {"rgb": [74, 77, 84]},

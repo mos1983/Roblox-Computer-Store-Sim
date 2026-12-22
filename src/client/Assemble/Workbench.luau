@@ -18,6 +18,7 @@
 		ReplicatedStorage.Model.Parts.Cooler.<ซ็อกเก็ต>       พัดลมซีพียูที่แถมมากับ CPU วางที่ Snap_Cooler ของ CPU (ไม่มี = warn แล้วข้าม)
 		ReplicatedStorage.Model.Parts.ThermalPaste.Syringe / Dot / Spread  หลอด หยด และคราบซิลิโคน (ไม่มี = warn แล้วข้ามขั้นทา)
 			Syringe จุดหมุน = ปลายหัวฉีด / Dot และ Spread จุดหมุน = กลางฐาน วางที่ Snap_Cooler
+		part Bracket / BracketScrew ในบอร์ด AMD  ขายึดข้างซ็อกเก็ต หายไปตอนวางพัดลม กลับมาเมื่อเอา CPU ออก (ไม่มี = ข้าม)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -53,6 +54,8 @@ local MAX_RAM_SLOTS: number = 4 -- สล็อต RAM ใน model เมนบ
 local COVER_NAME: string = "SocketCover"
 local COOLER_NAME: string = "Cooler"
 local PASTE_NAME: string = "ThermalPaste"
+local BRACKET_NAME: string = "Bracket" -- ขายึดพลาสติกของบอร์ด AMD
+local BRACKET_SCREW_NAME: string = "BracketScrew"
 local STANDING_FOCUS: number = 2.6 -- กลางเคสที่ตั้งอยู่ (ค่าเดียวทุกรุ่น เปลี่ยนเคสแล้วกล้องไม่ขยับ)
 local FACING_YAW: number = -90 -- มองเข้าหาฝากระจก ด้านบนเคสอยู่ด้านบนจอทั้งตอนตั้งและตอนนอน
 
@@ -178,7 +181,9 @@ function Workbench.remove(category: Category): ()
 		placed[category] = nil
 		model:Destroy()
 	end
-	if category == "Mainboard" then
+	if category == "CPU" then
+		Workbench.fadeBracket(0) -- พัดลมไปกับ CPU แล้ว ขายึดกลับมาเหมือนเดิม
+	elseif category == "Mainboard" then
 		boardPart = nil
 	elseif category == "Case" then
 		for _, undo in lidClicks do
@@ -266,6 +271,21 @@ end
 function Workbench.getSocketCover(): Model?
 	local model = placed.Mainboard
 	return if model ~= nil then model:FindFirstChild(COVER_NAME) :: Model? else nil
+end
+
+-- ขายึดพลาสติกข้างซ็อกเก็ต AMD (part ชื่อ Bracket / BracketScrew ในบอร์ด) ต้องถอดออกก่อนขันพัดลมที่แถมมา
+-- amount 0 = เห็นปกติ 1 = หายไป (ระหว่างนั้นจางลง) / บอร์ด Intel หรือบอร์ดแบบเก่าไม่มีชิ้นนี้ = ไม่ทำอะไร
+function Workbench.fadeBracket(amount: number): ()
+	local model = placed.Mainboard
+	if model == nil then
+		return
+	end
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") and (descendant.Name == BRACKET_NAME or descendant.Name == BRACKET_SCREW_NAME) then
+			descendant.Transparency = amount
+			descendant.CanQuery = amount < 1 -- หายแล้วคลิกทะลุได้
+		end
+	end
 end
 
 -- เตรียมเมนบอร์ดที่เพิ่งวาง: ซ่อนสล็อต RAM ที่เกิน และใส่ฝาพลาสติก

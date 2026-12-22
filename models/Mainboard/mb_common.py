@@ -184,12 +184,14 @@ def _lever(o, pivot, end, z, degrees, shaft=0.0):
 
 
 def _bracket(o, d, width):
-    """ฐานยึดฮีตซิงก์ AMD สีดำ บนและล่างของซ็อกเก็ต"""
+    """ฐานยึดฮีตซิงก์ AMD สีดำ บนและล่างของซ็อกเก็ต
+    แยกเป็นชิ้น Bracket / BracketScrew เพราะต้องถอดออกก่อนขันพัดลมที่แถมมา (ในเกมซ่อนตอนวางพัดลม)"""
+    g.material_of["Bracket"], g.material_of["BracketScrew"] = "Plastic", "Metal"
     w = width / 2
-    plate("Plastic", [(o - w, d - 4), (o - w + 8, d - 5.5), (o + w - 8, d - 5.5), (o + w, d - 4), (o + w, d + 4), (o + w - 8, d + 5.5), (o - w + 8, d + 5.5), (o - w, d + 4)], T, T + 5, 0.8)
-    box("Plastic", o - 9, o + 9, d - 4, d + 4, T + 5, T + 10, 1.0)
+    plate("Bracket", [(o - w, d - 4), (o - w + 8, d - 5.5), (o + w - 8, d - 5.5), (o + w, d - 4), (o + w, d + 4), (o + w - 8, d + 5.5), (o - w + 8, d + 5.5), (o - w, d + 4)], T, T + 5, 0.8)
+    box("Bracket", o - 9, o + 9, d - 4, d + 4, T + 5, T + 10, 1.0)
     for s in (-1, 1):
-        cyl("Metal", o + s * (w - 5), d, 2.8, T + 5, T + 6.6, 12)
+        cyl("BracketScrew", o + s * (w - 5), d, 2.8, T + 5, T + 6.6, 12)
 
 
 def lga1700(o, d):
