@@ -712,3 +712,23 @@ CLAUDE.md อัปเดตแล้ว (SRCS อนุญาต): หน้า
 - ข้อ 18: บังคับลำดับเฉพาะชิ้นที่ต่อกัน (เคส → เมนบอร์ด → แรม, CPU / CPU → ซิลิโคน → พัดลมซีพียู) PSU, Storage, การ์ดจอ ใส่ตอนไหนก็ได้
 - งานโมเดล how2egypt: พัดลมซีพียูตัวจริงต้องแยกหมุด/น็อตชิ้นละมุม, แยกพัดลมออกจากเคสทั้ง 5 รุ่น
 ไม่ได้แก้โค้ด / ไฟล์ place / Remote
+
+### 2026-12-22 (ต่อ) — how2egypt: ปั้นหลอดซิลิโคน + หยด + คราบ แล้วนำเข้า Studio (ยังไม่มีโค้ดใช้)
+- `models/ThermalPaste/` (build.py, .blend, .fbx, render_*.png, studio.json) ใช้ helper ของ models/CPU/cpu_common.py
+- หลอดยาว 84 หนา 10 มม. ไม่มียี่ห้อ (ขนาดประมาณ หาขนาดตัวหลอดจริงไม่เจอ) / หยดเท่าเม็ดถั่ว 5 มม. ตรงกลางฝาโลหะ ทุกซ็อกเก็ต / คราบแผ่ราว 19 มม. หนา 0.1
+  สีซิลิโคนเข้มกว่าฝาโลหะให้มองเห็น / 1,908 tris รวม / ภาพบน CPU ทั้ง 3 ซ็อกเก็ต: render_on_cpu.png
+- ตัดสินใจ: ทาเองไม่มีข้อความอธิบาย (เรื่องพัดลมแถมทาซิลิโคนมาแล้ว how2egypt ใส่เป็น facts ทีหลัง)
+
+แก้ใน Studio (ไฟล์ place อยู่นอก git) asset Thermal Paste `94185369697946` (asset เดียว แยกเป็น 3 model ใน Studio):
+
+| Instance ใหม่ | ชนิด | จุดหมุน |
+|---|---|---|
+| `ReplicatedStorage.Model.Parts.ThermalPaste` | Folder | |
+| `ReplicatedStorage.Model.Parts.ThermalPaste.Syringe` | Model (Nozzle, Barrel, Label, Flange, Plunger) | ปลายหัวฉีด ด้านบน = +Y |
+| `ReplicatedStorage.Model.Parts.ThermalPaste.Dot` | Model (PasteDot) | กลางฐานหยด → วางที่ `Snap_Cooler` |
+| `ReplicatedStorage.Model.Parts.ThermalPaste.Spread` | Model (PasteSpread) | กลางฐาน → วางที่ `Snap_Cooler` แทน Dot ตอนพัดลมกดลง |
+
+- **อีกคนต้อง import โฟลเดอร์ ThermalPaste ด้วย** (export .rbxm จากไฟล์ place นี้ อย่าดึงจาก asset ตรงๆ เพราะตอนนำเข้าต้องย่อ 0.01 แยก model ตั้งสีและจุดหมุนใน Studio)
+- ทุกชิ้น SmoothPlastic, Anchored, ปิด CanCollide / CanTouch / CanQuery ไม่มี PackageLink
+- เช็คใน Studio: ขนาดตรงกับ Blender, วางที่ `Snap_Cooler` ของ LGA1700 / AM5 / AM4 แล้วอยู่บนผิวฝาโลหะพอดีและตรงกลาง
+ค้าง: ขั้นทาซิลิโคนใน Installer ก่อน installCooler (คลิก 1 ครั้ง หลอดลงมาหยด → หลอดถอย / พัดลมกดลง = สลับ Dot เป็น Spread)
