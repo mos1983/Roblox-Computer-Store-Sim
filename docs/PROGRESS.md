@@ -80,7 +80,7 @@
 | **ReplicatedStorage.Remotes.BuyPart** (ใหม่ 2026-12-17) ไม่มี = สั่งของไม่ได้ | RemoteEvent | ShopShipController, StockService |
 | **ReplicatedStorage.Remotes.SellPart** (ใหม่ 2026-12-17) ไม่มี = ขายคืนไม่ได้ | RemoteEvent | ShopShipController, StockService |
 | ReplicatedStorage.Model.Parts.GPU.<รุ่น> (ใหม่ 2026-12-17/19) การ์ดจอรายรุ่น 11 Model ดูบันทึก "การ์ดจอ 3D รายรุ่น" | Model | PartPreview (ไม่มี = warn แล้วใช้ Short / Long แทน) |
-| ReplicatedStorage.Model.Parts.RAM.<รุ่น> (ใหม่ 2026-12-19) FURY_Beast_DDR4, FURY_Beast_DDR5, Ripjaws_V, Trident_Z5, Vengeance_DDR5 | Model | PartPreview (ไม่มี = warn แล้วใช้ DDR4 / DDR5 แทน) |
+| ReplicatedStorage.Model.Parts.RAM.<รุ่น> (ใหม่ 2026-12-19) FURY_Beast_DDR4, FURY_Beast_DDR5, Ripjaws_V, Trident_Z5, Vengeance_DDR5, Crucial_DDR4 (ใหม่ 2026-12-22) | Model | PartPreview (ไม่มี = warn แล้วใช้ DDR4 / DDR5 แทน) |
 
 ## บันทึกเซสชัน
 
@@ -833,3 +833,13 @@ CLAUDE.md อัปเดตแล้ว (SRCS อนุญาต): หน้า
   H5 Flow 2 ตัว, 4000D 2 ตัว, LANCOOL 216 3 ตัว, North 2 ตัว (ขัน 2 ตัวแล้ว CANCEL = พัดลมซ่อนหมด หน้ากากกลับ แล้วติดใหม่ครบ)
   ทุกเคส: ทุกชิ้นตรงตำแหน่งใน model (คลาดไม่เกิน 0.00002) ปุ่ม FANS INSTALLED, Submit เขียว (6/6) / เปลี่ยนเคส = พัดลมกลับเป็นยังไม่ติด
   มุมกล้องตอนพัดลมลอยของ LANCOOL / 4000D / North เช็คด้วยภาพจาก Edit (เห็นทั้งพัดลมและน็อต) / console ไม่มี warn/error ใหม่
+
+### 2026-12-22 (ต่อ) — how2egypt: แรม Crucial DDR4 8GB มีโมเดลของตัวเองแล้ว
+- `ram_ddr4_8gb_3200` (SRCS เปลี่ยนเป็น Crucial CT2K4G4DFS632A เมื่อ 21 ธ.ค.) เดิมใช้แท่งแบบรวม `DDR4` ตอนนี้ใช้ `Crucial_DDR4`
+- แรมเปลือยไม่มีเกราะ: แผ่นวงจรเขียว ชิป x16 สี่ตัวด้านหน้า สติกเกอร์ขาว "4GB DDR4 3200" ด้านหลัง ไม่มีโลโก้แบรนด์ (`models/RAM/crucial_ddr4/`)
+  ขนาด 133.35 x 31.25 x 2.6 มม. ตามแบบ Micron MTA4ATF51264AZ (1Rx16 แบบเดียวกัน) ลิงก์อยู่ใน build.py / ตำแหน่งชิปกับสติกเกอร์ดูจากภาพ เป็นค่าประมาณ
+- asset 107284362524688 นำเข้าแล้วย่อ 0.01 หมุน 180 องศารอบแกน Y ให้ทิศตรงกับแรมรุ่นอื่น (รอยบากอยู่ฝั่ง +X) ใส่สีตามวัสดุ ขาทอง Metal ที่เหลือ SmoothPlastic
+- แก้ใน Studio: **เพิ่ม ReplicatedStorage.Model.Parts.RAM.Crucial_DDR4** (Model) / โค้ด: `PartPreview.luau` OWN_MODELS บรรทัดเดียว
+- ทดสอบ playtest: H5 Flow + H610M-K + Crucial 2 แท่ง ลากลงช่องจนล็อกทั้งสองแท่ง ตรงจุด Snap_RAM1/2 พอดี (ห่าง 0) ภาพในการ์ดเป็นรุ่นใหม่ ไม่มี warn/error ใหม่
+- **อีกคนต้อง import Crucial_DDR4** (export .rbxm จากเครื่อง how2egypt) ถ้าไม่มี การ์ด Crucial จะ warn แล้วใช้แท่ง DDR4 แบบรวม
+- ยังค้างจากรอบเดียวกัน: `mb_b760m_ddr5` (MSI PRO B760M-P) ยังใช้โมเดล PRO B760M-A WIFI / `ram_ddr5_64gb_6600` ใช้ Vengeance DDR5 ตัวเดิม (หน้าตาน่าจะใกล้กัน ยังไม่ได้ตรวจ)
