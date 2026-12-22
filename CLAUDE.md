@@ -205,6 +205,7 @@ ReplicatedStorage.Model.Parts.<หมวด>.<แบบ>  model ของแต�
                                          เคส 5 รุ่น: พัดลมที่แถม = part Fan<ตำแหน่ง> (ใบพัด) + <ชื่อ>Frame / <ชื่อ>Screw1-4 (+ <ชื่อ>Glow ของ LANCOOL)
                                          หน้ากาก = part ชื่อขึ้นต้น FrontPanel (เลื่อนออกตอนติดพัดลมหน้า)
 ReplicatedStorage.Model.Parts.SocketCover   ฝาพลาสติกซ็อกเก็ต LGA1700 / AM5
+ReplicatedStorage.Model.CPUBox.Box_<รุ่น>     กล่องซีพียู 12 รุ่น (models/CPUBox/) จุดหมุนกลางก้นกล่อง หน้ากล่อง = -Z ยังไม่มีโค้ดใช้
 ReplicatedStorage.Model.Parts.Cooler        พัดลมซีพียู LGA1700 = Intel Laminar RM1 / AM5, AM4 = AMD Wraith Stealth (models/Cooler/)
                                          Fastener1-4 = หมุด/น็อตแยกมุม (1 ทแยง 3, 2 ทแยง 4) ไม่มี = warn ครั้งเดียวแล้วข้ามขั้นทาซิลิโคนและพัดลม
 ReplicatedStorage.Model.Parts.ThermalPaste  Syringe / Dot / Spread หลอดซิลิโคน หยด และคราบที่ถูกพัดลมกดแผ่
